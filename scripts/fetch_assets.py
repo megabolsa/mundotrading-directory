@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import re
 import time
@@ -6,7 +7,6 @@ import unicodedata
 from datetime import datetime, timezone
 import yfinance as yf
 
-# Universo inicial de activos (puedes ampliarlo con cientos de tickers)
 UNIVERSE = [
     # Acciones España (BME)
     {"ticker": "IBE.MC", "name": "Iberdrola", "category": "Acción", "market": "BME", "country": "ES"},
@@ -46,9 +46,22 @@ def safe_round(val, decimals=2):
     if val is None:
         return None
     try:
-        return round(float(val), decimals)
+        num = float(val)
+        if math.isnan(num) or math.isinf(num):
+            return None
+        return round(num, decimals)
     except (ValueError, TypeError):
         return None
+
+
+def sanitize_json(obj):
+    if isinstance(obj, float):
+        return None if (math.isnan(obj) or math.isinf(obj)) else obj
+    if isinstance(obj, dict):
+        return {k: sanitize_json(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [sanitize_json(v) for v in obj]
+    return obj
 
 
 def build_spanish_summary(asset: dict) -> str:
@@ -104,48 +117,54 @@ def fetch_asset_data(item: dict) -> dict | None:
             print(f"  [AVISO] Sin historial de precios para {ticker_symbol}")
             return None
 
-        current_price = float(hist_1m["Close"].iloc[-1])
-        prev_close = float(hist_1m["Close"].iloc[-2]) if len(hist_1m) > 1 else current_price
-        change_pct = ((current_price - prev_close) / prev_close) * 100 if prev_close else 0.0
+        current_price = safe_round(hist_1m["Close"].iloc[-1], 2)
+        if current_price is None:
+            return None
+
+        prev_close = safe_round(hist_1m["Close"].iloc[-2], 2) if len(hist_1m) > 1 else current_price
+        change_pct = safe_round(((current_price - prev_close) / prev_close) * 100, 2) if prev_close else 0.0
 
         hist_1y = tk.history(period="1y", interval="1mo")
-        price_history = [
-            {
-                "date": idx.strftime("%Y-%m"),
-                "close": round(float(row["Close"]), 2),
-            }
-            for idx, row in hist_1y.iterrows()
-            if row["Close"] == row["Close"]
-        ]
+        price_history = []
+        for idx, row in hist_1y.iterrows():
+            c_val = safe_round(row["Close"], 2)
+            if c_val is not None:
+                price_history.append({"date": idx.strftime("%Y-%m"), "close": c_val})
 
         divs = tk.dividends
         dividend_history = []
         if divs is not None and not divs.empty:
             annual_divs = divs.groupby(divs.index.year).sum()
             for year, total in annual_divs.tail(6).items():
-                dividend_history.append({"year": int(year), "amount": round(float(total), 3)})
+                d_val = safe_round(total, 3)
+                if d_val is not None:
+                    dividend_history.append({"year": int(year), "amount": d_val})
 
-        div_rate = info.get("dividendRate") or info.get("trailingAnnualDividendRate")
-        raw_yield = info.get("dividendYield")
+        div_rate = safe_round(info.get("dividendRate") or info.get("trailingAnnualDividendRate"), 3)
+        raw_yield = safe_round(info.get("dividendYield"), 4)
         if div_rate and current_price > 0:
-            div_yield = round((float(div_rate) / current_price) * 100, 2)
-        elif raw_yield:
-            div_yield = round(float(raw_yield) * 100, 2) if float(raw_yield) < 0.35 else round(float(raw_yield), 2)
+            div_yield = safe_round((div_rate / current_price) * 100, 2) or 0.0
+        elif raw_yield is not None:
+            div_yield = safe_round(raw_yield * 100, 2) if raw_yield < 0.35 else safe_round(raw_yield, 2)
+            div_yield = div_yield or 0.0
         else:
             div_yield = 0.0
 
-        raw_payout = info.get("payoutRatio")
-        payout_ratio = round(float(raw_payout) * 100, 1) if raw_payout and float(raw_payout) < 5 else None
+        raw_payout = safe_round(info.get("payoutRatio"), 4)
+        payout_ratio = safe_round(raw_payout * 100, 1) if (raw_payout is not None and raw_payout < 5) else None
 
         ex_div_ts = info.get("exDividendDate")
         ex_div_date = (
             datetime.fromtimestamp(ex_div_ts, tz=timezone.utc).strftime("%Y-%m-%d")
-            if isinstance(ex_div_ts, (int, float))
+            if isinstance(ex_div_ts, (int, float)) and not math.isnan(ex_div_ts)
             else None
         )
 
-        raw_ter = info.get("annualReportExpenseRatio") or info.get("netExpenseRatio")
-        ter = round(float(raw_ter) * 100, 2) if raw_ter and float(raw_ter) < 0.1 else safe_round(raw_ter, 2)
+        raw_ter = safe_round(info.get("annualReportExpenseRatio") or info.get("netExpenseRatio"), 4)
+        ter = safe_round(raw_ter * 100, 2) if (raw_ter is not None and raw_ter < 0.1) else safe_round(raw_ter, 2)
+
+        raw_cap = info.get("marketCap") or info.get("totalAssets")
+        market_cap = int(raw_cap) if isinstance(raw_cap, (int, float)) and not math.isnan(raw_cap) else None
 
         asset = {
             "ticker": ticker_symbol,
@@ -155,12 +174,12 @@ def fetch_asset_data(item: dict) -> dict | None:
             "market": item["market"],
             "country": item["country"],
             "sector": info.get("sector") or ("Indexado / ETF" if item["category"] == "ETF" else "General"),
-            "currency": info.get("currency", "EUR" if item["country"] in ["ES", "EU"] else "USD"),
-            "price": round(current_price, 2),
-            "changePercent": round(change_pct, 2),
-            "marketCap": info.get("marketCap") or info.get("totalAssets"),
+            "currency": info.get("currency") or ("EUR" if item["country"] in ["ES", "EU"] else "USD"),
+            "price": current_price,
+            "changePercent": change_pct if change_pct is not None else 0.0,
+            "marketCap": market_cap,
             "dividendYield": div_yield,
-            "dividendRate": safe_round(div_rate, 3),
+            "dividendRate": div_rate,
             "payoutRatio": payout_ratio,
             "exDividendDate": ex_div_date,
             "peRatio": safe_round(info.get("trailingPE"), 2),
@@ -173,7 +192,7 @@ def fetch_asset_data(item: dict) -> dict | None:
         }
 
         asset["summaryEs"] = build_spanish_summary(asset)
-        return asset
+        return sanitize_json(asset)
 
     except Exception as exc:
         print(f"  [ERROR] Fallo procesando {ticker_symbol}: {exc}")
@@ -190,14 +209,14 @@ def main():
             results.append(data)
         time.sleep(0.6)
 
-    output = {
+    output = sanitize_json({
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "totalAssets": len(results),
         "assets": results,
-    }
+    })
 
     with open("src/data/assets.json", "w", encoding="utf-8") as f:
-        json.dump(output, f, ensure_ascii=False, indent=2)
+        json.dump(output, f, ensure_ascii=False, indent=2, allow_nan=False)
 
     print(f"\nCompletado: {len(results)}/{len(UNIVERSE)} activos guardados en src/data/assets.json")
 
