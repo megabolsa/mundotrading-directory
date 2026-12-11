@@ -1,0 +1,157 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import AssetCharts from '../../components/AssetCharts.astro';
+import BrokerBox from '../../components/BrokerBox.astro';
+import rawData from '../../data/assets.json';
+
+export async function getStaticPaths() {
+  const assets = rawData.assets || [];
+  return assets.map((asset) => ({
+    params: { slug: asset.slug },
+    props: { asset }
+  }));
+}
+
+const { asset } = Astro.props;
+
+const schemaData = {
+  '@context': 'https://schema.org',
+  '@type': 'FinancialProduct',
+  name: `${asset.name} (${asset.ticker})`,
+  tickerSymbol: asset.ticker,
+  exchange: asset.market,
+  currency: asset.currency,
+  description: asset.summaryEs,
+  offers: {
+    '@type': 'Offer',
+    price: asset.price,
+    priceCurrency: asset.currency
+  }
+};
+
+const pageTitle =
+  asset.category === 'ETF'
+    ? `${asset.name} (${asset.ticker}): Cotización, TER y Análisis | MundoTrading`
+    : `Dividendo y Cotización de ${asset.name} (${asset.ticker}) | MundoTrading`;
+---
+
+<Layout title={pageTitle} description={asset.summaryEs} schema={schemaData}>
+  <nav class="text-xs text-slate-400 mb-6 flex items-center gap-2">
+    <a href="/" class="hover:text-emerald-400">Inicio</a>
+    <span>/</span>
+    <a href={`/?cat=${asset.category}`} class="hover:text-emerald-400">{asset.category}</a>
+    <span>/</span>
+    <span class="text-slate-200">{asset.ticker}</span>
+  </nav>
+
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800 pb-6">
+    <div>
+      <div class="flex items-center gap-2.5">
+        <span class="text-xs font-mono uppercase px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          {asset.market} · {asset.category}
+        </span>
+        <span class="text-xs text-slate-400">{asset.sector}</span>
+      </div>
+      <h1 class="text-3xl md:text-4xl font-bold text-white mt-2">
+        {asset.name} <span class="text-slate-400 font-mono text-2xl">({asset.ticker})</span>
+      </h1>
+    </div>
+
+    <div class="md:text-right">
+      <div class="text-3xl font-bold font-mono text-white">
+        {asset.price} <span class="text-lg text-slate-400">{asset.currency}</span>
+      </div>
+      <span class={`text-sm font-mono font-semibold ${asset.changePercent >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+        {asset.changePercent >= 0 ? '▲ +' : '▼ '}{asset.changePercent}% última sesión
+      </span>
+    </div>
+  </div>
+
+  <p class="text-slate-300 leading-relaxed mt-6 bg-slate-900/70 border border-slate-800 rounded-xl p-5">
+    {asset.summaryEs}
+  </p>
+
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+      <span class="text-xs text-slate-400">Rentabilidad Dividendo</span>
+      <p class="text-2xl font-bold font-mono text-emerald-400 mt-1">
+        {asset.dividendYield > 0 ? `${asset.dividendYield}%` : '0.00%'}
+      </p>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+      <span class="text-xs text-slate-400">Dividendo Anual Est.</span>
+      <p class="text-2xl font-bold font-mono text-white mt-1">
+        {asset.dividendRate ? `${asset.dividendRate} ${asset.currency}` : '—'}
+      </p>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+      <span class="text-xs text-slate-400">{asset.category === 'ETF' ? 'Comisión Anual (TER)' : 'Ratio PER'}</span>
+      <p class="text-2xl font-bold font-mono text-white mt-1">
+        {asset.category === 'ETF'
+          ? (asset.ter ? `${asset.ter}%` : '—')
+          : (asset.peRatio ? `${asset.peRatio}x` : '—')}
+      </p>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+      <span class="text-xs text-slate-400">{asset.category === 'ETF' ? 'Divisa Base' : 'Payout Ratio'}</span>
+      <p class="text-2xl font-bold font-mono text-white mt-1">
+        {asset.category === 'ETF'
+          ? asset.currency
+          : (asset.payoutRatio ? `${asset.payoutRatio}%` : '—')}
+      </p>
+    </div>
+  </div>
+
+  <AssetCharts
+    priceHistory={asset.priceHistory}
+    dividendHistory={asset.dividendHistory}
+    currency={asset.currency}
+  />
+
+  {asset.dividendYield > 0 && (
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 my-8">
+      <h2 class="text-lg font-bold text-white">Simulador de Renta por Dividendo en {asset.ticker}</h2>
+      <p class="text-xs text-slate-400 mt-1">Calcula el ingreso bruto anual estimado según el capital invertido a precios actuales.</p>
+      <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 mt-4">
+        <div>
+          <label for="investAmount" class="block text-xs text-slate-400 mb-1">Capital invertido ({asset.currency})</label>
+          <input
+            id="investAmount"
+            type="number"
+            value="10000"
+            min="100"
+            step="500"
+            data-yield={asset.dividendYield}
+            class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-white w-44"
+          />
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-lg px-5 py-3">
+          <span class="text-xs text-slate-400 block">Ingreso bruto anual estimado</span>
+          <span id="annualIncomeOutput" class="text-xl font-bold font-mono text-emerald-400">
+            {((10000 * asset.dividendYield) / 100).toFixed(2)} {asset.currency} / año
+          </span>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <BrokerBox country={asset.country} category={asset.category} ticker={asset.ticker} />
+
+  <p class="text-xs text-slate-500 font-mono mt-6">
+    Última sincronización de datos: {asset.updatedAt}
+  </p>
+
+  <script>
+    const input = document.getElementById('investAmount') as HTMLInputElement | null;
+    const output = document.getElementById('annualIncomeOutput');
+    if (input && output) {
+      const divYield = parseFloat(input.dataset.yield || '0');
+      const curr = output.textContent?.split(' ')[1] || '';
+      input.addEventListener('input', () => {
+        const capital = parseFloat(input.value) || 0;
+        const annual = (capital * divYield) / 100;
+        output.textContent = `${annual.toFixed(2)} ${curr} / año`;
+      });
+    }
+  </script>
+</Layout>

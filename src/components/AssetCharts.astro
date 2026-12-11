@@ -1,0 +1,81 @@
+---
+interface Props {
+  priceHistory: { date: string; close: number }[];
+  dividendHistory: { year: number; amount: number }[];
+  currency: string;
+}
+
+const { priceHistory = [], dividendHistory = [], currency } = Astro.props;
+
+const prices = priceHistory.map((p) => p.close);
+const minPrice = prices.length ? Math.min(...prices) : 0;
+const maxPrice = prices.length ? Math.max(...prices) : 1;
+const priceRange = maxPrice - minPrice || 1;
+
+const svgWidth = 500;
+const svgHeight = 160;
+const points = priceHistory
+  .map((item, idx) => {
+    const x = priceHistory.length > 1 ? (idx / (priceHistory.length - 1)) * svgWidth : svgWidth / 2;
+    const y = svgHeight - 15 - ((item.close - minPrice) / priceRange) * (svgHeight - 30);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  })
+  .join(' ');
+
+const maxDiv = dividendHistory.length ? Math.max(...dividendHistory.map((d) => d.amount)) : 1;
+---
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 my-8">
+  <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-sm font-semibold text-slate-200">Evolución de Cotización (12 meses)</h3>
+      <span class="text-xs font-mono text-slate-400">{currency}</span>
+    </div>
+    {priceHistory.length > 1 ? (
+      <div>
+        <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} class="w-full h-40 overflow-visible">
+          <polyline
+            fill="none"
+            stroke="#10b981"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            points={points}
+          />
+        </svg>
+        <div class="flex justify-between text-xs text-slate-400 font-mono mt-2">
+          <span>{priceHistory[0].date} ({priceHistory[0].close})</span>
+          <span>{priceHistory[priceHistory.length - 1].date} ({priceHistory[priceHistory.length - 1].close})</span>
+        </div>
+      </div>
+    ) : (
+      <p class="text-xs text-slate-500 py-12 text-center">Historial mensual no disponible.</p>
+    )}
+  </div>
+
+  <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+    <div class="flex justify-between items-center mb-4">
+      <h3 class="text-sm font-semibold text-slate-200">Dividendo Anual Distribuido</h3>
+      <span class="text-xs font-mono text-slate-400">{currency} / acción</span>
+    </div>
+    {dividendHistory.length > 0 ? (
+      <div class="h-44 flex items-end justify-around gap-3 pt-6">
+        {dividendHistory.map((div) => {
+          const heightPct = Math.max(12, Math.round((div.amount / maxDiv) * 100));
+          return (
+            <div class="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
+              <span class="text-[11px] font-mono text-emerald-400">{div.amount}</span>
+              <div
+                class="w-full max-w-[38px] bg-emerald-500/80 rounded-t transition-all"
+                style={`height: ${heightPct}%`}
+              />
+              <span class="text-xs font-mono text-slate-400">{div.year}</span>
+            </div>
+          );
+        })}
+      </div>
+    ) : (
+      <p class="text-xs text-slate-500 py-12 text-center">Activo de acumulación o sin reparto de dividendo reciente.</p>
+    )}
+  </div>
+</div>

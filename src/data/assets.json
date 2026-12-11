@@ -1,0 +1,225 @@
+{
+  "generatedAt": "2026-12-11T00:00:00Z",
+  "totalAssets": 4,
+  "assets": [
+    {
+      "ticker": "IBE.MC",
+      "slug": "iberdrola-ibe",
+      "name": "Iberdrola",
+      "category": "Acción",
+      "market": "BME",
+      "country": "ES",
+      "sector": "Utilities",
+      "currency": "EUR",
+      "price": 13.85,
+      "changePercent": 0.65,
+      "marketCap": 88500000000,
+      "dividendYield": 4.25,
+      "dividendRate": 0.588,
+      "payoutRatio": 68.5,
+      "exDividendDate": "2026-07-08",
+      "peRatio": 16.4,
+      "forwardPE": 15.1,
+      "priceToBook": 1.85,
+      "ter": null,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 12.4
+        },
+        {
+          "date": "2026-04",
+          "close": 12.9
+        },
+        {
+          "date": "2026-08",
+          "close": 13.4
+        },
+        {
+          "date": "2026-12",
+          "close": 13.85
+        }
+      ],
+      "dividendHistory": [
+        {
+          "year": 2022,
+          "amount": 0.449
+        },
+        {
+          "year": 2023,
+          "amount": 0.496
+        },
+        {
+          "year": 2024,
+          "amount": 0.558
+        },
+        {
+          "year": 2025,
+          "amount": 0.588
+        }
+      ],
+      "updatedAt": "2026-12-11T00:00:00Z",
+      "summaryEs": "Iberdrola (IBE.MC) es una compañía cotizada en BME dentro del sector Utilities. Con un precio de 13.85 EUR, cotiza a un PER de 16.4 veces beneficios y distribuye un dividendo anual estimado del 4.25% (payout del 68.5%)."
+    },
+    {
+      "ticker": "SAN.MC",
+      "slug": "banco-santander-san",
+      "name": "Banco Santander",
+      "category": "Acción",
+      "market": "BME",
+      "country": "ES",
+      "sector": "Financial Services",
+      "currency": "EUR",
+      "price": 4.92,
+      "changePercent": 1.12,
+      "marketCap": 76200000000,
+      "dividendYield": 4.1,
+      "dividendRate": 0.202,
+      "payoutRatio": 25.0,
+      "exDividendDate": "2026-10-30",
+      "peRatio": 6.8,
+      "forwardPE": 6.4,
+      "priceToBook": 0.78,
+      "ter": null,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 4.35
+        },
+        {
+          "date": "2026-04",
+          "close": 4.6
+        },
+        {
+          "date": "2026-08",
+          "close": 4.78
+        },
+        {
+          "date": "2026-12",
+          "close": 4.92
+        }
+      ],
+      "dividendHistory": [
+        {
+          "year": 2022,
+          "amount": 0.117
+        },
+        {
+          "year": 2023,
+          "amount": 0.176
+        },
+        {
+          "year": 2024,
+          "amount": 0.195
+        },
+        {
+          "year": 2025,
+          "amount": 0.202
+        }
+      ],
+      "updatedAt": "2026-12-11T00:00:00Z",
+      "summaryEs": "Banco Santander (SAN.MC) es una compañía cotizada en BME dentro del sector Financial Services. Con un precio de 4.92 EUR, cotiza a un PER de 6.8 veces beneficios y distribuye un dividendo anual estimado del 4.1% (payout del 25.0%)."
+    },
+    {
+      "ticker": "KO",
+      "slug": "the-coca-cola-company-ko",
+      "name": "The Coca-Cola Company",
+      "category": "Acción",
+      "market": "NYSE",
+      "country": "US",
+      "sector": "Consumer Defensive",
+      "currency": "USD",
+      "price": 64.2,
+      "changePercent": -0.25,
+      "marketCap": 276000000000,
+      "dividendYield": 3.02,
+      "dividendRate": 1.94,
+      "payoutRatio": 74.2,
+      "exDividendDate": "2026-11-29",
+      "peRatio": 25.1,
+      "forwardPE": 21.8,
+      "priceToBook": 10.2,
+      "ter": null,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 60.1
+        },
+        {
+          "date": "2026-04",
+          "close": 61.8
+        },
+        {
+          "date": "2026-08",
+          "close": 65.4
+        },
+        {
+          "date": "2026-12",
+          "close": 64.2
+        }
+      ],
+      "dividendHistory": [
+        {
+          "year": 2022,
+          "amount": 1.76
+        },
+        {
+          "year": 2023,
+          "amount": 1.84
+        },
+        {
+          "year": 2024,
+          "amount": 1.94
+        },
+        {
+          "year": 2025,
+          "amount": 2.02
+        }
+      ],
+      "updatedAt": "2026-12-11T00:00:00Z",
+      "summaryEs": "The Coca-Cola Company (KO) es una compañía cotizada en NYSE dentro del sector Consumer Defensive. Con un precio de 64.2 USD, cotiza a un PER de 25.1 veces beneficios y distribuye un dividendo anual estimado del 3.02% (payout del 74.2%)."
+    },
+    {
+      "ticker": "VWCE.DE",
+      "slug": "vanguard-ftse-all-world-ucits-etf-vwce",
+      "name": "Vanguard FTSE All-World UCITS ETF",
+      "category": "ETF",
+      "market": "XETRA",
+      "country": "EU",
+      "sector": "Indexado / ETF",
+      "currency": "EUR",
+      "price": 132.4,
+      "changePercent": 0.42,
+      "marketCap": 28000000000,
+      "dividendYield": 0.0,
+      "dividendRate": null,
+      "payoutRatio": null,
+      "exDividendDate": null,
+      "peRatio": null,
+      "forwardPE": null,
+      "priceToBook": null,
+      "ter": 0.22,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 118.5
+        },
+        {
+          "date": "2026-04",
+          "close": 122.0
+        },
+        {
+          "date": "2026-08",
+          "close": 127.8
+        },
+        {
+          "date": "2026-12",
+          "close": 132.4
+        }
+      ],
+      "dividendHistory": [],
+      "updatedAt": "2026-12-11T00:00:00Z",
+      "summaryEs": "Vanguard FTSE All-World UCITS ETF (VWCE.DE) es un fondo cotizado (ETF) negociado en XETRA con un ratio de gastos corrientes (TER) del 0.22% anual. Su cotización actual se sitúa en 132.4 EUR. Es un fondo de acumulación que reinvierte automáticamente los dividendos en el valor liquidativo."
+    }
+  ]
+}

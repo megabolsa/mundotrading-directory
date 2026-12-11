@@ -1,0 +1,56 @@
+---
+interface Props {
+  country: string;
+  category: string;
+  ticker: string;
+}
+
+const { country, category, ticker } = Astro.props;
+
+const brokers =
+  category === 'ETF'
+    ? [
+        { name: 'Trade Republic', perk: 'Planes de inversión automatizados en ETFs UCITS sin comisión de compra', tag: 'Popular en ETFs' },
+        { name: 'MyInvestor', perk: 'Fondos indexados y ETFs con bajas comisiones y custodia en España', tag: 'IBAN Español' }
+      ]
+    : country === 'ES'
+    ? [
+        { name: 'DEGIRO', perk: 'Comisiones reducidas para acciones del Mercado Continuo e IBEX 35', tag: 'Regulado BaFin' },
+        { name: 'Interactive Brokers', perk: 'Acceso directo a BME y cobro limpio de dividendos', tag: 'Institucional' }
+      ]
+    : [
+        { name: 'Interactive Brokers', perk: 'Cambio de divisa EUR/USD al tipo interbancario para acciones EE. UU.', tag: 'Mejor cambio divisa' },
+        { name: 'Freedom24 / DEGIRO', perk: 'Acceso directo a NYSE y NASDAQ con gestión automática de formulario W-8BEN', tag: 'Wall Street' }
+      ];
+---
+
+<section class="bg-slate-900 border border-emerald-500/30 rounded-xl p-6 my-8">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+    <div>
+      <span class="text-[11px] uppercase tracking-wider font-mono text-emerald-400">Comparativa de acceso al mercado</span>
+      <h3 class="text-lg font-bold text-white">Dónde operar {ticker} con bajas comisiones</h3>
+    </div>
+    <span class="text-xs text-slate-400">Enlaces patrocinados · Capital en riesgo</span>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    {brokers.map((b) => (
+      <div class="bg-slate-950 border border-slate-800 rounded-lg p-4 flex flex-col justify-between gap-4">
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-white">{b.name}</span>
+            <span class="text-[11px] bg-slate-800 text-emerald-300 px-2 py-0.5 rounded font-mono">{b.tag}</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">{b.perk}</p>
+        </div>
+        <a
+          href="#afiliado-broker"
+          rel="nofollow sponsored"
+          class="inline-flex justify-center items-center w-full py-2 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition"
+        >
+          Ver condiciones en {b.name} →
+        </a>
+      </div>
+    ))}
+  </div>
+</section>
