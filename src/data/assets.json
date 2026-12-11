@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-11T00:00:00Z",
-  "totalAssets": 4,
+  "generatedAt": "2026-12-11T00:06:41Z",
+  "totalAssets": 18,
   "assets": [
     {
       "ticker": "IBE.MC",
@@ -11,43 +11,79 @@
       "country": "ES",
       "sector": "Utilities",
       "currency": "EUR",
-      "price": 13.85,
-      "changePercent": 0.65,
-      "marketCap": 88500000000,
-      "dividendYield": 4.25,
-      "dividendRate": 0.588,
-      "payoutRatio": 68.5,
-      "exDividendDate": "2026-07-08",
-      "peRatio": 16.4,
-      "forwardPE": 15.1,
-      "priceToBook": 1.85,
+      "price": NaN,
+      "changePercent": NaN,
+      "marketCap": 153473892352,
+      "dividendYield": 2.94,
+      "dividendRate": 0.68,
+      "payoutRatio": 87.1,
+      "exDividendDate": "2027-01-12",
+      "peRatio": 31.24,
+      "forwardPE": 20.76,
+      "priceToBook": 2.99,
       "ter": null,
       "priceHistory": [
         {
           "date": "2026-01",
-          "close": 12.4
+          "close": 18.55
+        },
+        {
+          "date": "2026-02",
+          "close": 19.65
+        },
+        {
+          "date": "2026-03",
+          "close": 19.35
         },
         {
           "date": "2026-04",
-          "close": 12.9
+          "close": 19.55
+        },
+        {
+          "date": "2026-05",
+          "close": 19.12
+        },
+        {
+          "date": "2026-06",
+          "close": 21.41
+        },
+        {
+          "date": "2026-07",
+          "close": 20.65
         },
         {
           "date": "2026-08",
-          "close": 13.4
+          "close": 20.08
+        },
+        {
+          "date": "2026-09",
+          "close": 20.61
+        },
+        {
+          "date": "2026-10",
+          "close": 22.18
+        },
+        {
+          "date": "2026-11",
+          "close": 23.51
         },
         {
           "date": "2026-12",
-          "close": 13.85
+          "close": 23.12
         }
       ],
       "dividendHistory": [
+        {
+          "year": 2021,
+          "amount": 0.422
+        },
         {
           "year": 2022,
           "amount": 0.449
         },
         {
           "year": 2023,
-          "amount": 0.496
+          "amount": 0.501
         },
         {
           "year": 2024,
@@ -55,11 +91,15 @@
         },
         {
           "year": 2025,
-          "amount": 0.588
+          "amount": 0.645
+        },
+        {
+          "year": 2026,
+          "amount": 0.685
         }
       ],
-      "updatedAt": "2026-12-11T00:00:00Z",
-      "summaryEs": "Iberdrola (IBE.MC) es una compañía cotizada en BME dentro del sector Utilities. Con un precio de 13.85 EUR, cotiza a un PER de 16.4 veces beneficios y distribuye un dividendo anual estimado del 4.25% (payout del 68.5%)."
+      "updatedAt": "2026-12-11T00:06:19Z",
+      "summaryEs": "Iberdrola (IBE.MC) es una compañía cotizada en BME dentro del sector Utilities. Con un precio de nan EUR, cotiza a un PER de 31.24 veces beneficios y distribuye un dividendo anual estimado del 2.94% (payout del 87.1%)."
     },
     {
       "ticker": "SAN.MC",
@@ -70,43 +110,79 @@
       "country": "ES",
       "sector": "Financial Services",
       "currency": "EUR",
-      "price": 4.92,
-      "changePercent": 1.12,
-      "marketCap": 76200000000,
-      "dividendYield": 4.1,
-      "dividendRate": 0.202,
-      "payoutRatio": 25.0,
-      "exDividendDate": "2026-10-30",
-      "peRatio": 6.8,
-      "forwardPE": 6.4,
-      "priceToBook": 0.78,
+      "price": NaN,
+      "changePercent": NaN,
+      "marketCap": 151982129152,
+      "dividendYield": 2.36,
+      "dividendRate": 0.25,
+      "payoutRatio": 25.4,
+      "exDividendDate": "2026-10-29",
+      "peRatio": 11.59,
+      "forwardPE": 8.45,
+      "priceToBook": 1.34,
       "ter": null,
       "priceHistory": [
         {
           "date": "2026-01",
-          "close": 4.35
+          "close": 10.52
+        },
+        {
+          "date": "2026-02",
+          "close": 10.53
+        },
+        {
+          "date": "2026-03",
+          "close": 9.26
         },
         {
           "date": "2026-04",
-          "close": 4.6
+          "close": 10.26
+        },
+        {
+          "date": "2026-05",
+          "close": 10.6
+        },
+        {
+          "date": "2026-06",
+          "close": 11.94
+        },
+        {
+          "date": "2026-07",
+          "close": 12.17
         },
         {
           "date": "2026-08",
-          "close": 4.78
+          "close": 12.51
+        },
+        {
+          "date": "2026-09",
+          "close": 12.18
+        },
+        {
+          "date": "2026-10",
+          "close": 10.12
+        },
+        {
+          "date": "2026-11",
+          "close": 10.85
         },
         {
           "date": "2026-12",
-          "close": 4.92
+          "close": 10.55
         }
       ],
       "dividendHistory": [
         {
+          "year": 2021,
+          "amount": 0.076
+        },
+        {
           "year": 2022,
-          "amount": 0.117
+          "amount": 0.11
         },
         {
           "year": 2023,
-          "amount": 0.176
+          "amount": 0.141
         },
         {
           "year": 2024,
@@ -114,11 +190,609 @@
         },
         {
           "year": 2025,
-          "amount": 0.202
+          "amount": 0.225
+        },
+        {
+          "year": 2026,
+          "amount": 0.252
         }
       ],
-      "updatedAt": "2026-12-11T00:00:00Z",
-      "summaryEs": "Banco Santander (SAN.MC) es una compañía cotizada en BME dentro del sector Financial Services. Con un precio de 4.92 EUR, cotiza a un PER de 6.8 veces beneficios y distribuye un dividendo anual estimado del 4.1% (payout del 25.0%)."
+      "updatedAt": "2026-12-11T00:06:20Z",
+      "summaryEs": "Banco Santander (SAN.MC) es una compañía cotizada en BME dentro del sector Financial Services. Con un precio de nan EUR, cotiza a un PER de 11.59 veces beneficios y distribuye un dividendo anual estimado del 2.36% (payout del 25.4%)."
+    },
+    {
+      "ticker": "BBVA.MC",
+      "slug": "bbva-bbva",
+      "name": "BBVA",
+      "category": "Acción",
+      "market": "BME",
+      "country": "ES",
+      "sector": "Financial Services",
+      "currency": "EUR",
+      "price": NaN,
+      "changePercent": NaN,
+      "marketCap": 118651125760,
+      "dividendYield": 4.37,
+      "dividendRate": 0.97,
+      "payoutRatio": 46.6,
+      "exDividendDate": "2026-10-13",
+      "peRatio": 11.11,
+      "forwardPE": 9.24,
+      "priceToBook": 2.07,
+      "ter": null,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 20.44
+        },
+        {
+          "date": "2026-02",
+          "close": 18.82
+        },
+        {
+          "date": "2026-03",
+          "close": 17.39
+        },
+        {
+          "date": "2026-04",
+          "close": 18.51
+        },
+        {
+          "date": "2026-05",
+          "close": 19.79
+        },
+        {
+          "date": "2026-06",
+          "close": 21.53
+        },
+        {
+          "date": "2026-07",
+          "close": 23.82
+        },
+        {
+          "date": "2026-08",
+          "close": 24.64
+        },
+        {
+          "date": "2026-09",
+          "close": 24.42
+        },
+        {
+          "date": "2026-10",
+          "close": 21.06
+        },
+        {
+          "date": "2026-11",
+          "close": 22.15
+        },
+        {
+          "date": "2026-12",
+          "close": 21.77
+        }
+      ],
+      "dividendHistory": [
+        {
+          "year": 2021,
+          "amount": 0.139
+        },
+        {
+          "year": 2022,
+          "amount": 0.35
+        },
+        {
+          "year": 2023,
+          "amount": 0.47
+        },
+        {
+          "year": 2024,
+          "amount": 0.68
+        },
+        {
+          "year": 2025,
+          "amount": 0.73
+        },
+        {
+          "year": 2026,
+          "amount": 0.97
+        }
+      ],
+      "updatedAt": "2026-12-11T00:06:21Z",
+      "summaryEs": "BBVA (BBVA.MC) es una compañía cotizada en BME dentro del sector Financial Services. Con un precio de nan EUR, cotiza a un PER de 11.11 veces beneficios y distribuye un dividendo anual estimado del 4.37% (payout del 46.6%)."
+    },
+    {
+      "ticker": "ITX.MC",
+      "slug": "inditex-itx",
+      "name": "Inditex",
+      "category": "Acción",
+      "market": "BME",
+      "country": "ES",
+      "sector": "Consumer Cyclical",
+      "currency": "EUR",
+      "price": NaN,
+      "changePercent": NaN,
+      "marketCap": 182975643648,
+      "dividendYield": 1.09,
+      "dividendRate": 0.65,
+      "payoutRatio": 56.7,
+      "exDividendDate": "2026-10-29",
+      "peRatio": 27.84,
+      "forwardPE": 24.82,
+      "priceToBook": 10.25,
+      "ter": null,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 53.24
+        },
+        {
+          "date": "2026-02",
+          "close": 55.0
+        },
+        {
+          "date": "2026-03",
+          "close": 47.67
+        },
+        {
+          "date": "2026-04",
+          "close": 49.8
+        },
+        {
+          "date": "2026-05",
+          "close": 52.48
+        },
+        {
+          "date": "2026-06",
+          "close": 54.28
+        },
+        {
+          "date": "2026-07",
+          "close": 55.57
+        },
+        {
+          "date": "2026-08",
+          "close": 57.11
+        },
+        {
+          "date": "2026-09",
+          "close": 53.09
+        },
+        {
+          "date": "2026-10",
+          "close": 56.14
+        },
+        {
+          "date": "2026-11",
+          "close": 57.84
+        },
+        {
+          "date": "2026-12",
+          "close": 58.74
+        }
+      ],
+      "dividendHistory": [
+        {
+          "year": 2021,
+          "amount": 0.7
+        },
+        {
+          "year": 2022,
+          "amount": 0.93
+        },
+        {
+          "year": 2023,
+          "amount": 1.2
+        },
+        {
+          "year": 2024,
+          "amount": 1.54
+        },
+        {
+          "year": 2025,
+          "amount": 1.68
+        },
+        {
+          "year": 2026,
+          "amount": 1.75
+        }
+      ],
+      "updatedAt": "2026-12-11T00:06:22Z",
+      "summaryEs": "Inditex (ITX.MC) es una compañía cotizada en BME dentro del sector Consumer Cyclical. Con un precio de nan EUR, cotiza a un PER de 27.84 veces beneficios y distribuye un dividendo anual estimado del 1.09% (payout del 56.7%)."
+    },
+    {
+      "ticker": "REP.MC",
+      "slug": "repsol-rep",
+      "name": "Repsol",
+      "category": "Acción",
+      "market": "BME",
+      "country": "ES",
+      "sector": "Energy",
+      "currency": "EUR",
+      "price": NaN,
+      "changePercent": NaN,
+      "marketCap": 28857763840,
+      "dividendYield": 3.8,
+      "dividendRate": 1.05,
+      "payoutRatio": 20.4,
+      "exDividendDate": "2027-01-12",
+      "peRatio": 4.89,
+      "forwardPE": 5.58,
+      "priceToBook": 1.19,
+      "ter": null,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 16.15
+        },
+        {
+          "date": "2026-02",
+          "close": 18.55
+        },
+        {
+          "date": "2026-03",
+          "close": 24.04
+        },
+        {
+          "date": "2026-04",
+          "close": 22.22
+        },
+        {
+          "date": "2026-05",
+          "close": 21.5
+        },
+        {
+          "date": "2026-06",
+          "close": 21.47
+        },
+        {
+          "date": "2026-07",
+          "close": 26.38
+        },
+        {
+          "date": "2026-08",
+          "close": 27.25
+        },
+        {
+          "date": "2026-09",
+          "close": 29.93
+        },
+        {
+          "date": "2026-10",
+          "close": 30.73
+        },
+        {
+          "date": "2026-11",
+          "close": 28.53
+        },
+        {
+          "date": "2026-12",
+          "close": 27.53
+        }
+      ],
+      "dividendHistory": [
+        {
+          "year": 2021,
+          "amount": 0.3
+        },
+        {
+          "year": 2022,
+          "amount": 0.63
+        },
+        {
+          "year": 2023,
+          "amount": 0.7
+        },
+        {
+          "year": 2024,
+          "amount": 0.9
+        },
+        {
+          "year": 2025,
+          "amount": 0.975
+        },
+        {
+          "year": 2026,
+          "amount": 1.051
+        }
+      ],
+      "updatedAt": "2026-12-11T00:06:24Z",
+      "summaryEs": "Repsol (REP.MC) es una compañía cotizada en BME dentro del sector Energy. Con un precio de nan EUR, cotiza a un PER de 4.89 veces beneficios y distribuye un dividendo anual estimado del 3.8% (payout del 20.4%)."
+    },
+    {
+      "ticker": "TEF.MC",
+      "slug": "telefonica-tef",
+      "name": "Telefónica",
+      "category": "Acción",
+      "market": "BME",
+      "country": "ES",
+      "sector": "Communication Services",
+      "currency": "EUR",
+      "price": NaN,
+      "changePercent": NaN,
+      "marketCap": 19231744000,
+      "dividendYield": 4.4,
+      "dividendRate": 0.15,
+      "payoutRatio": 250.0,
+      "exDividendDate": "2026-06-16",
+      "peRatio": null,
+      "forwardPE": 8.41,
+      "priceToBook": 1.25,
+      "ter": null,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 3.28
+        },
+        {
+          "date": "2026-02",
+          "close": 3.7
+        },
+        {
+          "date": "2026-03",
+          "close": 3.65
+        },
+        {
+          "date": "2026-04",
+          "close": 3.71
+        },
+        {
+          "date": "2026-05",
+          "close": 3.79
+        },
+        {
+          "date": "2026-06",
+          "close": 3.52
+        },
+        {
+          "date": "2026-07",
+          "close": 3.58
+        },
+        {
+          "date": "2026-08",
+          "close": 3.65
+        },
+        {
+          "date": "2026-09",
+          "close": 3.34
+        },
+        {
+          "date": "2026-10",
+          "close": 3.37
+        },
+        {
+          "date": "2026-11",
+          "close": 3.38
+        },
+        {
+          "date": "2026-12",
+          "close": 3.42
+        }
+      ],
+      "dividendHistory": [
+        {
+          "year": 2021,
+          "amount": 0.346
+        },
+        {
+          "year": 2022,
+          "amount": 0.298
+        },
+        {
+          "year": 2023,
+          "amount": 0.3
+        },
+        {
+          "year": 2024,
+          "amount": 0.3
+        },
+        {
+          "year": 2025,
+          "amount": 0.3
+        },
+        {
+          "year": 2026,
+          "amount": 0.15
+        }
+      ],
+      "updatedAt": "2026-12-11T00:06:25Z",
+      "summaryEs": "Telefónica (TEF.MC) es una compañía cotizada en BME dentro del sector Communication Services. Con un precio de nan EUR, mantiene una valoración seguida por el consenso institucional y distribuye un dividendo anual estimado del 4.4% (payout del 250.0%)."
+    },
+    {
+      "ticker": "ENG.MC",
+      "slug": "enagas-eng",
+      "name": "Enagás",
+      "category": "Acción",
+      "market": "BME",
+      "country": "ES",
+      "sector": "Utilities",
+      "currency": "EUR",
+      "price": NaN,
+      "changePercent": NaN,
+      "marketCap": 4995119616,
+      "dividendYield": 5.23,
+      "dividendRate": 1.0,
+      "payoutRatio": 80.0,
+      "exDividendDate": "2026-12-14",
+      "peRatio": 14.11,
+      "forwardPE": 16.92,
+      "priceToBook": 2.1,
+      "ter": null,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 13.41
+        },
+        {
+          "date": "2026-02",
+          "close": 14.82
+        },
+        {
+          "date": "2026-03",
+          "close": 16.56
+        },
+        {
+          "date": "2026-04",
+          "close": 16.47
+        },
+        {
+          "date": "2026-05",
+          "close": 16.44
+        },
+        {
+          "date": "2026-06",
+          "close": 16.96
+        },
+        {
+          "date": "2026-07",
+          "close": 16.92
+        },
+        {
+          "date": "2026-08",
+          "close": 16.85
+        },
+        {
+          "date": "2026-09",
+          "close": 16.57
+        },
+        {
+          "date": "2026-10",
+          "close": 17.68
+        },
+        {
+          "date": "2026-11",
+          "close": 18.13
+        },
+        {
+          "date": "2026-12",
+          "close": 19.19
+        }
+      ],
+      "dividendHistory": [
+        {
+          "year": 2021,
+          "amount": 1.688
+        },
+        {
+          "year": 2022,
+          "amount": 1.708
+        },
+        {
+          "year": 2023,
+          "amount": 1.728
+        },
+        {
+          "year": 2024,
+          "amount": 1.444
+        },
+        {
+          "year": 2025,
+          "amount": 0.4
+        },
+        {
+          "year": 2026,
+          "amount": 0.6
+        }
+      ],
+      "updatedAt": "2026-12-11T00:06:26Z",
+      "summaryEs": "Enagás (ENG.MC) es una compañía cotizada en BME dentro del sector Utilities. Con un precio de nan EUR, cotiza a un PER de 14.11 veces beneficios y distribuye un dividendo anual estimado del 5.23% (payout del 80.0%)."
+    },
+    {
+      "ticker": "RED.MC",
+      "slug": "redeia-red",
+      "name": "Redeia",
+      "category": "Acción",
+      "market": "BME",
+      "country": "ES",
+      "sector": "Utilities",
+      "currency": "EUR",
+      "price": NaN,
+      "changePercent": NaN,
+      "marketCap": 9173130240,
+      "dividendYield": 4.72,
+      "dividendRate": 0.8,
+      "payoutRatio": 85.3,
+      "exDividendDate": "2027-01-05",
+      "peRatio": 18.09,
+      "forwardPE": 17.64,
+      "priceToBook": 1.55,
+      "ter": null,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 14.02
+        },
+        {
+          "date": "2026-02",
+          "close": 15.12
+        },
+        {
+          "date": "2026-03",
+          "close": 13.99
+        },
+        {
+          "date": "2026-04",
+          "close": 14.32
+        },
+        {
+          "date": "2026-05",
+          "close": 14.16
+        },
+        {
+          "date": "2026-06",
+          "close": 14.89
+        },
+        {
+          "date": "2026-07",
+          "close": 15.32
+        },
+        {
+          "date": "2026-08",
+          "close": 15.28
+        },
+        {
+          "date": "2026-09",
+          "close": 14.73
+        },
+        {
+          "date": "2026-10",
+          "close": 15.42
+        },
+        {
+          "date": "2026-11",
+          "close": 16.9
+        },
+        {
+          "date": "2026-12",
+          "close": 17.0
+        }
+      ],
+      "dividendHistory": [
+        {
+          "year": 2021,
+          "amount": 1.0
+        },
+        {
+          "year": 2022,
+          "amount": 1.0
+        },
+        {
+          "year": 2023,
+          "amount": 1.0
+        },
+        {
+          "year": 2024,
+          "amount": 1.0
+        },
+        {
+          "year": 2025,
+          "amount": 0.8
+        },
+        {
+          "year": 2026,
+          "amount": 0.8
+        }
+      ],
+      "updatedAt": "2026-12-11T00:06:27Z",
+      "summaryEs": "Redeia (RED.MC) es una compañía cotizada en BME dentro del sector Utilities. Con un precio de nan EUR, cotiza a un PER de 18.09 veces beneficios y distribuye un dividendo anual estimado del 4.72% (payout del 85.3%)."
     },
     {
       "ticker": "KO",
@@ -129,36 +803,72 @@
       "country": "US",
       "sector": "Consumer Defensive",
       "currency": "USD",
-      "price": 64.2,
-      "changePercent": -0.25,
-      "marketCap": 276000000000,
-      "dividendYield": 3.02,
-      "dividendRate": 1.94,
-      "payoutRatio": 74.2,
-      "exDividendDate": "2026-11-29",
-      "peRatio": 25.1,
-      "forwardPE": 21.8,
-      "priceToBook": 10.2,
+      "price": 95.18,
+      "changePercent": -0.94,
+      "marketCap": 409455067136,
+      "dividendYield": 2.23,
+      "dividendRate": 2.12,
+      "payoutRatio": 62.0,
+      "exDividendDate": "2026-12-01",
+      "peRatio": 27.91,
+      "forwardPE": 26.94,
+      "priceToBook": 10.96,
       "ter": null,
       "priceHistory": [
         {
           "date": "2026-01",
-          "close": 60.1
+          "close": 72.98
+        },
+        {
+          "date": "2026-02",
+          "close": 79.56
+        },
+        {
+          "date": "2026-03",
+          "close": 74.7
         },
         {
           "date": "2026-04",
-          "close": 61.8
+          "close": 77.36
+        },
+        {
+          "date": "2026-05",
+          "close": 77.61
+        },
+        {
+          "date": "2026-06",
+          "close": 80.34
+        },
+        {
+          "date": "2026-07",
+          "close": 86.59
         },
         {
           "date": "2026-08",
-          "close": 65.4
+          "close": 87.66
+        },
+        {
+          "date": "2026-09",
+          "close": 85.6
+        },
+        {
+          "date": "2026-10",
+          "close": 93.56
+        },
+        {
+          "date": "2026-11",
+          "close": 95.41
         },
         {
           "date": "2026-12",
-          "close": 64.2
+          "close": 95.18
         }
       ],
       "dividendHistory": [
+        {
+          "year": 2021,
+          "amount": 1.68
+        },
         {
           "year": 2022,
           "amount": 1.76
@@ -173,11 +883,609 @@
         },
         {
           "year": 2025,
-          "amount": 2.02
+          "amount": 2.04
+        },
+        {
+          "year": 2026,
+          "amount": 2.12
         }
       ],
-      "updatedAt": "2026-12-11T00:00:00Z",
-      "summaryEs": "The Coca-Cola Company (KO) es una compañía cotizada en NYSE dentro del sector Consumer Defensive. Con un precio de 64.2 USD, cotiza a un PER de 25.1 veces beneficios y distribuye un dividendo anual estimado del 3.02% (payout del 74.2%)."
+      "updatedAt": "2026-12-11T00:06:28Z",
+      "summaryEs": "The Coca-Cola Company (KO) es una compañía cotizada en NYSE dentro del sector Consumer Defensive. Con un precio de 95.18 USD, cotiza a un PER de 27.91 veces beneficios y distribuye un dividendo anual estimado del 2.23% (payout del 62.0%)."
+    },
+    {
+      "ticker": "JNJ",
+      "slug": "johnson-johnson-jnj",
+      "name": "Johnson & Johnson",
+      "category": "Acción",
+      "market": "NYSE",
+      "country": "US",
+      "sector": "Healthcare",
+      "currency": "USD",
+      "price": 257.19,
+      "changePercent": -3.52,
+      "marketCap": 619136155648,
+      "dividendYield": 2.08,
+      "dividendRate": 5.36,
+      "payoutRatio": 80.1,
+      "exDividendDate": "2026-11-24",
+      "peRatio": 39.21,
+      "forwardPE": 22.78,
+      "priceToBook": 7.59,
+      "ter": null,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 222.54
+        },
+        {
+          "date": "2026-02",
+          "close": 244.58
+        },
+        {
+          "date": "2026-03",
+          "close": 240.65
+        },
+        {
+          "date": "2026-04",
+          "close": 226.29
+        },
+        {
+          "date": "2026-05",
+          "close": 223.11
+        },
+        {
+          "date": "2026-06",
+          "close": 251.47
+        },
+        {
+          "date": "2026-07",
+          "close": 253.83
+        },
+        {
+          "date": "2026-08",
+          "close": 264.53
+        },
+        {
+          "date": "2026-09",
+          "close": 263.43
+        },
+        {
+          "date": "2026-10",
+          "close": 271.84
+        },
+        {
+          "date": "2026-11",
+          "close": 270.96
+        },
+        {
+          "date": "2026-12",
+          "close": 257.19
+        }
+      ],
+      "dividendHistory": [
+        {
+          "year": 2021,
+          "amount": 4.19
+        },
+        {
+          "year": 2022,
+          "amount": 4.45
+        },
+        {
+          "year": 2023,
+          "amount": 4.7
+        },
+        {
+          "year": 2024,
+          "amount": 4.91
+        },
+        {
+          "year": 2025,
+          "amount": 5.14
+        },
+        {
+          "year": 2026,
+          "amount": 5.32
+        }
+      ],
+      "updatedAt": "2026-12-11T00:06:30Z",
+      "summaryEs": "Johnson & Johnson (JNJ) es una compañía cotizada en NYSE dentro del sector Healthcare. Con un precio de 257.19 USD, cotiza a un PER de 39.21 veces beneficios y distribuye un dividendo anual estimado del 2.08% (payout del 80.1%)."
+    },
+    {
+      "ticker": "O",
+      "slug": "realty-income-o",
+      "name": "Realty Income",
+      "category": "Acción",
+      "market": "NYSE",
+      "country": "US",
+      "sector": "Real Estate",
+      "currency": "USD",
+      "price": 58.59,
+      "changePercent": -1.2,
+      "marketCap": 55876042752,
+      "dividendYield": 5.62,
+      "dividendRate": 3.29,
+      "payoutRatio": 222.3,
+      "exDividendDate": "2026-11-30",
+      "peRatio": 40.41,
+      "forwardPE": 36.96,
+      "priceToBook": 1.41,
+      "ter": null,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 58.51
+        },
+        {
+          "date": "2026-02",
+          "close": 64.35
+        },
+        {
+          "date": "2026-03",
+          "close": 59.03
+        },
+        {
+          "date": "2026-04",
+          "close": 62.24
+        },
+        {
+          "date": "2026-05",
+          "close": 59.64
+        },
+        {
+          "date": "2026-06",
+          "close": 60.56
+        },
+        {
+          "date": "2026-07",
+          "close": 62.69
+        },
+        {
+          "date": "2026-08",
+          "close": 60.41
+        },
+        {
+          "date": "2026-09",
+          "close": 53.8
+        },
+        {
+          "date": "2026-10",
+          "close": 56.67
+        },
+        {
+          "date": "2026-11",
+          "close": 59.62
+        },
+        {
+          "date": "2026-12",
+          "close": 58.59
+        }
+      ],
+      "dividendHistory": [
+        {
+          "year": 2021,
+          "amount": 2.775
+        },
+        {
+          "year": 2022,
+          "amount": 2.972
+        },
+        {
+          "year": 2023,
+          "amount": 3.062
+        },
+        {
+          "year": 2024,
+          "amount": 2.872
+        },
+        {
+          "year": 2025,
+          "amount": 3.49
+        },
+        {
+          "year": 2026,
+          "amount": 2.984
+        }
+      ],
+      "updatedAt": "2026-12-11T00:06:31Z",
+      "summaryEs": "Realty Income (O) es una compañía cotizada en NYSE dentro del sector Real Estate. Con un precio de 58.59 USD, cotiza a un PER de 40.41 veces beneficios y distribuye un dividendo anual estimado del 5.62% (payout del 222.3%)."
+    },
+    {
+      "ticker": "PG",
+      "slug": "procter-gamble-pg",
+      "name": "Procter & Gamble",
+      "category": "Acción",
+      "market": "NYSE",
+      "country": "US",
+      "sector": "Consumer Defensive",
+      "currency": "USD",
+      "price": 173.73,
+      "changePercent": -1.59,
+      "marketCap": 402668453888,
+      "dividendYield": 2.5,
+      "dividendRate": 4.35,
+      "payoutRatio": 64.6,
+      "exDividendDate": "2026-10-23",
+      "peRatio": 26.24,
+      "forwardPE": 23.35,
+      "priceToBook": 7.41,
+      "ter": null,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 148.54
+        },
+        {
+          "date": "2026-02",
+          "close": 163.64
+        },
+        {
+          "date": "2026-03",
+          "close": 141.36
+        },
+        {
+          "date": "2026-04",
+          "close": 145.04
+        },
+        {
+          "date": "2026-05",
+          "close": 141.56
+        },
+        {
+          "date": "2026-06",
+          "close": 144.6
+        },
+        {
+          "date": "2026-07",
+          "close": 143.54
+        },
+        {
+          "date": "2026-08",
+          "close": 144.17
+        },
+        {
+          "date": "2026-09",
+          "close": 144.32
+        },
+        {
+          "date": "2026-10",
+          "close": 161.57
+        },
+        {
+          "date": "2026-11",
+          "close": 172.96
+        },
+        {
+          "date": "2026-12",
+          "close": 173.73
+        }
+      ],
+      "dividendHistory": [
+        {
+          "year": 2021,
+          "amount": 3.401
+        },
+        {
+          "year": 2022,
+          "amount": 3.609
+        },
+        {
+          "year": 2023,
+          "amount": 3.736
+        },
+        {
+          "year": 2024,
+          "amount": 3.962
+        },
+        {
+          "year": 2025,
+          "amount": 4.178
+        },
+        {
+          "year": 2026,
+          "amount": 4.324
+        }
+      ],
+      "updatedAt": "2026-12-11T00:06:32Z",
+      "summaryEs": "Procter & Gamble (PG) es una compañía cotizada en NYSE dentro del sector Consumer Defensive. Con un precio de 173.73 USD, cotiza a un PER de 26.24 veces beneficios y distribuye un dividendo anual estimado del 2.5% (payout del 64.6%)."
+    },
+    {
+      "ticker": "PEP",
+      "slug": "pepsico-pep",
+      "name": "PepsiCo",
+      "category": "Acción",
+      "market": "NASDAQ",
+      "country": "US",
+      "sector": "Consumer Defensive",
+      "currency": "USD",
+      "price": 134.17,
+      "changePercent": -1.68,
+      "marketCap": 182838968320,
+      "dividendYield": 4.41,
+      "dividendRate": 5.92,
+      "payoutRatio": 73.0,
+      "exDividendDate": "2026-12-04",
+      "peRatio": 16.96,
+      "forwardPE": 15.62,
+      "priceToBook": 8.21,
+      "ter": null,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 147.51
+        },
+        {
+          "date": "2026-02",
+          "close": 162.98
+        },
+        {
+          "date": "2026-03",
+          "close": 150.44
+        },
+        {
+          "date": "2026-04",
+          "close": 153.54
+        },
+        {
+          "date": "2026-05",
+          "close": 139.68
+        },
+        {
+          "date": "2026-06",
+          "close": 132.55
+        },
+        {
+          "date": "2026-07",
+          "close": 136.62
+        },
+        {
+          "date": "2026-08",
+          "close": 137.38
+        },
+        {
+          "date": "2026-09",
+          "close": 125.38
+        },
+        {
+          "date": "2026-10",
+          "close": 135.88
+        },
+        {
+          "date": "2026-11",
+          "close": 140.68
+        },
+        {
+          "date": "2026-12",
+          "close": 134.17
+        }
+      ],
+      "dividendHistory": [
+        {
+          "year": 2021,
+          "amount": 4.248
+        },
+        {
+          "year": 2022,
+          "amount": 4.525
+        },
+        {
+          "year": 2023,
+          "amount": 4.945
+        },
+        {
+          "year": 2024,
+          "amount": 5.33
+        },
+        {
+          "year": 2025,
+          "amount": 5.624
+        },
+        {
+          "year": 2026,
+          "amount": 5.863
+        }
+      ],
+      "updatedAt": "2026-12-11T00:06:34Z",
+      "summaryEs": "PepsiCo (PEP) es una compañía cotizada en NASDAQ dentro del sector Consumer Defensive. Con un precio de 134.17 USD, cotiza a un PER de 16.96 veces beneficios y distribuye un dividendo anual estimado del 4.41% (payout del 73.0%)."
+    },
+    {
+      "ticker": "ABBV",
+      "slug": "abbvie-abbv",
+      "name": "AbbVie",
+      "category": "Acción",
+      "market": "NYSE",
+      "country": "US",
+      "sector": "Healthcare",
+      "currency": "USD",
+      "price": 293.04,
+      "changePercent": 0.51,
+      "marketCap": 517982289920,
+      "dividendYield": 2.36,
+      "dividendRate": 6.92,
+      "payoutRatio": 117.3,
+      "exDividendDate": "2027-01-15",
+      "peRatio": 50.35,
+      "forwardPE": 18.06,
+      "priceToBook": -113.01,
+      "ter": null,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 218.27
+        },
+        {
+          "date": "2026-02",
+          "close": 227.15
+        },
+        {
+          "date": "2026-03",
+          "close": 212.87
+        },
+        {
+          "date": "2026-04",
+          "close": 208.55
+        },
+        {
+          "date": "2026-05",
+          "close": 214.86
+        },
+        {
+          "date": "2026-06",
+          "close": 248.34
+        },
+        {
+          "date": "2026-07",
+          "close": 249.41
+        },
+        {
+          "date": "2026-08",
+          "close": 254.86
+        },
+        {
+          "date": "2026-09",
+          "close": 259.99
+        },
+        {
+          "date": "2026-10",
+          "close": 294.89
+        },
+        {
+          "date": "2026-11",
+          "close": 291.1
+        },
+        {
+          "date": "2026-12",
+          "close": 293.04
+        }
+      ],
+      "dividendHistory": [
+        {
+          "year": 2021,
+          "amount": 5.2
+        },
+        {
+          "year": 2022,
+          "amount": 5.64
+        },
+        {
+          "year": 2023,
+          "amount": 5.92
+        },
+        {
+          "year": 2024,
+          "amount": 6.2
+        },
+        {
+          "year": 2025,
+          "amount": 6.56
+        },
+        {
+          "year": 2026,
+          "amount": 6.92
+        }
+      ],
+      "updatedAt": "2026-12-11T00:06:35Z",
+      "summaryEs": "AbbVie (ABBV) es una compañía cotizada en NYSE dentro del sector Healthcare. Con un precio de 293.04 USD, cotiza a un PER de 50.35 veces beneficios y distribuye un dividendo anual estimado del 2.36% (payout del 117.3%)."
+    },
+    {
+      "ticker": "MSFT",
+      "slug": "microsoft-msft",
+      "name": "Microsoft",
+      "category": "Acción",
+      "market": "NASDAQ",
+      "country": "US",
+      "sector": "Technology",
+      "currency": "USD",
+      "price": 441.6,
+      "changePercent": -3.56,
+      "marketCap": 3279407546368,
+      "dividendYield": 0.89,
+      "dividendRate": 3.92,
+      "payoutRatio": 19.0,
+      "exDividendDate": "2027-02-18",
+      "peRatio": 23.05,
+      "forwardPE": 18.25,
+      "priceToBook": 6.97,
+      "ter": null,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 426.75
+        },
+        {
+          "date": "2026-02",
+          "close": 390.4
+        },
+        {
+          "date": "2026-03",
+          "close": 367.97
+        },
+        {
+          "date": "2026-04",
+          "close": 405.35
+        },
+        {
+          "date": "2026-05",
+          "close": 448.53
+        },
+        {
+          "date": "2026-06",
+          "close": 371.6
+        },
+        {
+          "date": "2026-07",
+          "close": 462.95
+        },
+        {
+          "date": "2026-08",
+          "close": 506.31
+        },
+        {
+          "date": "2026-09",
+          "close": 511.91
+        },
+        {
+          "date": "2026-10",
+          "close": 520.9
+        },
+        {
+          "date": "2026-11",
+          "close": 487.2
+        },
+        {
+          "date": "2026-12",
+          "close": 441.6
+        }
+      ],
+      "dividendHistory": [
+        {
+          "year": 2021,
+          "amount": 2.3
+        },
+        {
+          "year": 2022,
+          "amount": 2.54
+        },
+        {
+          "year": 2023,
+          "amount": 2.79
+        },
+        {
+          "year": 2024,
+          "amount": 3.08
+        },
+        {
+          "year": 2025,
+          "amount": 3.4
+        },
+        {
+          "year": 2026,
+          "amount": 3.71
+        }
+      ],
+      "updatedAt": "2026-12-11T00:06:36Z",
+      "summaryEs": "Microsoft (MSFT) es una compañía cotizada en NASDAQ dentro del sector Technology. Con un precio de 441.6 USD, cotiza a un PER de 23.05 veces beneficios y distribuye un dividendo anual estimado del 0.89% (payout del 19.0%)."
     },
     {
       "ticker": "VWCE.DE",
@@ -188,9 +1496,9 @@
       "country": "EU",
       "sector": "Indexado / ETF",
       "currency": "EUR",
-      "price": 132.4,
-      "changePercent": 0.42,
-      "marketCap": 28000000000,
+      "price": NaN,
+      "changePercent": NaN,
+      "marketCap": 90752827392,
       "dividendYield": 0.0,
       "dividendRate": null,
       "payoutRatio": null,
@@ -198,28 +1506,208 @@
       "peRatio": null,
       "forwardPE": null,
       "priceToBook": null,
-      "ter": 0.22,
+      "ter": null,
       "priceHistory": [
         {
           "date": "2026-01",
-          "close": 118.5
+          "close": 147.22
+        },
+        {
+          "date": "2026-02",
+          "close": 149.82
+        },
+        {
+          "date": "2026-03",
+          "close": 141.82
         },
         {
           "date": "2026-04",
-          "close": 122.0
+          "close": 153.96
+        },
+        {
+          "date": "2026-05",
+          "close": 163.16
+        },
+        {
+          "date": "2026-06",
+          "close": 165.22
+        },
+        {
+          "date": "2026-07",
+          "close": 162.96
         },
         {
           "date": "2026-08",
-          "close": 127.8
+          "close": 166.66
+        },
+        {
+          "date": "2026-09",
+          "close": 169.78
+        },
+        {
+          "date": "2026-10",
+          "close": 168.9
+        },
+        {
+          "date": "2026-11",
+          "close": 167.84
         },
         {
           "date": "2026-12",
-          "close": 132.4
+          "close": 165.22
         }
       ],
       "dividendHistory": [],
-      "updatedAt": "2026-12-11T00:00:00Z",
-      "summaryEs": "Vanguard FTSE All-World UCITS ETF (VWCE.DE) es un fondo cotizado (ETF) negociado en XETRA con un ratio de gastos corrientes (TER) del 0.22% anual. Su cotización actual se sitúa en 132.4 EUR. Es un fondo de acumulación que reinvierte automáticamente los dividendos en el valor liquidativo."
+      "updatedAt": "2026-12-11T00:06:37Z",
+      "summaryEs": "Vanguard FTSE All-World UCITS ETF (VWCE.DE) es un fondo cotizado (ETF) negociado en XETRA de gestión indexada. Su cotización actual se sitúa en nan EUR. Es un fondo de acumulación que reinvierte automáticamente los dividendos en el valor liquidativo."
+    },
+    {
+      "ticker": "CSPX.L",
+      "slug": "ishares-core-sp-500-ucits-etf-cspx",
+      "name": "iShares Core S&P 500 UCITS ETF",
+      "category": "ETF",
+      "market": "LSE",
+      "country": "EU",
+      "sector": "Indexado / ETF",
+      "currency": "USD",
+      "price": NaN,
+      "changePercent": NaN,
+      "marketCap": null,
+      "dividendYield": 0.0,
+      "dividendRate": null,
+      "payoutRatio": null,
+      "exDividendDate": null,
+      "peRatio": 21.65,
+      "forwardPE": null,
+      "priceToBook": null,
+      "ter": 7.0,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 743.28
+        },
+        {
+          "date": "2026-02",
+          "close": 737.84
+        },
+        {
+          "date": "2026-03",
+          "close": 691.14
+        },
+        {
+          "date": "2026-04",
+          "close": 770.35
+        },
+        {
+          "date": "2026-05",
+          "close": 816.52
+        },
+        {
+          "date": "2026-06",
+          "close": 805.54
+        },
+        {
+          "date": "2026-07",
+          "close": 800.53
+        },
+        {
+          "date": "2026-08",
+          "close": 836.87
+        },
+        {
+          "date": "2026-09",
+          "close": 832.39
+        },
+        {
+          "date": "2026-10",
+          "close": 820.17
+        },
+        {
+          "date": "2026-11",
+          "close": 791.69
+        },
+        {
+          "date": "2026-12",
+          "close": 770.84
+        }
+      ],
+      "dividendHistory": [],
+      "updatedAt": "2026-12-11T00:06:37Z",
+      "summaryEs": "iShares Core S&P 500 UCITS ETF (CSPX.L) es un fondo cotizado (ETF) negociado en LSE con un ratio de gastos corrientes (TER) del 7.0% anual. Su cotización actual se sitúa en nan USD. Es un fondo de acumulación que reinvierte automáticamente los dividendos en el valor liquidativo."
+    },
+    {
+      "ticker": "EUNL.DE",
+      "slug": "ishares-core-msci-world-ucits-etf-eunl",
+      "name": "iShares Core MSCI World UCITS ETF",
+      "category": "ETF",
+      "market": "XETRA",
+      "country": "EU",
+      "sector": "Indexado / ETF",
+      "currency": "EUR",
+      "price": NaN,
+      "changePercent": NaN,
+      "marketCap": null,
+      "dividendYield": 0.0,
+      "dividendRate": null,
+      "payoutRatio": null,
+      "exDividendDate": null,
+      "peRatio": null,
+      "forwardPE": null,
+      "priceToBook": null,
+      "ter": 0.2,
+      "priceHistory": [
+        {
+          "date": "2026-01",
+          "close": 112.28
+        },
+        {
+          "date": "2026-02",
+          "close": 113.54
+        },
+        {
+          "date": "2026-03",
+          "close": 108.06
+        },
+        {
+          "date": "2026-04",
+          "close": 117.04
+        },
+        {
+          "date": "2026-05",
+          "close": 123.42
+        },
+        {
+          "date": "2026-06",
+          "close": 125.04
+        },
+        {
+          "date": "2026-07",
+          "close": 124.29
+        },
+        {
+          "date": "2026-08",
+          "close": 126.76
+        },
+        {
+          "date": "2026-09",
+          "close": 129.13
+        },
+        {
+          "date": "2026-10",
+          "close": 129.68
+        },
+        {
+          "date": "2026-11",
+          "close": 128.7
+        },
+        {
+          "date": "2026-12",
+          "close": 126.94
+        }
+      ],
+      "dividendHistory": [],
+      "updatedAt": "2026-12-11T00:06:38Z",
+      "summaryEs": "iShares Core MSCI World UCITS ETF (EUNL.DE) es un fondo cotizado (ETF) negociado en XETRA con un ratio de gastos corrientes (TER) del 0.2% anual. Su cotización actual se sitúa en nan EUR. Es un fondo de acumulación que reinvierte automáticamente los dividendos en el valor liquidativo."
     }
   ]
 }
