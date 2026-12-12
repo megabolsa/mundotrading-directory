@@ -9,8 +9,10 @@ interface Asset {
   currency: string;
   price: number;
   changePercent: number;
+  return12m?: number | null;
   dividendYield: number;
   peRatio: number | null;
+  priceToBook?: number | null;
 }
 
 interface Props {
@@ -24,69 +26,186 @@ const { assets, tableId, showIndexBadge = false } = Astro.props;
 const sortedInitial = [...assets].sort((a, b) =>
   a.name.localeCompare(b.name, "es", { sensitivity: "base" })
 );
+
+const gainersCount = sortedInitial.filter((a) => a.changePercent > 0).length;
+const losersCount = sortedInitial.filter((a) => a.changePercent < 0).length;
+const valid12m = sortedInitial
+  .map((a) => a.return12m)
+  .filter((v): v is number => v !== null && v !== undefined);
+const avg12m =
+  valid12m.length > 0
+    ? valid12m.reduce((acc, v) => acc + v, 0) / valid12m.length
+    : null;
 ---
 
-<div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden" data-stock-table={tableId}>
-  <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
-    <div class="relative flex-1 max-w-md">
-      <input
-        type="search"
-        placeholder="Filtrar por empresa, ticker o sector..."
-        class="w-full pl-9 pr-4 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-        data-search-input
-      />
-      <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
-      </svg>
+<div class="bg-white rounded-2xl shadow-md border border-slate-200/90 overflow-hidden" data-stock-table={tableId}>
+  <!-- Barra superior de pulso del mercado -->
+  <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 border-b border-slate-700/80">
+    <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-xs">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-slate-300">Cotizadas:</span>
+        <span class="font-bold text-white">{sortedInitial.length} acciones</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold">
+          ▲ {gainersCount} suben
+        </span>
+        <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-semibold">
+          ▼ {losersCount} bajan
+        </span>
+      </div>
+
+      {avg12m !== null && (
+        <div class="hidden sm:flex items-center gap-1.5">
+          <span class="text-slate-400">Media 12 meses:</span>
+          <span class:list={["font-mono font-bold", avg12m >= 0 ? "text-emerald-400" : "text-rose-400"]}>
+            {avg12m >= 0 ? "+" : ""}{avg12m.toFixed(2)}%
+          </span>
+        </div>
+      )}
     </div>
 
-    <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-      <span>Ordenar rápido:</span>
+    <div class="text-[11px] text-slate-400 hidden md:block">
+      Haz clic en cualquier encabezado para ordenar la tabla
+    </div>
+  </div>
+
+  <!-- Buscador, filtros rápidos y botones de ordenación -->
+  <div class="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/80 space-y-3">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="relative flex-1 max-w-md">
+        <input
+          type="search"
+          placeholder="Buscar empresa, ticker (ej. SAN, ITX) o sector..."
+          class="w-full pl-9 pr-4 py-2 text-sm bg-white border border-slate-300 rounded-xl shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+          data-search-input
+        />
+        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+        </svg>
+      </div>
+
+      <!-- Filtros rápidos -->
+      <div class="flex flex-wrap items-center gap-1.5 text-xs" data-filter-group>
+        <span class="text-slate-500 mr-1 font-medium">Filtrar:</span>
+        <button
+          type="button"
+          data-filter-btn="all"
+          class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold shadow-2xs transition-colors"
+        >
+          Todas
+        </button>
+        <button
+          type="button"
+          data-filter-btn="gainers"
+          class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors"
+        >
+          Suben hoy
+        </button>
+        <button
+          type="button"
+          data-filter-btn="dividend"
+          class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors"
+        >
+          Con dividendo
+        </button>
+        <button
+          type="button"
+          data-filter-btn="value"
+          class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors"
+        >
+          P/VC &lt; 1x
+        </button>
+      </div>
+    </div>
+
+    <!-- Ordenación rápida -->
+    <div class="flex flex-wrap items-center gap-1.5 text-xs pt-2 border-t border-slate-200/70">
+      <span class="text-slate-500 mr-1 font-medium">Ordenar por:</span>
       <button
         type="button"
         data-quick-sort="name"
-        class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-medium transition-colors"
+        class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold transition-colors"
       >
-        Alfabético (A-Z)
+        Nombre (A-Z)
+      </button>
+      <button
+        type="button"
+        data-quick-sort="ret12m"
+        class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors"
+      >
+        Rent. 12 meses
       </button>
       <button
         type="button"
         data-quick-sort="pe"
-        class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors"
+        class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors"
       >
-        Por PER
+        PER
+      </button>
+      <button
+        type="button"
+        data-quick-sort="pb"
+        class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors"
+      >
+        P/Valor Contable
       </button>
       <button
         type="button"
         data-quick-sort="yield"
-        class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors"
+        class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors"
       >
-        Por Dividendo
+        Rent. Dividendo
       </button>
     </div>
   </div>
 
+  <!-- Tabla principal -->
   <div class="overflow-x-auto">
     <table class="w-full text-left border-collapse">
       <thead>
-        <tr class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600 select-none">
+        <tr class="border-b border-slate-200 bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-slate-600 select-none">
           <th class="py-3.5 px-4 sm:px-6">
-            <button type="button" data-sort-btn="name" class="inline-flex items-center gap-1 hover:text-slate-950 font-semibold uppercase">
+            <button type="button" data-sort-btn="name" class="inline-flex items-center gap-1 hover:text-slate-950 font-bold uppercase">
               <span>Empresa</span>
               <span data-sort-indicator="name" class="text-emerald-600">↑</span>
             </button>
           </th>
-          <th class="py-3.5 px-4 text-right">Cotización</th>
-          <th class="py-3.5 px-4 text-right">Var. Día</th>
-          <th class="py-3.5 px-4 text-right">
-            <button type="button" data-sort-btn="pe" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-semibold uppercase ml-auto">
+          <th class="py-3.5 px-3 text-right">
+            <button type="button" data-sort-btn="price" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto">
+              <span>Cotización</span>
+              <span data-sort-indicator="price" class="text-slate-400">↕</span>
+            </button>
+          </th>
+          <th class="py-3.5 px-3 text-right">
+            <button type="button" data-sort-btn="day" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto">
+              <span>Var. Día</span>
+              <span data-sort-indicator="day" class="text-slate-400">↕</span>
+            </button>
+          </th>
+          <th class="py-3.5 px-3 text-right">
+            <button type="button" data-sort-btn="ret12m" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto">
+              <span>Rent. 12M</span>
+              <span data-sort-indicator="ret12m" class="text-slate-400">↕</span>
+            </button>
+          </th>
+          <th class="py-3.5 px-3 text-right">
+            <button type="button" data-sort-btn="pe" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto">
               <span>PER</span>
               <span data-sort-indicator="pe" class="text-slate-400">↕</span>
             </button>
           </th>
+          <th class="py-3.5 px-3 text-right">
+            <button type="button" data-sort-btn="pb" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto" title="Ratio Precio sobre Patrimonio Neto (Valor Contable)">
+              <span>P/Patr. Neto</span>
+              <span data-sort-indicator="pb" class="text-slate-400">↕</span>
+            </button>
+          </th>
           <th class="py-3.5 px-4 sm:px-6 text-right">
-            <button type="button" data-sort-btn="yield" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-semibold uppercase ml-auto">
-              <span>Rent. Dividendo</span>
+            <button type="button" data-sort-btn="yield" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto">
+              <span>Dividendo</span>
               <span data-sort-indicator="yield" class="text-slate-400">↕</span>
             </button>
           </th>
@@ -95,60 +214,131 @@ const sortedInitial = [...assets].sort((a, b) =>
       <tbody class="divide-y divide-slate-100 text-sm" data-table-body>
         {sortedInitial.map((asset) => {
           const isPositive = asset.changePercent >= 0;
+          const ret12m = asset.return12m;
+          const hasRet12m = ret12m !== null && ret12m !== undefined;
+          const pb = asset.priceToBook;
+          const hasPb = pb !== null && pb !== undefined && pb > 0;
+          const shortTicker = asset.ticker.replace(".MC", "");
+
           return (
             <tr
-              class="hover:bg-emerald-50/40 transition-colors group"
+              class="odd:bg-white even:bg-slate-50/45 hover:bg-emerald-50/55 transition-colors group"
               data-name={asset.name.toLowerCase()}
               data-ticker={asset.ticker.toLowerCase()}
               data-sector={(asset.sector || "").toLowerCase()}
+              data-price={asset.price}
+              data-day={asset.changePercent}
+              data-ret12m={hasRet12m ? ret12m : ""}
               data-pe={asset.peRatio !== null && asset.peRatio !== undefined ? asset.peRatio : ""}
+              data-pb={hasPb ? pb : ""}
               data-yield={asset.dividendYield !== null && asset.dividendYield !== undefined ? asset.dividendYield : 0}
             >
               <td class="py-3.5 px-4 sm:px-6">
-                <a href={`/activo/${asset.slug}/`} class="flex items-center justify-between gap-2 group-hover:text-emerald-700">
-                  <div>
-                    <div class="font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                <a href={`/activo/${asset.slug}/`} class="flex items-center gap-3 group-hover:text-emerald-700">
+                  <span class="w-9 h-9 rounded-xl bg-slate-900 group-hover:bg-emerald-600 text-white font-mono text-[11px] font-bold flex items-center justify-center shrink-0 transition-colors shadow-2xs">
+                    {shortTicker.slice(0, 4)}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
                       {asset.name}
                     </div>
-                    <div class="flex items-center gap-2 mt-0.5">
-                      <span class="text-xs font-mono text-slate-500">{asset.ticker}</span>
+                    <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                      <span class="text-[11px] font-mono text-slate-500">{asset.ticker}</span>
                       {showIndexBadge && asset.isIbex35 && (
-                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-900 text-emerald-400">
+                        <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
                           IBEX 35
                         </span>
                       )}
+                      <span class="text-[11px] text-slate-400 hidden sm:inline truncate max-w-[160px]">
+                        · {asset.sector}
+                      </span>
                     </div>
                   </div>
                 </a>
               </td>
-              <td class="py-3.5 px-4 text-right font-mono font-semibold text-slate-900 whitespace-nowrap">
+
+              <td class="py-3.5 px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
                 <a href={`/activo/${asset.slug}/`} class="block">
                   {asset.price.toFixed(2)} €
                 </a>
               </td>
-              <td class="py-3.5 px-4 text-right font-mono whitespace-nowrap">
+
+              <td class="py-3.5 px-3 text-right font-mono whitespace-nowrap">
                 <a href={`/activo/${asset.slug}/`} class="block">
                   <span
                     class:list={[
-                      "inline-block px-2 py-0.5 rounded-md text-xs font-semibold",
-                      isPositive ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
+                      "inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold",
+                      isPositive
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70"
+                        : "bg-rose-50 text-rose-700 border border-rose-200/70"
                     ]}
                   >
                     {isPositive ? "+" : ""}{asset.changePercent.toFixed(2)}%
                   </span>
                 </a>
               </td>
-              <td class="py-3.5 px-4 text-right font-mono text-slate-700 whitespace-nowrap">
+
+              <td class="py-3.5 px-3 text-right font-mono whitespace-nowrap">
                 <a href={`/activo/${asset.slug}/`} class="block">
-                  {asset.peRatio !== null && asset.peRatio !== undefined ? `${asset.peRatio.toFixed(2)}x` : "—"}
+                  {hasRet12m ? (
+                    <span
+                      class:list={[
+                        "font-bold text-xs px-2 py-0.5 rounded-md",
+                        ret12m >= 0 ? "text-emerald-700 bg-emerald-50/70" : "text-rose-700 bg-rose-50/70"
+                      ]}
+                    >
+                      {ret12m >= 0 ? "+" : ""}{ret12m.toFixed(2)}%
+                    </span>
+                  ) : (
+                    <span class="text-slate-400">—</span>
+                  )}
                 </a>
               </td>
+
+              <td class="py-3.5 px-3 text-right font-mono text-slate-700 whitespace-nowrap">
+                <a href={`/activo/${asset.slug}/`} class="block">
+                  {asset.peRatio !== null && asset.peRatio !== undefined ? (
+                    <span class="font-medium">{asset.peRatio.toFixed(2)}x</span>
+                  ) : (
+                    <span class="text-slate-400">—</span>
+                  )}
+                </a>
+              </td>
+
+              <td class="py-3.5 px-3 text-right font-mono whitespace-nowrap">
+                <a href={`/activo/${asset.slug}/`} class="block">
+                  {hasPb ? (
+                    <span
+                      class:list={[
+                        "px-2 py-0.5 rounded-md text-xs font-semibold",
+                        pb < 1
+                          ? "bg-sky-50 text-sky-700 border border-sky-200/80"
+                          : "text-slate-700"
+                      ]}
+                    >
+                      {pb.toFixed(2)}x
+                    </span>
+                  ) : (
+                    <span class="text-slate-400">—</span>
+                  )}
+                </a>
+              </td>
+
               <td class="py-3.5 px-4 sm:px-6 text-right font-mono whitespace-nowrap">
                 <a href={`/activo/${asset.slug}/`} class="block">
                   {asset.dividendYield > 0 ? (
-                    <span class="font-semibold text-emerald-700">{asset.dividendYield.toFixed(2)}%</span>
+                    <span
+                      class:list={[
+                        "inline-block px-2 py-0.5 rounded-md text-xs font-bold",
+                        asset.dividendYield >= 4
+                          ? "bg-emerald-600 text-white shadow-2xs"
+                          : "text-emerald-700 bg-emerald-50"
+                      ]}
+                    >
+                      {asset.dividendYield.toFixed(2)}%
+                    </span>
                   ) : (
-                    <span class="text-slate-400">0,00%</span>
+                    <span class="text-slate-400 text-xs">0,00%</span>
                   )}
                 </a>
               </td>
@@ -159,9 +349,10 @@ const sortedInitial = [...assets].sort((a, b) =>
     </table>
   </div>
 
-  <div class="px-4 sm:px-6 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 flex justify-between items-center">
-    <span data-row-count>Mostrando {sortedInitial.length} acciones</span>
-    <span>Pulsa en Empresa, PER o Rent. Dividendo para ordenar</span>
+  <!-- Pie de tabla -->
+  <div class="px-4 sm:px-6 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 flex flex-wrap justify-between items-center gap-2">
+    <span data-row-count class="font-medium text-slate-700">Mostrando {sortedInitial.length} acciones</span>
+    <span>P/Patr. Neto = Ratio Precio / Valor Contable · Pulsa en cualquier acción para ver su ficha completa</span>
   </div>
 </div>
 
@@ -173,17 +364,19 @@ const sortedInitial = [...assets].sort((a, b) =>
     const rowCount = container.querySelector("[data-row-count]");
     const sortButtons = container.querySelectorAll("[data-sort-btn]");
     const quickButtons = container.querySelectorAll("[data-quick-sort]");
+    const filterButtons = container.querySelectorAll("[data-filter-btn]");
     const indicators = container.querySelectorAll("[data-sort-indicator]");
 
     let currentSort = "name";
     let currentDir = "asc";
+    let currentFilter = "all";
 
     function updateVisualState() {
       indicators.forEach((el) => {
         const key = el.getAttribute("data-sort-indicator");
         if (key === currentSort) {
           el.textContent = currentDir === "asc" ? "↑" : "↓";
-          el.className = "text-emerald-600 font-bold";
+          el.className = "text-emerald-600 font-extrabold";
         } else {
           el.textContent = "↕";
           el.className = "text-slate-400";
@@ -192,12 +385,31 @@ const sortedInitial = [...assets].sort((a, b) =>
 
       quickButtons.forEach((btn) => {
         const key = btn.getAttribute("data-quick-sort");
-        if (key === currentSort) {
-          btn.className = "px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-medium transition-colors";
-        } else {
-          btn.className = "px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors";
-        }
+        btn.className =
+          key === currentSort
+            ? "px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold transition-colors"
+            : "px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors";
       });
+
+      filterButtons.forEach((btn) => {
+        const fKey = btn.getAttribute("data-filter-btn");
+        btn.className =
+          fKey === currentFilter
+            ? "px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold shadow-2xs transition-colors"
+            : "px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors";
+      });
+    }
+
+    function compareNumeric(rawA, rawB, dir, requirePositive = false) {
+      const numA = rawA !== "" && !isNaN(Number(rawA)) ? Number(rawA) : null;
+      const numB = rawB !== "" && !isNaN(Number(rawB)) ? Number(rawB) : null;
+      const validA = numA !== null && (!requirePositive || numA > 0);
+      const validB = numB !== null && (!requirePositive || numB > 0);
+
+      if (!validA && !validB) return 0;
+      if (!validA) return 1;
+      if (!validB) return -1;
+      return dir === "asc" ? numA - numB : numB - numA;
     }
 
     function applySortAndFilter() {
@@ -212,39 +424,36 @@ const sortedInitial = [...assets].sort((a, b) =>
             ? nameA.localeCompare(nameB, "es")
             : nameB.localeCompare(nameA, "es");
         }
-
-        if (currentSort === "pe") {
-          const rawA = a.dataset.pe;
-          const rawB = b.dataset.pe;
-          const hasA = rawA !== "" && !isNaN(Number(rawA)) && Number(rawA) > 0;
-          const hasB = rawB !== "" && !isNaN(Number(rawB)) && Number(rawB) > 0;
-          if (!hasA && !hasB) return 0;
-          if (!hasA) return 1;
-          if (!hasB) return -1;
-          return currentDir === "asc"
-            ? Number(rawA) - Number(rawB)
-            : Number(rawB) - Number(rawA);
-        }
-
-        if (currentSort === "yield") {
-          const valA = Number(a.dataset.yield || 0);
-          const valB = Number(b.dataset.yield || 0);
-          return currentDir === "desc" ? valB - valA : valA - valB;
-        }
-
+        if (currentSort === "price") return compareNumeric(a.dataset.price, b.dataset.price, currentDir, true);
+        if (currentSort === "day") return compareNumeric(a.dataset.day, b.dataset.day, currentDir, false);
+        if (currentSort === "ret12m") return compareNumeric(a.dataset.ret12m, b.dataset.ret12m, currentDir, false);
+        if (currentSort === "pe") return compareNumeric(a.dataset.pe, b.dataset.pe, currentDir, true);
+        if (currentSort === "pb") return compareNumeric(a.dataset.pb, b.dataset.pb, currentDir, true);
+        if (currentSort === "yield") return compareNumeric(a.dataset.yield, b.dataset.yield, currentDir, false);
         return 0;
       });
 
       let visible = 0;
       rows.forEach((row) => {
-        const match =
+        const matchQuery =
           !query ||
           (row.dataset.name || "").includes(query) ||
           (row.dataset.ticker || "").includes(query) ||
           (row.dataset.sector || "").includes(query);
 
-        row.style.display = match ? "" : "none";
-        if (match) visible++;
+        let matchFilter = true;
+        if (currentFilter === "gainers") {
+          matchFilter = Number(row.dataset.day || 0) > 0;
+        } else if (currentFilter === "dividend") {
+          matchFilter = Number(row.dataset.yield || 0) > 0;
+        } else if (currentFilter === "value") {
+          const pbVal = row.dataset.pb !== "" ? Number(row.dataset.pb) : null;
+          matchFilter = pbVal !== null && pbVal > 0 && pbVal < 1;
+        }
+
+        const show = matchQuery && matchFilter;
+        row.style.display = show ? "" : "none";
+        if (show) visible++;
         tbody.appendChild(row);
       });
 
@@ -259,7 +468,7 @@ const sortedInitial = [...assets].sort((a, b) =>
         currentDir = currentDir === "asc" ? "desc" : "asc";
       } else {
         currentSort = key;
-        currentDir = key === "yield" ? "desc" : "asc";
+        currentDir = ["yield", "ret12m", "day", "price"].includes(key) ? "desc" : "asc";
       }
       applySortAndFilter();
     }
@@ -270,6 +479,13 @@ const sortedInitial = [...assets].sort((a, b) =>
 
     quickButtons.forEach((btn) => {
       btn.addEventListener("click", () => toggleSort(btn.getAttribute("data-quick-sort")));
+    });
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.getAttribute("data-filter-btn") || "all";
+        applySortAndFilter();
+      });
     });
 
     searchInput?.addEventListener("input", applySortAndFilter);
