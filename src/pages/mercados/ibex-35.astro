@@ -1,0 +1,31 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import StockTable from "../../components/StockTable.astro";
+import rawData from "../../data/assets.json";
+
+const ibexAssets = (rawData.assets || []).filter((a) => a.isIbex35);
+---
+
+<BaseLayout
+  title="Acciones del IBEX 35: Cotización, PER y Dividendos | MundoTrading"
+  description="Listado completo de las 35 empresas del IBEX 35 ordenable por nombre, PER y rentabilidad por dividendo."
+>
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        <nav class="text-xs text-slate-500 mb-2">
+          <a href="/" class="hover:text-emerald-600">Portada</a> / <span>Mercados</span> / <span class="text-slate-800 font-medium">IBEX 35</span>
+        </nav>
+        <h1 class="text-3xl font-extrabold text-slate-900">Índice IBEX 35</h1>
+        <p class="text-slate-600 text-sm mt-1">
+          Todas las acciones que componen el selectivo español ({ibexAssets.length} valores).
+        </p>
+      </div>
+      <a href="/mercados/mercado-continuo/" class="text-sm font-semibold text-emerald-700 hover:text-emerald-800">
+        Cambiar a Mercado Continuo Español →
+      </a>
+    </div>
+
+    <StockTable assets={ibexAssets} tableId="market-ibex35" />
+  </section>
+</BaseLayout>
