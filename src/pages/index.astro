@@ -5,6 +5,8 @@ import rawData from "../data/assets.json";
 
 const allAssets = rawData.assets || [];
 const ibexAssets = allAssets.filter((a) => a.isIbex35);
+const continuoAssets = allAssets.filter((a) => a.inContinuo);
+const daxAssets = allAssets.filter((a) => a.isDax40);
 const updatedDate = rawData.generatedAt
   ? new Date(rawData.generatedAt).toLocaleDateString("es-ES", {
       day: "2-digit",
@@ -22,7 +24,7 @@ const updatedDate = rawData.generatedAt
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
       <div>
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-3">
-          Bolsa Española · Actualizado: {updatedDate}
+          Bolsa Europea · Actualizado: {updatedDate}
         </div>
         <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">
           Cotizaciones del <span class="text-emerald-400">IBEX 35</span>
@@ -37,7 +39,13 @@ const updatedDate = rawData.generatedAt
           href="/mercados/mercado-continuo/"
           class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-white transition-colors"
         >
-          Ver Mercado Continuo ({allAssets.length}) →
+          Mercado Continuo ({continuoAssets.length}) →
+        </a>
+        <a
+          href="/mercados/dax-40/"
+          class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-sm font-semibold text-slate-950 transition-colors"
+        >
+          DAX 40 Alemania ({daxAssets.length}) →
         </a>
       </div>
     </div>
