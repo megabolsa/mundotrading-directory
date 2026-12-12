@@ -4,7 +4,7 @@ import os
 import re
 import time
 import unicodedata
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import yfinance as yf
 
 IBEX35_TICKERS = {
@@ -131,6 +131,14 @@ UNIVERSE = [
     {"ticker": "VOC.MC", "name": "Vocento"},
 ]
 
+RECOMMENDATION_MAP = {
+    "strong_buy": "Compra fuerte",
+    "buy": "Comprar",
+    "hold": "Mantener",
+    "underperform": "Infraponderar",
+    "sell": "Vender",
+}
+
 
 def slugify(text: str) -> str:
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
@@ -150,6 +158,23 @@ def safe_round(val, decimals=2):
         return None
 
 
+def safe_pct(val, decimals=2):
+    """Convierte ratios decimales de Yahoo Finance (ej. 0.145 -> 14.5%) con seguridad."""
+    num = safe_round(val, 6)
+    if num is None:
+        return None
+    return safe_round(num * 100, decimals)
+
+
+def format_ts_date(ts) -> str | None:
+    if isinstance(ts, (int, float)) and not math.isnan(ts) and ts > 0:
+        try:
+            return datetime.fromtimestamp(ts, tz=timezone.utc).strftime("%Y-%m-%d")
+        except Exception:
+            return None
+    return None
+
+
 def sanitize_json(obj):
     if isinstance(obj, float):
         return None if (math.isnan(obj) or math.isinf(obj)) else obj
@@ -158,6 +183,42 @@ def sanitize_json(obj):
     if isinstance(obj, list):
         return [sanitize_json(v) for v in obj]
     return obj
+
+
+def calc_period_return(candles: list, days_back: int | None = None, ytd: bool = False) -> dict | None:
+    if len(candles) < 2:
+        return None
+
+    latest_dt = datetime.strptime(candles[-1][0], "%Y-%m-%d")
+    latest_close = candles[-1][4]
+    earliest_dt = datetime.strptime(candles[0][0], "%Y-%m-%d")
+
+    base_candle = None
+    if ytd:
+        prev_year_candles = [c for c in candles if datetime.strptime(c[0], "%Y-%m-%d").year < latest_dt.year]
+        if prev_year_candles:
+            base_candle = prev_year_candles[-1]
+        else:
+            base_candle = candles[0]
+    elif days_back is not None:
+        target_dt = latest_dt - timedelta(days=days_back)
+        if earliest_dt > target_dt + timedelta(days=20):
+            return None
+        candidates = [c for c in candles if datetime.strptime(c[0], "%Y-%m-%d") <= target_dt]
+        base_candle = candidates[-1] if candidates else candles[0]
+
+    if not base_candle or not base_candle[4] or base_candle[4] == 0:
+        return None
+
+    base_price = base_candle[4]
+    diff_eur = safe_round(latest_close - base_price, 2)
+    diff_pct = safe_round(((latest_close - base_price) / base_price) * 100, 2)
+    return {
+        "baseDate": base_candle[0],
+        "basePrice": safe_round(base_price, 2),
+        "diffEur": diff_eur,
+        "pct": diff_pct,
+    }
 
 
 def build_spanish_summary(asset: dict) -> str:
@@ -190,16 +251,14 @@ def build_spanish_summary(asset: dict) -> str:
 def fetch_asset_data(item: dict) -> dict | None:
     ticker_symbol = item["ticker"]
     is_ibex = ticker_symbol in IBEX35_TICKERS
-    print(f"Descargando {ticker_symbol}...")
 
     try:
         tk = yf.Ticker(ticker_symbol)
-        info = tk.info or {}
 
-        # Descargar 3 años de velas diarias (OHLC)
+        # 1. Historial de velas diarias (3 años)
         hist_3y = tk.history(period="3y", interval="1d")
-        if hist_3y.empty:
-            print(f"  [AVISO] Sin historial para {ticker_symbol}")
+        if hist_3y is None or hist_3y.empty:
+            print(f"  [OMITIDO] Sin velas para {ticker_symbol}")
             return None
 
         candles = []
@@ -218,16 +277,49 @@ def fetch_asset_data(item: dict) -> dict | None:
         prev_close = safe_round(candles[-2][4], 2) if len(candles) > 1 else current_price
         change_pct = safe_round(((current_price - prev_close) / prev_close) * 100, 2) if prev_close else 0.0
 
-        divs = tk.dividends
-        dividend_history = []
-        if divs is not None and not divs.empty:
-            annual_divs = divs.groupby(divs.index.year).sum()
-            for year, total in annual_divs.tail(6).items():
-                d_val = safe_round(total, 3)
-                if d_val is not None:
-                    dividend_history.append({"year": int(year), "amount": d_val})
+        # Rentabilidades acumuladas por plazos
+        returns = {
+            "7d": calc_period_return(candles, days_back=7),
+            "1m": calc_period_return(candles, days_back=30),
+            "3m": calc_period_return(candles, days_back=90),
+            "6m": calc_period_return(candles, days_back=180),
+            "ytd": calc_period_return(candles, ytd=True),
+            "1y": calc_period_return(candles, days_back=365),
+            "3y": calc_period_return(candles, days_back=1090),
+        }
+        return_12m = returns["1y"]["pct"] if returns["1y"] else None
 
+        # 2. Metadatos fundamentales y consenso de analistas
+        info = {}
+        try:
+            info = tk.info or {}
+        except Exception:
+            info = {}
+
+        # 3. Historial de dividendos (cantidad total pagada por acción cada año)
+        dividend_history = []
         div_rate = safe_round(info.get("dividendRate") or info.get("trailingAnnualDividendRate"), 3)
+        try:
+            divs = tk.dividends
+            if divs is not None and not divs.empty:
+                annual_divs = divs.groupby(divs.index.year).sum()
+                for year, total in annual_divs.tail(6).items():
+                    d_val = safe_round(total, 3)
+                    if d_val is not None:
+                        dividend_history.append({"year": int(year), "amount": d_val})
+
+                if div_rate is None:
+                    one_year_ago = datetime.now(timezone.utc).timestamp() - 365 * 86400
+                    recent = [
+                        float(v)
+                        for ts, v in divs.items()
+                        if ts.timestamp() >= one_year_ago and not math.isnan(float(v))
+                    ]
+                    if recent:
+                        div_rate = safe_round(sum(recent), 3)
+        except Exception:
+            pass
+
         raw_yield = safe_round(info.get("dividendYield"), 4)
         if div_rate and current_price > 0:
             div_yield = safe_round((div_rate / current_price) * 100, 2) or 0.0
@@ -240,15 +332,31 @@ def fetch_asset_data(item: dict) -> dict | None:
         raw_payout = safe_round(info.get("payoutRatio"), 4)
         payout_ratio = safe_round(raw_payout * 100, 1) if (raw_payout is not None and raw_payout < 5) else None
 
-        ex_div_ts = info.get("exDividendDate")
-        ex_div_date = (
-            datetime.fromtimestamp(ex_div_ts, tz=timezone.utc).strftime("%Y-%m-%d")
-            if isinstance(ex_div_ts, (int, float)) and not math.isnan(ex_div_ts)
-            else None
-        )
+        ex_div_date = format_ts_date(info.get("exDividendDate"))
+        div_pay_date = format_ts_date(info.get("dividendDate"))
 
         raw_cap = info.get("marketCap")
         market_cap = int(raw_cap) if isinstance(raw_cap, (int, float)) and not math.isnan(raw_cap) else None
+
+        # Consenso de analistas
+        target_mean = safe_round(info.get("targetMeanPrice"), 2)
+        target_high = safe_round(info.get("targetHighPrice"), 2)
+        target_low = safe_round(info.get("targetLowPrice"), 2)
+        analyst_count = info.get("numberOfAnalystOpinions")
+        rec_raw = (info.get("recommendationKey") or "").lower()
+        rec_label = RECOMMENDATION_MAP.get(rec_raw)
+        upside_pct = (
+            safe_round(((target_mean - current_price) / current_price) * 100, 2)
+            if (target_mean and current_price > 0)
+            else None
+        )
+
+        # Empleados y sede corporativa
+        employees = info.get("fullTimeEmployees")
+        employees_int = int(employees) if isinstance(employees, (int, float)) and not math.isnan(employees) else None
+        city = info.get("city")
+        country_name = "España" if (info.get("country") in (None, "Spain")) else info.get("country")
+        headquarters = f"{city}, {country_name}" if city else country_name
 
         asset = {
             "ticker": ticker_symbol,
@@ -261,22 +369,43 @@ def fetch_asset_data(item: dict) -> dict | None:
             "inContinuo": True,
             "country": "ES",
             "sector": info.get("sector") or "Mercado Español",
+            "industry": info.get("industry") or "Cotizada BME",
+            "website": info.get("website"),
+            "employees": employees_int,
+            "headquarters": headquarters,
             "currency": info.get("currency") or "EUR",
             "price": current_price,
             "changePercent": change_pct if change_pct is not None else 0.0,
+            "return12m": return_12m,
+            "returns": returns,
             "marketCap": market_cap,
             "dividendYield": div_yield,
             "dividendRate": div_rate,
             "payoutRatio": payout_ratio,
             "exDividendDate": ex_div_date,
+            "dividendDate": div_pay_date,
             "peRatio": safe_round(info.get("trailingPE") or info.get("forwardPE"), 2),
             "priceToBook": safe_round(info.get("priceToBook"), 2),
+            "trailingEps": safe_round(info.get("trailingEps"), 2),
+            "roe": safe_pct(info.get("returnOnEquity"), 2),
+            "debtToEquity": safe_round(info.get("debtToEquity"), 1),
+            "profitMargin": safe_pct(info.get("profitMargins"), 2),
+            "evToEbitda": safe_round(info.get("enterpriseToEbitda"), 2),
+            "analystConsensus": {
+                "targetMean": target_mean,
+                "targetHigh": target_high,
+                "targetLow": target_low,
+                "count": int(analyst_count) if isinstance(analyst_count, (int, float)) else None,
+                "recommendation": rec_label,
+                "upsidePercent": upside_pct,
+            },
             "candles": candles,
             "dividendHistory": dividend_history,
             "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
 
         asset["summaryEs"] = build_spanish_summary(asset)
+        print(f"  [OK] {ticker_symbol} ({current_price} EUR)")
         return sanitize_json(asset)
 
     except Exception as exc:
@@ -296,7 +425,7 @@ def main():
         data = fetch_asset_data(item)
         if data:
             results.append(data)
-        time.sleep(0.35)
+        time.sleep(0.5)
 
     results.sort(key=lambda x: x["name"].lower())
 
