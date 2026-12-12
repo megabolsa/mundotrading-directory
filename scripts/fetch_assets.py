@@ -7,32 +7,128 @@ import unicodedata
 from datetime import datetime, timezone
 import yfinance as yf
 
+IBEX35_TICKERS = {
+    "ANA.MC", "ANE.MC", "ACX.MC", "ACS.MC", "AENA.MC", "AMS.MC", "MTS.MC",
+    "SAB.MC", "SAN.MC", "BKT.MC", "BBVA.MC", "CABK.MC", "CLNX.MC", "COL.MC",
+    "ENG.MC", "ELE.MC", "FER.MC", "FDR.MC", "GRF.MC", "IAG.MC", "IBE.MC",
+    "ITX.MC", "IDR.MC", "ROVI.MC", "LOG.MC", "MAP.MC", "MRL.MC", "NTGY.MC",
+    "PUIG.MC", "RED.MC", "REP.MC", "SCYR.MC", "SLR.MC", "TEF.MC", "UNI.MC",
+}
+
 UNIVERSE = [
-    # Acciones España (BME)
-    {"ticker": "IBE.MC", "name": "Iberdrola", "category": "Acción", "market": "BME", "country": "ES"},
-    {"ticker": "SAN.MC", "name": "Banco Santander", "category": "Acción", "market": "BME", "country": "ES"},
-    {"ticker": "BBVA.MC", "name": "BBVA", "category": "Acción", "market": "BME", "country": "ES"},
-    {"ticker": "ITX.MC", "name": "Inditex", "category": "Acción", "market": "BME", "country": "ES"},
-    {"ticker": "REP.MC", "name": "Repsol", "category": "Acción", "market": "BME", "country": "ES"},
-    {"ticker": "TEF.MC", "name": "Telefónica", "category": "Acción", "market": "BME", "country": "ES"},
-    {"ticker": "ENG.MC", "name": "Enagás", "category": "Acción", "market": "BME", "country": "ES"},
-    {"ticker": "RED.MC", "name": "Redeia", "category": "Acción", "market": "BME", "country": "ES"},
+    # --- IBEX 35 (35 valores) ---
+    {"ticker": "ANA.MC", "name": "Acciona"},
+    {"ticker": "ANE.MC", "name": "Acciona Energía"},
+    {"ticker": "ACX.MC", "name": "Acerinox"},
+    {"ticker": "ACS.MC", "name": "ACS"},
+    {"ticker": "AENA.MC", "name": "Aena"},
+    {"ticker": "AMS.MC", "name": "Amadeus IT Group"},
+    {"ticker": "MTS.MC", "name": "ArcelorMittal"},
+    {"ticker": "SAB.MC", "name": "Banco Sabadell"},
+    {"ticker": "SAN.MC", "name": "Banco Santander"},
+    {"ticker": "BKT.MC", "name": "Bankinter"},
+    {"ticker": "BBVA.MC", "name": "BBVA"},
+    {"ticker": "CABK.MC", "name": "CaixaBank"},
+    {"ticker": "CLNX.MC", "name": "Cellnex Telecom"},
+    {"ticker": "COL.MC", "name": "Colonial SFL"},
+    {"ticker": "ENG.MC", "name": "Enagás"},
+    {"ticker": "ELE.MC", "name": "Endesa"},
+    {"ticker": "FER.MC", "name": "Ferrovial"},
+    {"ticker": "FDR.MC", "name": "Fluidra"},
+    {"ticker": "GRF.MC", "name": "Grifols"},
+    {"ticker": "IAG.MC", "name": "IAG"},
+    {"ticker": "IBE.MC", "name": "Iberdrola"},
+    {"ticker": "ITX.MC", "name": "Inditex"},
+    {"ticker": "IDR.MC", "name": "Indra Sistemas"},
+    {"ticker": "ROVI.MC", "name": "Laboratorios Rovi"},
+    {"ticker": "LOG.MC", "name": "Logista"},
+    {"ticker": "MAP.MC", "name": "Mapfre"},
+    {"ticker": "MRL.MC", "name": "Merlin Properties"},
+    {"ticker": "NTGY.MC", "name": "Naturgy"},
+    {"ticker": "PUIG.MC", "name": "Puig Brands"},
+    {"ticker": "RED.MC", "name": "Redeia"},
+    {"ticker": "REP.MC", "name": "Repsol"},
+    {"ticker": "SCYR.MC", "name": "Sacyr"},
+    {"ticker": "SLR.MC", "name": "Solaria"},
+    {"ticker": "TEF.MC", "name": "Telefónica"},
+    {"ticker": "UNI.MC", "name": "Unicaja"},
 
-    # Acciones EE. UU. (Dividend Kings & Blue Chips)
-    {"ticker": "KO", "name": "The Coca-Cola Company", "category": "Acción", "market": "NYSE", "country": "US"},
-    {"ticker": "JNJ", "name": "Johnson & Johnson", "category": "Acción", "market": "NYSE", "country": "US"},
-    {"ticker": "O", "name": "Realty Income", "category": "Acción", "market": "NYSE", "country": "US"},
-    {"ticker": "PG", "name": "Procter & Gamble", "category": "Acción", "market": "NYSE", "country": "US"},
-    {"ticker": "PEP", "name": "PepsiCo", "category": "Acción", "market": "NASDAQ", "country": "US"},
-    {"ticker": "ABBV", "name": "AbbVie", "category": "Acción", "market": "NYSE", "country": "US"},
-    {"ticker": "MSFT", "name": "Microsoft", "category": "Acción", "market": "NASDAQ", "country": "US"},
-
-    # ETFs UCITS Europeos
-    {"ticker": "VWCE.DE", "name": "Vanguard FTSE All-World UCITS ETF", "category": "ETF", "market": "XETRA", "country": "EU"},
-    {"ticker": "CSPX.L", "name": "iShares Core S&P 500 UCITS ETF", "category": "ETF", "market": "LSE", "country": "EU"},
-    {"ticker": "EUNL.DE", "name": "iShares Core MSCI World UCITS ETF", "category": "ETF", "market": "XETRA", "country": "EU"},
-    {"ticker": "VHYL.DE", "name": "Vanguard FTSE All-World High Dividend Yield UCITS", "category": "ETF", "market": "XETRA", "country": "EU"},
-    {"ticker": "JEGP.DE", "name": "JPMorgan Global Equity Premium Income UCITS", "category": "ETF", "market": "XETRA", "country": "EU"},
+    # --- RESTO DEL MERCADO CONTINUO ESPAÑOL (BME) ---
+    {"ticker": "ADZ.MC", "name": "Adolfo Domínguez"},
+    {"ticker": "AEDAS.MC", "name": "AEDAS Homes"},
+    {"ticker": "AIR.MC", "name": "Airbus"},
+    {"ticker": "AI.MC", "name": "Airtificial Intelligence"},
+    {"ticker": "ALNT.MC", "name": "Alantra Partners"},
+    {"ticker": "ALM.MC", "name": "Almirall"},
+    {"ticker": "AMP.MC", "name": "Amper"},
+    {"ticker": "EAT.MC", "name": "AmRest Holdings"},
+    {"ticker": "APAM.MC", "name": "Aperam"},
+    {"ticker": "ARM.MC", "name": "Árima Real Estate"},
+    {"ticker": "A3M.MC", "name": "Atresmedia"},
+    {"ticker": "ATRY.MC", "name": "Atrys Health"},
+    {"ticker": "ADX.MC", "name": "Audax Renovables"},
+    {"ticker": "AZK.MC", "name": "Azkoyen"},
+    {"ticker": "BKY.MC", "name": "Berkeley Energía"},
+    {"ticker": "RIO.MC", "name": "Bodegas Riojanas"},
+    {"ticker": "BAIN.MC", "name": "Borges Agricultural"},
+    {"ticker": "CAF.MC", "name": "CAF"},
+    {"ticker": "GCO.MC", "name": "Catalana Occidente"},
+    {"ticker": "CMO.MC", "name": "Cementos Molins"},
+    {"ticker": "CIE.MC", "name": "CIE Automotive"},
+    {"ticker": "CBAV.MC", "name": "Clínica Baviera"},
+    {"ticker": "CCEP.MC", "name": "Coca-Cola Europacific Partners"},
+    {"ticker": "ALB.MC", "name": "Corporación Financiera Alba"},
+    {"ticker": "OLE.MC", "name": "Deoleo"},
+    {"ticker": "DIA.MC", "name": "DIA"},
+    {"ticker": "MDF.MC", "name": "Duro Felguera"},
+    {"ticker": "EBRO.MC", "name": "Ebro Foods"},
+    {"ticker": "EDR.MC", "name": "eDreams ODIGEO"},
+    {"ticker": "ENO.MC", "name": "Elecnor"},
+    {"ticker": "ENC.MC", "name": "Ence Energía y Celulosa"},
+    {"ticker": "ECR.MC", "name": "Ercros"},
+    {"ticker": "EZE.MC", "name": "Ezentis"},
+    {"ticker": "FAE.MC", "name": "Faes Farma"},
+    {"ticker": "FCC.MC", "name": "FCC"},
+    {"ticker": "GALQ.MC", "name": "GAM"},
+    {"ticker": "GEST.MC", "name": "Gestamp Automoción"},
+    {"ticker": "DOM.MC", "name": "Global Dominion"},
+    {"ticker": "GRE.MC", "name": "Grenergy Renovables"},
+    {"ticker": "GSJ.MC", "name": "Grupo San José"},
+    {"ticker": "HBX.MC", "name": "HBX Group"},
+    {"ticker": "IBG.MC", "name": "Iberpapel Gestión"},
+    {"ticker": "ISUR.MC", "name": "Inmobiliaria del Sur"},
+    {"ticker": "RJF.MC", "name": "Laboratorios Reig Jofre"},
+    {"ticker": "LRE.MC", "name": "Lar España"},
+    {"ticker": "LDA.MC", "name": "Línea Directa Aseguradora"},
+    {"ticker": "LGT.MC", "name": "Lingotes Especiales"},
+    {"ticker": "MEL.MC", "name": "Meliá Hotels International"},
+    {"ticker": "MVC.MC", "name": "Metrovacesa"},
+    {"ticker": "MCM.MC", "name": "Miquel y Costas"},
+    {"ticker": "MTB.MC", "name": "Montebalito"},
+    {"ticker": "NTH.MC", "name": "Naturhouse Health"},
+    {"ticker": "HOME.MC", "name": "Neinor Homes"},
+    {"ticker": "NXT.MC", "name": "Nextil"},
+    {"ticker": "NEA.MC", "name": "Nicolás Correa"},
+    {"ticker": "NYE.MC", "name": "Nyesa Valores"},
+    {"ticker": "OHLA.MC", "name": "OHLA"},
+    {"ticker": "ORY.MC", "name": "Oryzon Genomics"},
+    {"ticker": "PHM.MC", "name": "PharmaMar"},
+    {"ticker": "PRM.MC", "name": "Prim"},
+    {"ticker": "PRS.MC", "name": "Prisa"},
+    {"ticker": "PSG.MC", "name": "Prosegur"},
+    {"ticker": "CASH.MC", "name": "Prosegur Cash"},
+    {"ticker": "RLIA.MC", "name": "Realia Business"},
+    {"ticker": "R4.MC", "name": "Renta 4 Banco"},
+    {"ticker": "REN.MC", "name": "Renta Corporación"},
+    {"ticker": "SOL.MC", "name": "Soltec Power Holdings"},
+    {"ticker": "SQRL.MC", "name": "Squirrel Media"},
+    {"ticker": "TLGO.MC", "name": "Talgo"},
+    {"ticker": "TRE.MC", "name": "Técnicas Reunidas"},
+    {"ticker": "TUB.MC", "name": "Tubacex"},
+    {"ticker": "TRG.MC", "name": "Tubos Reunidos"},
+    {"ticker": "VID.MC", "name": "Vidrala"},
+    {"ticker": "VIS.MC", "name": "Viscofan"},
+    {"ticker": "VOC.MC", "name": "Vocento"},
 ]
 
 
@@ -67,69 +163,60 @@ def sanitize_json(obj):
 def build_spanish_summary(asset: dict) -> str:
     name = asset["name"]
     ticker = asset["ticker"]
-    market = asset["market"]
+    index_name = asset["index"]
     price = asset["price"]
     curr = asset["currency"]
     div_yield = asset["dividendYield"]
-
-    if asset["category"] == "ETF":
-        ter = asset.get("ter")
-        ter_txt = f"con un ratio de gastos corrientes (TER) del {ter}% anual" if ter else "de gestión indexada"
-        div_txt = (
-            f"Ofrece una rentabilidad por distribución estimada del {div_yield}%."
-            if div_yield and div_yield > 0
-            else "Es un fondo de acumulación que reinvierte automáticamente los dividendos en el valor liquidativo."
-        )
-        return (
-            f"{name} ({ticker}) es un fondo cotizado (ETF) negociado en {market} {ter_txt}. "
-            f"Su cotización actual se sitúa en {price} {curr}. {div_txt}"
-        )
-
     pe = asset.get("peRatio")
     payout = asset.get("payoutRatio")
-    sector = asset.get("sector") or "el mercado global"
-    pe_txt = f"cotiza a un PER de {pe} veces beneficios" if pe else "mantiene una valoración seguida por el consenso institucional"
+    sector = asset.get("sector") or "la bolsa española"
+
+    pe_txt = f"cotiza con un PER de {pe} veces beneficios" if pe else "presenta una valoración seguida por el mercado"
     div_txt = (
         f"distribuye un dividendo anual estimado del {div_yield}% (payout del {payout}%)."
         if div_yield and div_yield > 0 and payout
         else (
             f"ofrece una rentabilidad por dividendo anual del {div_yield}%."
             if div_yield and div_yield > 0
-            else "prioriza actualmente la reinversión de capital frente al reparto de dividendo."
+            else "no registra actualmente reparto de dividendo ordinario."
         )
     )
     return (
-        f"{name} ({ticker}) es una compañía cotizada en {market} dentro del sector {sector}. "
-        f"Con un precio de {price} {curr}, {pe_txt} y {div_txt}"
+        f"{name} ({ticker}) es una compañía cotizada en el {index_name} dentro del sector {sector}. "
+        f"Con una cotización de {price} {curr}, {pe_txt} y {div_txt}"
     )
 
 
 def fetch_asset_data(item: dict) -> dict | None:
     ticker_symbol = item["ticker"]
-    print(f"Descargando datos de {ticker_symbol}...")
+    is_ibex = ticker_symbol in IBEX35_TICKERS
+    print(f"Descargando {ticker_symbol}...")
 
     try:
         tk = yf.Ticker(ticker_symbol)
         info = tk.info or {}
 
-        hist_1m = tk.history(period="1mo")
-        if hist_1m.empty:
-            print(f"  [AVISO] Sin historial de precios para {ticker_symbol}")
+        # Descargar 3 años de velas diarias (OHLC)
+        hist_3y = tk.history(period="3y", interval="1d")
+        if hist_3y.empty:
+            print(f"  [AVISO] Sin historial para {ticker_symbol}")
             return None
 
-        current_price = safe_round(hist_1m["Close"].iloc[-1], 2)
-        if current_price is None:
+        candles = []
+        for idx, row in hist_3y.iterrows():
+            o_val = safe_round(row["Open"], 3)
+            h_val = safe_round(row["High"], 3)
+            l_val = safe_round(row["Low"], 3)
+            c_val = safe_round(row["Close"], 3)
+            if None not in (o_val, h_val, l_val, c_val):
+                candles.append([idx.strftime("%Y-%m-%d"), o_val, h_val, l_val, c_val])
+
+        if not candles:
             return None
 
-        prev_close = safe_round(hist_1m["Close"].iloc[-2], 2) if len(hist_1m) > 1 else current_price
+        current_price = safe_round(candles[-1][4], 2)
+        prev_close = safe_round(candles[-2][4], 2) if len(candles) > 1 else current_price
         change_pct = safe_round(((current_price - prev_close) / prev_close) * 100, 2) if prev_close else 0.0
-
-        hist_1y = tk.history(period="1y", interval="1mo")
-        price_history = []
-        for idx, row in hist_1y.iterrows():
-            c_val = safe_round(row["Close"], 2)
-            if c_val is not None:
-                price_history.append({"date": idx.strftime("%Y-%m"), "close": c_val})
 
         divs = tk.dividends
         dividend_history = []
@@ -160,21 +247,21 @@ def fetch_asset_data(item: dict) -> dict | None:
             else None
         )
 
-        raw_ter = safe_round(info.get("annualReportExpenseRatio") or info.get("netExpenseRatio"), 4)
-        ter = safe_round(raw_ter * 100, 2) if (raw_ter is not None and raw_ter < 0.1) else safe_round(raw_ter, 2)
-
-        raw_cap = info.get("marketCap") or info.get("totalAssets")
+        raw_cap = info.get("marketCap")
         market_cap = int(raw_cap) if isinstance(raw_cap, (int, float)) and not math.isnan(raw_cap) else None
 
         asset = {
             "ticker": ticker_symbol,
             "slug": slugify(f"{item['name']}-{ticker_symbol.split('.')[0]}"),
             "name": item["name"],
-            "category": item["category"],
-            "market": item["market"],
-            "country": item["country"],
-            "sector": info.get("sector") or ("Indexado / ETF" if item["category"] == "ETF" else "General"),
-            "currency": info.get("currency") or ("EUR" if item["country"] in ["ES", "EU"] else "USD"),
+            "category": "Acción",
+            "market": "BME",
+            "index": "IBEX 35" if is_ibex else "Mercado Continuo",
+            "isIbex35": is_ibex,
+            "inContinuo": True,
+            "country": "ES",
+            "sector": info.get("sector") or "Mercado Español",
+            "currency": info.get("currency") or "EUR",
             "price": current_price,
             "changePercent": change_pct if change_pct is not None else 0.0,
             "marketCap": market_cap,
@@ -182,11 +269,9 @@ def fetch_asset_data(item: dict) -> dict | None:
             "dividendRate": div_rate,
             "payoutRatio": payout_ratio,
             "exDividendDate": ex_div_date,
-            "peRatio": safe_round(info.get("trailingPE"), 2),
-            "forwardPE": safe_round(info.get("forwardPE"), 2),
+            "peRatio": safe_round(info.get("trailingPE") or info.get("forwardPE"), 2),
             "priceToBook": safe_round(info.get("priceToBook"), 2),
-            "ter": ter,
-            "priceHistory": price_history,
+            "candles": candles,
             "dividendHistory": dividend_history,
             "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
@@ -195,19 +280,25 @@ def fetch_asset_data(item: dict) -> dict | None:
         return sanitize_json(asset)
 
     except Exception as exc:
-        print(f"  [ERROR] Fallo procesando {ticker_symbol}: {exc}")
+        print(f"  [ERROR] {ticker_symbol}: {exc}")
         return None
 
 
 def main():
     os.makedirs("src/data", exist_ok=True)
     results = []
+    seen = set()
 
     for item in UNIVERSE:
+        if item["ticker"] in seen:
+            continue
+        seen.add(item["ticker"])
         data = fetch_asset_data(item)
         if data:
             results.append(data)
-        time.sleep(0.6)
+        time.sleep(0.35)
+
+    results.sort(key=lambda x: x["name"].lower())
 
     output = sanitize_json({
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -216,9 +307,9 @@ def main():
     })
 
     with open("src/data/assets.json", "w", encoding="utf-8") as f:
-        json.dump(output, f, ensure_ascii=False, indent=2, allow_nan=False)
+        json.dump(output, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
-    print(f"\nCompletado: {len(results)}/{len(UNIVERSE)} activos guardados en src/data/assets.json")
+    print(f"\nCompletado: {len(results)} acciones españolas guardadas.")
 
 
 if __name__ == "__main__":
