@@ -1,4 +1,26 @@
-# Redirecciones 301 para absorber enlaces antiguos de WordPress sin perder autoridad SEO
+# 1. Etiquetas antiguas de empresas del IBEX 35 -> directo a su ficha
+/tag/repsol/ /activo/repsol-rep/ 301
+/tag/repsol /activo/repsol-rep/ 301
+/tag/santander/ /activo/banco-santander-san/ 301
+/tag/banco-santander/ /activo/banco-santander-san/ 301
+/tag/bbva/ /activo/bbva-bbva/ 301
+/tag/telefonica/ /activo/telefonica-tef/ 301
+/tag/inditex/ /activo/inditex-itx/ 301
+/tag/iberdrola/ /activo/iberdrola-ibe/ 301
+/tag/caixabank/ /activo/caixabank-cabk/ 301
+/tag/sabadell/ /activo/banco-sabadell-sab/ 301
+/tag/endesa/ /activo/endesa-ele/ 301
+/tag/naturgy/ /activo/naturgy-ntgy/ 301
+/tag/mapfre/ /activo/mapfre-map/ 301
+/tag/iag/ /activo/iag-iag/ 301
+
+# 2. Secciones y páginas antiguas indexadas en Google
+/contacto/ / 301
+/contacto / 301
+/sin-categorizar/ / 301
+/sin-categorizar / 301
+
+# 3. Enlaces antiguos por año de WordPress (2012 - 2026)
 /2012/* / 301
 /2013/* / 301
 /2014/* / 301
@@ -14,8 +36,13 @@
 /2024/* / 301
 /2025/* / 301
 /2026/* / 301
+
+# 4. Comodines de taxonomías, paginación y feeds de WordPress
 /category/* / 301
+/categoria/* / 301
 /tag/* / 301
+/etiqueta/* / 301
 /author/* / 301
+/page/* / 301
 /feed / 301
 /feed/* / 301
