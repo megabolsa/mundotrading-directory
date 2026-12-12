@@ -15,46 +15,82 @@ const isPositive = asset.changePercent >= 0;
 const candles = asset.candles || [];
 const dividendHistory = asset.dividendHistory || [];
 const marketLink = asset.isIbex35 ? "/mercados/ibex-35/" : "/mercados/mercado-continuo/";
+
+function formatMarketCap(cap: number | null | undefined) {
+  if (!cap || cap <= 0) return "—";
+  if (cap >= 1_000_000_000) return `${(cap / 1_000_000_000).toFixed(2)} mil M€`;
+  return `${(cap / 1_000_000).toFixed(0)} M€`;
+}
+
+function formatDateEs(dateStr: string | null | undefined) {
+  if (!dateStr) return "Pendiente de anuncio";
+  const parts = dateStr.split("-");
+  if (parts.length !== 3) return dateStr;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+const returnsObj = asset.returns || {};
+const periodRows = [
+  { label: "7 días", data: returnsObj["7d"] },
+  { label: "1 mes", data: returnsObj["1m"] },
+  { label: "3 meses", data: returnsObj["3m"] },
+  { label: "6 meses", data: returnsObj["6m"] },
+  { label: "Año en curso (YTD)", data: returnsObj["ytd"] },
+  { label: "1 año (12 meses)", data: returnsObj["1y"] },
+  { label: "3 años", data: returnsObj["3y"] },
+];
+
+const consensus = asset.analystConsensus || {};
+const hasConsensus = consensus.targetMean !== null && consensus.targetMean !== undefined;
+
+let targetBarPct = 50;
+if (hasConsensus && consensus.targetLow && consensus.targetHigh && consensus.targetHigh > consensus.targetLow) {
+  const rawPos = ((asset.price - consensus.targetLow) / (consensus.targetHigh - consensus.targetLow)) * 100;
+  targetBarPct = Math.max(4, Math.min(96, rawPos));
+}
 ---
 
 <BaseLayout
-  title={`${asset.name} (${asset.ticker}): Cotización, PER, Dividendo y Gráfico de Velas | MundoTrading`}
+  title={`${asset.name} (${asset.ticker}): Cotización, PER, Dividendo y Análisis | MundoTrading`}
   description={asset.summaryEs}
 >
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <nav class="text-xs text-slate-500 mb-5 flex flex-wrap items-center gap-1.5">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <!-- Migas de pan -->
+    <nav class="text-xs text-slate-500 flex flex-wrap items-center gap-1.5">
       <a href="/" class="hover:text-emerald-600">Portada</a>
       <span>/</span>
       <a href={marketLink} class="hover:text-emerald-600">{asset.index}</a>
       <span>/</span>
-      <span class="text-slate-900 font-medium">{asset.name}</span>
+      <span class="text-slate-900 font-semibold">{asset.name}</span>
     </nav>
 
-    <!-- Cabecera de la acción -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mb-6">
+    <!-- Cabecera principal de la acción -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <div class="flex items-center gap-2.5 flex-wrap">
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">{asset.name}</h1>
-            <span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-xs font-semibold">
+            <span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-xs font-bold">
               {asset.ticker}
             </span>
-            <span class="px-2.5 py-0.5 rounded-md bg-slate-900 text-emerald-400 text-xs font-semibold">
+            <span class="px-2.5 py-0.5 rounded-md bg-slate-900 text-emerald-400 text-xs font-bold">
               {asset.index}
             </span>
           </div>
-          <p class="text-sm text-slate-500 mt-1">Sector: {asset.sector} · Bolsa de Madrid (BME)</p>
+          <p class="text-sm text-slate-500 mt-1">
+            {asset.sector} · {asset.industry || "Bolsa de Madrid (BME)"}
+          </p>
         </div>
 
         <div class="md:text-right">
-          <div class="text-3xl font-extrabold font-mono text-slate-900">
+          <div class="text-3xl sm:text-4xl font-extrabold font-mono text-slate-900">
             {asset.price.toFixed(2)} €
           </div>
           <div class="mt-1">
             <span
               class:list={[
                 "inline-block px-2.5 py-0.5 rounded-md text-xs font-bold font-mono",
-                isPositive ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
+                isPositive ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"
               ]}
             >
               {isPositive ? "+" : ""}{asset.changePercent.toFixed(2)}% hoy
@@ -68,8 +104,8 @@ const marketLink = asset.isIbex35 ? "/mercados/ibex-35/" : "/mercados/mercado-co
       </p>
     </div>
 
-    <!-- Métricas clave -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <!-- 4 KPIs superiores -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
         <div class="text-xs text-slate-500 font-medium">Ratio PER</div>
         <div class="text-xl font-extrabold font-mono text-slate-900 mt-1">
@@ -85,22 +121,33 @@ const marketLink = asset.isIbex35 ? "/mercados/ibex-35/" : "/mercados/mercado-co
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="text-xs text-slate-500 font-medium">Dividendo Anual</div>
-        <div class="text-xl font-extrabold font-mono text-slate-900 mt-1">
-          {asset.dividendRate ? `${asset.dividendRate.toFixed(3)} €` : "—"}
+        <div class="text-xs text-slate-500 font-medium">Rentabilidad 12 Meses</div>
+        <div
+          class:list={[
+            "text-xl font-extrabold font-mono mt-1",
+            asset.return12m !== null && asset.return12m !== undefined
+              ? asset.return12m >= 0
+                ? "text-emerald-700"
+                : "text-rose-700"
+              : "text-slate-400"
+          ]}
+        >
+          {asset.return12m !== null && asset.return12m !== undefined
+            ? `${asset.return12m >= 0 ? "+" : ""}${asset.return12m.toFixed(2)}%`
+            : "—"}
         </div>
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="text-xs text-slate-500 font-medium">Payout / Precio-Valor Contable</div>
+        <div class="text-xs text-slate-500 font-medium">Capitalización Bursátil</div>
         <div class="text-xl font-extrabold font-mono text-slate-900 mt-1">
-          {asset.payoutRatio ? `${asset.payoutRatio}%` : (asset.priceToBook ? `${asset.priceToBook}x` : "—")}
+          {formatMarketCap(asset.marketCap)}
         </div>
       </div>
     </div>
 
-    <!-- Gráfico de Velas (Candlestick) con selector de temporalidad -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm mb-6">
+    <!-- Gráfico de Velas -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
         <div>
           <h2 class="text-lg font-bold text-slate-900">Evolución de Cotización (Velas)</h2>
@@ -133,29 +180,395 @@ const marketLink = asset.isIbex35 ? "/mercados/ibex-35/" : "/mercados/mercado-co
       </div>
     </div>
 
-    <!-- Historial de dividendos (sin Enlaces patrocinados) -->
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-      <h2 class="text-lg font-bold text-slate-900 mb-4">Historial de Dividendos Anuales</h2>
-      {dividendHistory.length > 0 ? (
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-          {dividendHistory.map((d) => (
-            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-center">
-              <div class="text-xs font-semibold text-slate-500">{d.year}</div>
-              <div class="text-base font-extrabold font-mono text-emerald-700 mt-1">
-                {d.amount.toFixed(3)} €
-              </div>
+    <!-- Tabla de Rentabilidades por Plazos -->
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+      <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between">
+        <h2 class="text-lg font-bold text-slate-900">Rentabilidad Acumulada por Plazos</h2>
+        <span class="text-xs text-slate-500">Calculada a cierre diario</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <th class="py-3 px-6">Plazo</th>
+              <th class="py-3 px-4 text-right">Fecha Inicio</th>
+              <th class="py-3 px-4 text-right">Precio Inicio</th>
+              <th class="py-3 px-4 text-right">Variación (€)</th>
+              <th class="py-3 px-6 text-right">Rentabilidad (%)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 font-mono">
+            {periodRows.map((row) => {
+              const item = row.data;
+              const pos = item && item.pct >= 0;
+              return (
+                <tr class="hover:bg-slate-50/80">
+                  <td class="py-3 px-6 font-sans font-semibold text-slate-800">{row.label}</td>
+                  <td class="py-3 px-4 text-right text-slate-500 text-xs">
+                    {item ? formatDateEs(item.baseDate) : "—"}
+                  </td>
+                  <td class="py-3 px-4 text-right text-slate-700">
+                    {item ? `${item.basePrice.toFixed(2)} €` : "—"}
+                  </td>
+                  <td class:list={["py-3 px-4 text-right font-semibold", item ? (pos ? "text-emerald-700" : "text-rose-700") : "text-slate-400"]}>
+                    {item ? `${pos ? "+" : ""}${item.diffEur.toFixed(2)} €` : "—"}
+                  </td>
+                  <td class="py-3 px-6 text-right">
+                    {item ? (
+                      <span
+                        class:list={[
+                          "inline-block px-2.5 py-0.5 rounded-md text-xs font-bold",
+                          pos ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70" : "bg-rose-50 text-rose-700 border border-rose-200/70"
+                        ]}
+                      >
+                        {pos ? "+" : ""}{item.pct.toFixed(2)}%
+                      </span>
+                    ) : (
+                      <span class="text-slate-400">—</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Historial de Dividendos Anuales + Calculadora Rápida de Dividendos -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Historial de Dividendos Anuales (total pagado por acción cada año) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">Historial de Dividendos Anuales</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Cantidad total bruta pagada por acción en cada ejercicio</p>
             </div>
-          ))}
+          </div>
+
+          {dividendHistory.length > 0 ? (
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-sm text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase text-slate-500">
+                    <th class="py-2.5 px-4">Ejercicio</th>
+                    <th class="py-2.5 px-4 text-right">Total pagado por acción</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 font-mono">
+                  {[...dividendHistory].reverse().map((d) => (
+                    <tr class="hover:bg-emerald-50/40">
+                      <td class="py-2.5 px-4 font-sans font-bold text-slate-800">Año {d.year}</td>
+                      <td class="py-2.5 px-4 text-right font-extrabold text-emerald-700">
+                        {d.amount.toFixed(3)} € <span class="text-xs font-normal text-slate-500">/ acción</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-600">
+              Esta compañía no registra pagos de dividendos por acción en los últimos ejercicios.
+            </div>
+          )}
         </div>
-      ) : (
-        <p class="text-sm text-slate-500">
-          Esta compañía no presenta pagos de dividendos registrados en los últimos ejercicios.
+
+        <p class="text-[11px] text-slate-400 mt-4">
+          Importes brutos por acción antes de la retención fiscal vigente (19% en España).
         </p>
-      )}
+      </div>
+
+      <!-- Calculadora Rápida de Dividendos -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="mb-4">
+          <h2 class="text-lg font-bold text-slate-900">Calculadora Rápida de Dividendos</h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Simula la renta anual estimada invirtiendo en {asset.name} al precio actual
+          </p>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label for="div-invest-input" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Capital a invertir (€)
+            </label>
+            <div class="flex gap-2">
+              <input
+                id="div-invest-input"
+                type="number"
+                min="100"
+                step="100"
+                value="10000"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" data-preset-amount="1000" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-mono font-semibold text-slate-700">1.000 €</button>
+              <button type="button" data-preset-amount="5000" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-mono font-semibold text-slate-700">5.000 €</button>
+              <button type="button" data-preset-amount="10000" class="px-2.5 py-1 text-xs rounded-lg bg-emerald-600 text-white font-mono font-semibold">10.000 €</button>
+              <button type="button" data-preset-amount="25000" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-mono font-semibold text-slate-700">25.000 €</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+              <div class="text-xs text-slate-500">Acciones estimadas</div>
+              <div id="calc-shares" class="text-lg font-extrabold font-mono text-slate-900 mt-0.5">—</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+              <div class="text-xs text-slate-500">Dividendo anual bruto</div>
+              <div id="calc-gross" class="text-lg font-extrabold font-mono text-slate-900 mt-0.5">—</div>
+            </div>
+            <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3.5">
+              <div class="text-xs text-emerald-800 font-medium">Dividendo anual neto (-19%)</div>
+              <div id="calc-net" class="text-lg font-extrabold font-mono text-emerald-700 mt-0.5">—</div>
+            </div>
+            <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3.5">
+              <div class="text-xs text-emerald-800 font-medium">Equivalente mensual neto</div>
+              <div id="calc-monthly" class="text-lg font-extrabold font-mono text-emerald-700 mt-0.5">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Consenso de Analistas + Próximo Dividendo y Ficha Corporativa -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Consenso de Analistas -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <h2 class="text-lg font-bold text-slate-900">Consenso de Analistas</h2>
+            {consensus.count && (
+              <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">
+                {consensus.count} analistas
+              </span>
+            )}
+          </div>
+
+          {hasConsensus ? (
+            <div class="space-y-5">
+              <div class="grid grid-cols-3 gap-3">
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                  <div class="text-[11px] text-slate-500">Recomendación</div>
+                  <div class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">
+                    {consensus.recommendation || "En seguimiento"}
+                  </div>
+                </div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                  <div class="text-[11px] text-slate-500">Objetivo Medio</div>
+                  <div class="text-sm sm:text-base font-extrabold font-mono text-slate-900 mt-1">
+                    {consensus.targetMean.toFixed(2)} €
+                  </div>
+                </div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                  <div class="text-[11px] text-slate-500">Potencial</div>
+                  <div
+                    class:list={[
+                      "text-sm sm:text-base font-extrabold font-mono mt-1",
+                      (consensus.upsidePercent || 0) >= 0 ? "text-emerald-700" : "text-rose-700"
+                    ]}
+                  >
+                    {(consensus.upsidePercent || 0) >= 0 ? "+" : ""}{(consensus.upsidePercent || 0).toFixed(2)}%
+                  </div>
+                </div>
+              </div>
+
+              {consensus.targetLow && consensus.targetHigh && (
+                <div class="pt-2">
+                  <div class="flex justify-between text-xs font-mono text-slate-500 mb-1.5">
+                    <span>Mín: {consensus.targetLow.toFixed(2)} €</span>
+                    <span class="font-bold text-slate-800">Actual: {asset.price.toFixed(2)} €</span>
+                    <span>Máx: {consensus.targetHigh.toFixed(2)} €</span>
+                  </div>
+                  <div class="relative h-3 rounded-full bg-slate-200 overflow-visible">
+                    <div class="h-full rounded-full bg-gradient-to-r from-amber-400 via-emerald-400 to-emerald-600"></div>
+                    <div
+                      class="absolute -top-1 w-5 h-5 rounded-full bg-slate-900 border-2 border-white shadow"
+                      style={`left: calc(${targetBarPct}% - 10px);`}
+                      title={`Cotización actual: ${asset.price.toFixed(2)} €`}
+                    ></div>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-600">
+              Actualmente no hay suficientes estimaciones públicas de consenso institucional recopiladas para {asset.name}.
+            </div>
+          )}
+        </div>
+
+        <p class="text-[11px] text-slate-400 mt-4">
+          Precios objetivo a 12 meses recopilados del consenso de casas de análisis.
+        </p>
+      </div>
+
+      <!-- Próximo Dividendo y Ficha Corporativa -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 mb-3">Próximo Dividendo y Ficha Corporativa</h2>
+          <dl class="divide-y divide-slate-100 text-sm">
+            <div class="py-2.5 flex justify-between gap-4">
+              <dt class="text-slate-500">Fecha Ex-Dividendo (última/próxima)</dt>
+              <dd class="font-mono font-semibold text-slate-900">{formatDateEs(asset.exDividendDate)}</dd>
+            </div>
+            {asset.dividendDate && (
+              <div class="py-2.5 flex justify-between gap-4">
+                <dt class="text-slate-500">Fecha de Pago</dt>
+                <dd class="font-mono font-semibold text-slate-900">{formatDateEs(asset.dividendDate)}</dd>
+              </div>
+            )}
+            <div class="py-2.5 flex justify-between gap-4">
+              <dt class="text-slate-500">Dividendo Anual por Acción</dt>
+              <dd class="font-mono font-semibold text-emerald-700">
+                {asset.dividendRate ? `${asset.dividendRate.toFixed(3)} €` : "—"}
+              </dd>
+            </div>
+            <div class="py-2.5 flex justify-between gap-4">
+              <dt class="text-slate-500">Sector / Industria</dt>
+              <dd class="font-medium text-slate-900 text-right">{asset.sector} · {asset.industry || "BME"}</dd>
+            </div>
+            <div class="py-2.5 flex justify-between gap-4">
+              <dt class="text-slate-500">Sede y Plantilla</dt>
+              <dd class="font-medium text-slate-900 text-right">
+                {asset.headquarters || "España"}
+                {asset.employees ? ` (${asset.employees.toLocaleString("es-ES")} emp.)` : ""}
+              </dd>
+            </div>
+            {asset.website && (
+              <div class="py-2.5 flex justify-between gap-4">
+                <dt class="text-slate-500">Web Corporativa</dt>
+                <dd>
+                  <a
+                    href={asset.website}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    class="font-semibold text-emerald-700 hover:underline"
+                  >
+                    Visitar sitio oficial ↗
+                  </a>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fundamentales y Solvencia -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <div class="mb-4">
+        <h2 class="text-lg font-bold text-slate-900">Fundamentales y Solvencia</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Ratios de valoración, rentabilidad sobre capital y estructura financiera</p>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs text-slate-500">Capitalización</div>
+          <div class="text-base sm:text-lg font-extrabold font-mono text-slate-900 mt-1">
+            {formatMarketCap(asset.marketCap)}
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs text-slate-500">Beneficio por Acción (BPA)</div>
+          <div class="text-base sm:text-lg font-extrabold font-mono text-slate-900 mt-1">
+            {asset.trailingEps !== null && asset.trailingEps !== undefined ? `${asset.trailingEps.toFixed(2)} €` : "—"}
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs text-slate-500">Precio / Patrimonio Neto</div>
+          <div class="text-base sm:text-lg font-extrabold font-mono text-slate-900 mt-1">
+            {asset.priceToBook !== null && asset.priceToBook !== undefined ? `${asset.priceToBook.toFixed(2)}x` : "—"}
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs text-slate-500">Payout Ratio</div>
+          <div class="text-base sm:text-lg font-extrabold font-mono text-slate-900 mt-1">
+            {asset.payoutRatio !== null && asset.payoutRatio !== undefined ? `${asset.payoutRatio}%` : "—"}
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs text-slate-500">ROE (Rent. Fondos Propios)</div>
+          <div class="text-base sm:text-lg font-extrabold font-mono text-slate-900 mt-1">
+            {asset.roe !== null && asset.roe !== undefined ? `${asset.roe.toFixed(2)}%` : "—"}
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs text-slate-500">Deuda / Patrimonio Neto</div>
+          <div class="text-base sm:text-lg font-extrabold font-mono text-slate-900 mt-1">
+            {asset.debtToEquity !== null && asset.debtToEquity !== undefined ? `${asset.debtToEquity.toFixed(1)}%` : "—"}
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs text-slate-500">Margen Neto</div>
+          <div class="text-base sm:text-lg font-extrabold font-mono text-slate-900 mt-1">
+            {asset.profitMargin !== null && asset.profitMargin !== undefined ? `${asset.profitMargin.toFixed(2)}%` : "—"}
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <div class="text-xs text-slate-500">EV / EBITDA</div>
+          <div class="text-base sm:text-lg font-extrabold font-mono text-slate-900 mt-1">
+            {asset.evToEbitda !== null && asset.evToEbitda !== undefined ? `${asset.evToEbitda.toFixed(2)}x` : "—"}
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <script define:vars={{ candles }}>
+  <script define:vars={{ candles, stockPrice: asset.price, divRate: asset.dividendRate, divYield: asset.dividendYield }}>
+    // --- 1. Calculadora rápida de dividendos ---
+    const investInput = document.getElementById("div-invest-input");
+    const presetButtons = document.querySelectorAll("[data-preset-amount]");
+    const sharesEl = document.getElementById("calc-shares");
+    const grossEl = document.getElementById("calc-gross");
+    const netEl = document.getElementById("calc-net");
+    const monthlyEl = document.getElementById("calc-monthly");
+
+    function recalculateDividend() {
+      const amount = Math.max(0, Number(investInput?.value || 0));
+      const shares = stockPrice > 0 ? Math.floor(amount / stockPrice) : 0;
+      const annualPerShare =
+        divRate && divRate > 0 ? divRate : stockPrice * ((divYield || 0) / 100);
+      const grossAnnual = shares * annualPerShare;
+      const netAnnual = grossAnnual * 0.81; // Retención 19% IRPF
+      const netMonthly = netAnnual / 12;
+
+      if (sharesEl) sharesEl.textContent = `${shares.toLocaleString("es-ES")} acc.`;
+      if (grossEl) grossEl.textContent = `${grossAnnual.toFixed(2)} €`;
+      if (netEl) netEl.textContent = `${netAnnual.toFixed(2)} €`;
+      if (monthlyEl) monthlyEl.textContent = `${netMonthly.toFixed(2)} €/mes`;
+    }
+
+    presetButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const val = btn.getAttribute("data-preset-amount");
+        if (investInput && val) {
+          investInput.value = val;
+          presetButtons.forEach((b) => {
+            b.className =
+              b === btn
+                ? "px-2.5 py-1 text-xs rounded-lg bg-emerald-600 text-white font-mono font-semibold"
+                : "px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-mono font-semibold text-slate-700";
+          });
+          recalculateDividend();
+        }
+      });
+    });
+
+    investInput?.addEventListener("input", recalculateDividend);
+    recalculateDividend();
+
+    // --- 2. Gráfico de Velas (Candlestick) ---
     const canvas = document.getElementById("candlestick-canvas");
     const readout = document.getElementById("ohlc-readout");
     const tfButtons = document.querySelectorAll("#timeframe-buttons button");
@@ -221,7 +634,6 @@ const marketLink = asset.isIbex35 ? "/mercados/ibex-35/" : "/mercados/mercado-co
 
       const priceToY = (p) => padTop + ((maxPrice - p) / totalRange) * plotH;
 
-      // Rejilla horizontal y etiquetas de precio
       ctx.strokeStyle = "#e2e8f0";
       ctx.lineWidth = 1;
       ctx.fillStyle = "#64748b";
@@ -239,7 +651,6 @@ const marketLink = asset.isIbex35 ? "/mercados/ibex-35/" : "/mercados/mercado-co
         ctx.fillText(`${p.toFixed(2)}€`, padLeft + plotW + 6, y + 4);
       }
 
-      // Etiquetas de fechas en eje X
       const step = plotW / visibleCandles.length;
       const labelStep = Math.max(1, Math.floor(visibleCandles.length / 5));
       ctx.textAlign = "center";
@@ -248,7 +659,6 @@ const marketLink = asset.isIbex35 ? "/mercados/ibex-35/" : "/mercados/mercado-co
         ctx.fillText(visibleCandles[i][0], x, height - 8);
       }
 
-      // Dibujo de velas
       const bodyW = Math.max(1.5, Math.min(18, step * 0.68));
       visibleCandles.forEach((c, i) => {
         const [, o, h, l, cl] = c;
@@ -256,7 +666,6 @@ const marketLink = asset.isIbex35 ? "/mercados/ibex-35/" : "/mercados/mercado-co
         const bullish = cl >= o;
         const color = bullish ? "#10b981" : "#ef4444";
 
-        // Mecha (High - Low)
         ctx.strokeStyle = color;
         ctx.lineWidth = step < 3 ? 1 : 1.5;
         ctx.beginPath();
@@ -264,7 +673,6 @@ const marketLink = asset.isIbex35 ? "/mercados/ibex-35/" : "/mercados/mercado-co
         ctx.lineTo(xCenter, priceToY(l));
         ctx.stroke();
 
-        // Cuerpo (Open - Close)
         const yOpen = priceToY(o);
         const yClose = priceToY(cl);
         const top = Math.min(yOpen, yClose);
@@ -273,7 +681,6 @@ const marketLink = asset.isIbex35 ? "/mercados/ibex-35/" : "/mercados/mercado-co
         ctx.fillRect(xCenter - bodyW / 2, top, bodyW, bodyH);
       });
 
-      // Línea guía al pasar el cursor
       if (hoverIndex >= 0 && hoverIndex < visibleCandles.length) {
         const xHover = padLeft + hoverIndex * step + step / 2;
         ctx.strokeStyle = "#94a3b8";
