@@ -15,6 +15,15 @@ IBEX35_TICKERS = {
     "PUIG.MC", "RED.MC", "REP.MC", "SCYR.MC", "SLR.MC", "TEF.MC", "UNI.MC",
 }
 
+DAX40_TICKERS = {
+    "ADS.DE", "AIR.DE", "ALV.DE", "BAS.DE", "BAYN.DE", "BEI.DE", "BMW.DE",
+    "BNR.DE", "CBK.DE", "CON.DE", "DTG.DE", "DBK.DE", "DB1.DE", "DHL.DE",
+    "DTE.DE", "EOAN.DE", "FRE.DE", "FME.DE", "G1A.DE", "HNR1.DE", "HEI.DE",
+    "HEN3.DE", "IFX.DE", "MBG.DE", "MRK.DE", "MTX.DE", "MUV2.DE", "PAH3.DE",
+    "QIA.DE", "RHM.DE", "RWE.DE", "SAP.DE", "G24.DE", "SIE.DE", "ENR.DE",
+    "SHL.DE", "SY1.DE", "VOW3.DE", "VNA.DE", "ZAL.DE",
+}
+
 UNIVERSE = [
     # --- IBEX 35 (35 valores) ---
     {"ticker": "ANA.MC", "name": "Acciona"},
@@ -129,6 +138,48 @@ UNIVERSE = [
     {"ticker": "VID.MC", "name": "Vidrala"},
     {"ticker": "VIS.MC", "name": "Viscofan"},
     {"ticker": "VOC.MC", "name": "Vocento"},
+
+    # --- DAX 40 ALEMANIA (XETRA) ---
+    {"ticker": "ADS.DE", "name": "Adidas"},
+    {"ticker": "AIR.DE", "name": "Airbus SE (Xetra)"},
+    {"ticker": "ALV.DE", "name": "Allianz"},
+    {"ticker": "BAS.DE", "name": "BASF"},
+    {"ticker": "BAYN.DE", "name": "Bayer"},
+    {"ticker": "BEI.DE", "name": "Beiersdorf"},
+    {"ticker": "BMW.DE", "name": "BMW"},
+    {"ticker": "BNR.DE", "name": "Brenntag"},
+    {"ticker": "CBK.DE", "name": "Commerzbank"},
+    {"ticker": "CON.DE", "name": "Continental"},
+    {"ticker": "DTG.DE", "name": "Daimler Truck"},
+    {"ticker": "DBK.DE", "name": "Deutsche Bank"},
+    {"ticker": "DB1.DE", "name": "Deutsche Börse"},
+    {"ticker": "DHL.DE", "name": "DHL Group"},
+    {"ticker": "DTE.DE", "name": "Deutsche Telekom"},
+    {"ticker": "EOAN.DE", "name": "E.ON"},
+    {"ticker": "FRE.DE", "name": "Fresenius"},
+    {"ticker": "FME.DE", "name": "Fresenius Medical Care"},
+    {"ticker": "G1A.DE", "name": "GEA Group"},
+    {"ticker": "HNR1.DE", "name": "Hannover Rück"},
+    {"ticker": "HEI.DE", "name": "Heidelberg Materials"},
+    {"ticker": "HEN3.DE", "name": "Henkel"},
+    {"ticker": "IFX.DE", "name": "Infineon Technologies"},
+    {"ticker": "MBG.DE", "name": "Mercedes-Benz Group"},
+    {"ticker": "MRK.DE", "name": "Merck KGaA"},
+    {"ticker": "MTX.DE", "name": "MTU Aero Engines"},
+    {"ticker": "MUV2.DE", "name": "Munich Re"},
+    {"ticker": "PAH3.DE", "name": "Porsche SE"},
+    {"ticker": "QIA.DE", "name": "Qiagen"},
+    {"ticker": "RHM.DE", "name": "Rheinmetall"},
+    {"ticker": "RWE.DE", "name": "RWE"},
+    {"ticker": "SAP.DE", "name": "SAP"},
+    {"ticker": "G24.DE", "name": "Scout24"},
+    {"ticker": "SIE.DE", "name": "Siemens"},
+    {"ticker": "ENR.DE", "name": "Siemens Energy"},
+    {"ticker": "SHL.DE", "name": "Siemens Healthineers"},
+    {"ticker": "SY1.DE", "name": "Symrise"},
+    {"ticker": "VOW3.DE", "name": "Volkswagen"},
+    {"ticker": "VNA.DE", "name": "Vonovia"},
+    {"ticker": "ZAL.DE", "name": "Zalando"},
 ]
 
 RECOMMENDATION_MAP = {
@@ -230,7 +281,8 @@ def build_spanish_summary(asset: dict) -> str:
     div_yield = asset["dividendYield"]
     pe = asset.get("peRatio")
     payout = asset.get("payoutRatio")
-    sector = asset.get("sector") or "la bolsa española"
+    default_sector = "la bolsa alemana" if asset.get("isDax40") else "la bolsa española"
+    sector = asset.get("sector") or default_sector
 
     pe_txt = f"cotiza con un PER de {pe} veces beneficios" if pe else "presenta una valoración seguida por el mercado"
     div_txt = (
@@ -251,6 +303,8 @@ def build_spanish_summary(asset: dict) -> str:
 def fetch_asset_data(item: dict) -> dict | None:
     ticker_symbol = item["ticker"]
     is_ibex = ticker_symbol in IBEX35_TICKERS
+    is_dax = ticker_symbol in DAX40_TICKERS
+    is_spanish = not is_dax
 
     try:
         tk = yf.Ticker(ticker_symbol)
@@ -355,21 +409,41 @@ def fetch_asset_data(item: dict) -> dict | None:
         employees = info.get("fullTimeEmployees")
         employees_int = int(employees) if isinstance(employees, (int, float)) and not math.isnan(employees) else None
         city = info.get("city")
-        country_name = "España" if (info.get("country") in (None, "Spain")) else info.get("country")
+        raw_country = info.get("country")
+        if raw_country in (None, "Spain") and is_spanish:
+            country_name = "España"
+        elif raw_country in (None, "Germany") and is_dax:
+            country_name = "Alemania"
+        else:
+            country_name = raw_country or ("Alemania" if is_dax else "España")
         headquarters = f"{city}, {country_name}" if city else country_name
+
+        if is_dax:
+            market_code = "XETRA"
+            index_label = "DAX 40"
+            country_code = "DE"
+            default_sector = "Mercado Alemán"
+            default_industry = "Cotizada XETRA"
+        else:
+            market_code = "BME"
+            index_label = "IBEX 35" if is_ibex else "Mercado Continuo"
+            country_code = "ES"
+            default_sector = "Mercado Español"
+            default_industry = "Cotizada BME"
 
         asset = {
             "ticker": ticker_symbol,
             "slug": slugify(f"{item['name']}-{ticker_symbol.split('.')[0]}"),
             "name": item["name"],
             "category": "Acción",
-            "market": "BME",
-            "index": "IBEX 35" if is_ibex else "Mercado Continuo",
+            "market": market_code,
+            "index": index_label,
             "isIbex35": is_ibex,
-            "inContinuo": True,
-            "country": "ES",
-            "sector": info.get("sector") or "Mercado Español",
-            "industry": info.get("industry") or "Cotizada BME",
+            "isDax40": is_dax,
+            "inContinuo": is_spanish,
+            "country": country_code,
+            "sector": info.get("sector") or default_sector,
+            "industry": info.get("industry") or default_industry,
             "website": info.get("website"),
             "employees": employees_int,
             "headquarters": headquarters,
@@ -438,7 +512,7 @@ def main():
     with open("src/data/assets.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
-    print(f"\nCompletado: {len(results)} acciones españolas guardadas.")
+    print(f"\nCompletado: {len(results)} acciones guardadas.")
 
 
 if __name__ == "__main__":
