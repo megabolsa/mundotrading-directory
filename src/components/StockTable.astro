@@ -5,6 +5,9 @@ interface Asset {
   name: string;
   index: string;
   isIbex35: boolean;
+  isEtf?: boolean;
+  benchmark?: string | null;
+  distribution?: string | null;
   sector: string;
   currency: string;
   price: number;
@@ -22,6 +25,9 @@ interface Props {
 }
 
 const { assets, tableId, showIndexBadge = false } = Astro.props;
+
+const isEtfTable = assets.length > 0 && assets.every((a) => Boolean(a.isEtf));
+const unitLabelPlural = isEtfTable ? "ETFs" : "acciones";
 
 const sortedInitial = [...assets].sort((a, b) =>
   a.name.localeCompare(b.name, "es", { sensitivity: "base" })
@@ -44,8 +50,8 @@ const avg12m =
     <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-xs">
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span class="text-slate-300">Cotizadas:</span>
-        <span class="font-bold text-white">{sortedInitial.length} acciones</span>
+        <span class="text-slate-300">{isEtfTable ? "Listado:" : "Cotizadas:"}</span>
+        <span class="font-bold text-white">{sortedInitial.length} {unitLabelPlural}</span>
       </div>
 
       <div class="flex items-center gap-2">
@@ -78,7 +84,7 @@ const avg12m =
       <div class="relative flex-1 max-w-md">
         <input
           type="search"
-          placeholder="Buscar empresa, ticker (ej. SAN, ITX) o sector..."
+          placeholder={isEtfTable ? "Buscar ETF, ticker (ej. VOO, IWDA) o índice..." : "Buscar empresa, ticker (ej. SAN, ITX) o sector..."}
           class="w-full pl-9 pr-4 py-2 text-sm bg-white border border-slate-300 rounded-xl shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
           data-search-input
         />
@@ -95,7 +101,7 @@ const avg12m =
           data-filter-btn="all"
           class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold shadow-2xs transition-colors"
         >
-          Todas
+          {isEtfTable ? "Todos" : "Todas"}
         </button>
         <button
           type="button"
@@ -111,13 +117,15 @@ const avg12m =
         >
           Con dividendo
         </button>
-        <button
-          type="button"
-          data-filter-btn="value"
-          class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors"
-        >
-          P/VC &lt; 1x
-        </button>
+        {!isEtfTable && (
+          <button
+            type="button"
+            data-filter-btn="value"
+            class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors"
+          >
+            P/VC &lt; 1x
+          </button>
+        )}
       </div>
     </div>
 
@@ -138,20 +146,24 @@ const avg12m =
       >
         Rent. 12 meses
       </button>
-      <button
-        type="button"
-        data-quick-sort="pe"
-        class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors"
-      >
-        PER
-      </button>
-      <button
-        type="button"
-        data-quick-sort="pb"
-        class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors"
-      >
-        P/Valor Contable
-      </button>
+      {!isEtfTable && (
+        <>
+          <button
+            type="button"
+            data-quick-sort="pe"
+            class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors"
+          >
+            PER
+          </button>
+          <button
+            type="button"
+            data-quick-sort="pb"
+            class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors"
+          >
+            P/Valor Contable
+          </button>
+        </>
+      )}
       <button
         type="button"
         data-quick-sort="yield"
@@ -169,7 +181,7 @@ const avg12m =
         <tr class="border-b border-slate-200 bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-slate-600 select-none">
           <th class="py-3.5 px-4 sm:px-6">
             <button type="button" data-sort-btn="name" class="inline-flex items-center gap-1 hover:text-slate-950 font-bold uppercase">
-              <span>Empresa</span>
+              <span>{isEtfTable ? "ETF" : "Empresa"}</span>
               <span data-sort-indicator="name" class="text-emerald-600">↑</span>
             </button>
           </th>
@@ -191,18 +203,22 @@ const avg12m =
               <span data-sort-indicator="ret12m" class="text-slate-400">↕</span>
             </button>
           </th>
-          <th class="py-3.5 px-3 text-right">
-            <button type="button" data-sort-btn="pe" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto">
-              <span>PER</span>
-              <span data-sort-indicator="pe" class="text-slate-400">↕</span>
-            </button>
-          </th>
-          <th class="py-3.5 px-3 text-right">
-            <button type="button" data-sort-btn="pb" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto" title="Ratio Precio sobre Patrimonio Neto (Valor Contable)">
-              <span>P/Patr. Neto</span>
-              <span data-sort-indicator="pb" class="text-slate-400">↕</span>
-            </button>
-          </th>
+          {!isEtfTable && (
+            <>
+              <th class="py-3.5 px-3 text-right">
+                <button type="button" data-sort-btn="pe" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto">
+                  <span>PER</span>
+                  <span data-sort-indicator="pe" class="text-slate-400">↕</span>
+                </button>
+              </th>
+              <th class="py-3.5 px-3 text-right">
+                <button type="button" data-sort-btn="pb" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto" title="Ratio Precio sobre Patrimonio Neto (Valor Contable)">
+                  <span>P/Patr. Neto</span>
+                  <span data-sort-indicator="pb" class="text-slate-400">↕</span>
+                </button>
+              </th>
+            </>
+          )}
           <th class="py-3.5 px-4 sm:px-6 text-right">
             <button type="button" data-sort-btn="yield" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto">
               <span>Dividendo</span>
@@ -219,13 +235,16 @@ const avg12m =
           const pb = asset.priceToBook;
           const hasPb = pb !== null && pb !== undefined && pb > 0;
           const shortTicker = asset.ticker.replace(".MC", "");
+          const subLabel = isEtfTable
+            ? (asset.benchmark || asset.distribution || asset.sector)
+            : asset.sector;
 
           return (
             <tr
               class="odd:bg-white even:bg-slate-50/45 hover:bg-emerald-50/55 transition-colors group"
               data-name={asset.name.toLowerCase()}
               data-ticker={asset.ticker.toLowerCase()}
-              data-sector={(asset.sector || "").toLowerCase()}
+              data-sector={`${asset.sector || ""} ${asset.benchmark || ""} ${asset.distribution || ""}`.toLowerCase()}
               data-price={asset.price}
               data-day={asset.changePercent}
               data-ret12m={hasRet12m ? ret12m : ""}
@@ -249,9 +268,16 @@ const avg12m =
                           IBEX 35
                         </span>
                       )}
-                      <span class="text-[11px] text-slate-400 hidden sm:inline truncate max-w-[160px]">
-                        · {asset.sector}
-                      </span>
+                      {isEtfTable && asset.distribution && (
+                        <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                          {asset.distribution}
+                        </span>
+                      )}
+                      {subLabel && (
+                        <span class="text-[11px] text-slate-400 hidden sm:inline truncate max-w-[180px]">
+                          · {subLabel}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </a>
@@ -295,34 +321,38 @@ const avg12m =
                 </a>
               </td>
 
-              <td class="py-3.5 px-3 text-right font-mono text-slate-700 whitespace-nowrap">
-                <a href={`/activo/${asset.slug}/`} class="block">
-                  {asset.peRatio !== null && asset.peRatio !== undefined ? (
-                    <span class="font-medium">{asset.peRatio.toFixed(2)}x</span>
-                  ) : (
-                    <span class="text-slate-400">—</span>
-                  )}
-                </a>
-              </td>
+              {!isEtfTable && (
+                <>
+                  <td class="py-3.5 px-3 text-right font-mono text-slate-700 whitespace-nowrap">
+                    <a href={`/activo/${asset.slug}/`} class="block">
+                      {asset.peRatio !== null && asset.peRatio !== undefined ? (
+                        <span class="font-medium">{asset.peRatio.toFixed(2)}x</span>
+                      ) : (
+                        <span class="text-slate-400">—</span>
+                      )}
+                    </a>
+                  </td>
 
-              <td class="py-3.5 px-3 text-right font-mono whitespace-nowrap">
-                <a href={`/activo/${asset.slug}/`} class="block">
-                  {hasPb ? (
-                    <span
-                      class:list={[
-                        "px-2 py-0.5 rounded-md text-xs font-semibold",
-                        pb < 1
-                          ? "bg-sky-50 text-sky-700 border border-sky-200/80"
-                          : "text-slate-700"
-                      ]}
-                    >
-                      {pb.toFixed(2)}x
-                    </span>
-                  ) : (
-                    <span class="text-slate-400">—</span>
-                  )}
-                </a>
-              </td>
+                  <td class="py-3.5 px-3 text-right font-mono whitespace-nowrap">
+                    <a href={`/activo/${asset.slug}/`} class="block">
+                      {hasPb ? (
+                        <span
+                          class:list={[
+                            "px-2 py-0.5 rounded-md text-xs font-semibold",
+                            pb < 1
+                              ? "bg-sky-50 text-sky-700 border border-sky-200/80"
+                              : "text-slate-700"
+                          ]}
+                        >
+                          {pb.toFixed(2)}x
+                        </span>
+                      ) : (
+                        <span class="text-slate-400">—</span>
+                      )}
+                    </a>
+                  </td>
+                </>
+              )}
 
               <td class="py-3.5 px-4 sm:px-6 text-right font-mono whitespace-nowrap">
                 <a href={`/activo/${asset.slug}/`} class="block">
@@ -351,12 +381,16 @@ const avg12m =
 
   <!-- Pie de tabla -->
   <div class="px-4 sm:px-6 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 flex flex-wrap justify-between items-center gap-2">
-    <span data-row-count class="font-medium text-slate-700">Mostrando {sortedInitial.length} acciones</span>
-    <span>P/Patr. Neto = Ratio Precio / Valor Contable · Pulsa en cualquier acción para ver su ficha completa</span>
+    <span data-row-count class="font-medium text-slate-700">Mostrando {sortedInitial.length} {unitLabelPlural}</span>
+    <span>
+      {isEtfTable
+        ? "Pulsa en cualquier ETF para ver su gráfico de velas y rentabilidades por plazos"
+        : "P/Patr. Neto = Ratio Precio / Valor Contable · Pulsa en cualquier acción para ver su ficha completa"}
+    </span>
   </div>
 </div>
 
-<script define:vars={{ tableId }}>
+<script define:vars={{ tableId, unitLabelPlural }}>
   const container = document.querySelector(`[data-stock-table="${tableId}"]`);
   if (container) {
     const tbody = container.querySelector("[data-table-body]");
@@ -458,7 +492,7 @@ const avg12m =
       });
 
       if (rowCount) {
-        rowCount.textContent = `Mostrando ${visible} acciones`;
+        rowCount.textContent = `Mostrando ${visible} ${unitLabelPlural}`;
       }
       updateVisualState();
     }
