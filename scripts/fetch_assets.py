@@ -24,6 +24,115 @@ DAX40_TICKERS = {
     "SHL.DE", "SY1.DE", "VOW3.DE", "VNA.DE", "ZAL.DE",
 }
 
+NASDAQ100_ITEMS = [
+    {"ticker": "AAPL", "name": "Apple"},
+    {"ticker": "ABNB", "name": "Airbnb"},
+    {"ticker": "ADBE", "name": "Adobe"},
+    {"ticker": "ADI", "name": "Analog Devices"},
+    {"ticker": "ADP", "name": "Automatic Data Processing"},
+    {"ticker": "ADSK", "name": "Autodesk"},
+    {"ticker": "AEP", "name": "American Electric Power"},
+    {"ticker": "AMAT", "name": "Applied Materials"},
+    {"ticker": "AMD", "name": "Advanced Micro Devices"},
+    {"ticker": "AMGN", "name": "Amgen"},
+    {"ticker": "AMZN", "name": "Amazon"},
+    {"ticker": "ANSS", "name": "Ansys"},
+    {"ticker": "APP", "name": "AppLovin"},
+    {"ticker": "ARM", "name": "Arm Holdings"},
+    {"ticker": "ASML", "name": "ASML Holding"},
+    {"ticker": "AVGO", "name": "Broadcom"},
+    {"ticker": "AXON", "name": "Axon Enterprise"},
+    {"ticker": "AZN", "name": "AstraZeneca"},
+    {"ticker": "BIIB", "name": "Biogen"},
+    {"ticker": "BKNG", "name": "Booking Holdings"},
+    {"ticker": "BKR", "name": "Baker Hughes"},
+    {"ticker": "CCEP", "name": "Coca-Cola Europacific Partners"},
+    {"ticker": "CDNS", "name": "Cadence Design Systems"},
+    {"ticker": "CDW", "name": "CDW"},
+    {"ticker": "CEG", "name": "Constellation Energy"},
+    {"ticker": "CHTR", "name": "Charter Communications"},
+    {"ticker": "CMCSA", "name": "Comcast"},
+    {"ticker": "COST", "name": "Costco Wholesale"},
+    {"ticker": "CPRT", "name": "Copart"},
+    {"ticker": "CRWD", "name": "CrowdStrike"},
+    {"ticker": "CSCO", "name": "Cisco Systems"},
+    {"ticker": "CSGP", "name": "CoStar Group"},
+    {"ticker": "CSX", "name": "CSX"},
+    {"ticker": "CTAS", "name": "Cintas"},
+    {"ticker": "CTSH", "name": "Cognizant"},
+    {"ticker": "DASH", "name": "DoorDash"},
+    {"ticker": "DDOG", "name": "Datadog"},
+    {"ticker": "DXCM", "name": "DexCom"},
+    {"ticker": "EA", "name": "Electronic Arts"},
+    {"ticker": "EXC", "name": "Exelon"},
+    {"ticker": "FANG", "name": "Diamondback Energy"},
+    {"ticker": "FAST", "name": "Fastenal"},
+    {"ticker": "FTNT", "name": "Fortinet"},
+    {"ticker": "GEHC", "name": "GE HealthCare"},
+    {"ticker": "GFS", "name": "GlobalFoundries"},
+    {"ticker": "GILD", "name": "Gilead Sciences"},
+    {"ticker": "GOOG", "name": "Alphabet (Class C)"},
+    {"ticker": "GOOGL", "name": "Alphabet (Class A)"},
+    {"ticker": "HON", "name": "Honeywell International"},
+    {"ticker": "IDXX", "name": "IDEXX Laboratories"},
+    {"ticker": "ILMN", "name": "Illumina"},
+    {"ticker": "INTC", "name": "Intel"},
+    {"ticker": "INTU", "name": "Intuit"},
+    {"ticker": "ISRG", "name": "Intuitive Surgical"},
+    {"ticker": "KDP", "name": "Keurig Dr Pepper"},
+    {"ticker": "KHC", "name": "Kraft Heinz"},
+    {"ticker": "KLAC", "name": "KLA Corporation"},
+    {"ticker": "LIN", "name": "Linde"},
+    {"ticker": "LRCX", "name": "Lam Research"},
+    {"ticker": "LULU", "name": "Lululemon Athletica"},
+    {"ticker": "MAR", "name": "Marriott International"},
+    {"ticker": "MCHP", "name": "Microchip Technology"},
+    {"ticker": "MDLZ", "name": "Mondelez International"},
+    {"ticker": "MELI", "name": "MercadoLibre"},
+    {"ticker": "META", "name": "Meta Platforms"},
+    {"ticker": "MNST", "name": "Monster Beverage"},
+    {"ticker": "MRNA", "name": "Moderna"},
+    {"ticker": "MRVL", "name": "Marvell Technology"},
+    {"ticker": "MSFT", "name": "Microsoft"},
+    {"ticker": "MSTR", "name": "MicroStrategy"},
+    {"ticker": "MU", "name": "Micron Technology"},
+    {"ticker": "NFLX", "name": "Netflix"},
+    {"ticker": "NVDA", "name": "NVIDIA"},
+    {"ticker": "NXPI", "name": "NXP Semiconductors"},
+    {"ticker": "ODFL", "name": "Old Dominion Freight Line"},
+    {"ticker": "ON", "name": "ON Semiconductor"},
+    {"ticker": "ORLY", "name": "O'Reilly Automotive"},
+    {"ticker": "PANW", "name": "Palo Alto Networks"},
+    {"ticker": "PAYX", "name": "Paychex"},
+    {"ticker": "PCAR", "name": "PACCAR"},
+    {"ticker": "PDD", "name": "PDD Holdings"},
+    {"ticker": "PEP", "name": "PepsiCo"},
+    {"ticker": "PLTR", "name": "Palantir Technologies"},
+    {"ticker": "PYPL", "name": "PayPal Holdings"},
+    {"ticker": "QCOM", "name": "QUALCOMM"},
+    {"ticker": "REGN", "name": "Regeneron Pharmaceuticals"},
+    {"ticker": "ROP", "name": "Roper Technologies"},
+    {"ticker": "ROST", "name": "Ross Stores"},
+    {"ticker": "SBUX", "name": "Starbucks"},
+    {"ticker": "SMCI", "name": "Super Micro Computer"},
+    {"ticker": "SNPS", "name": "Synopsys"},
+    {"ticker": "TEAM", "name": "Atlassian"},
+    {"ticker": "TMUS", "name": "T-Mobile US"},
+    {"ticker": "TSLA", "name": "Tesla"},
+    {"ticker": "TTD", "name": "The Trade Desk"},
+    {"ticker": "TTWO", "name": "Take-Two Interactive"},
+    {"ticker": "TXN", "name": "Texas Instruments"},
+    {"ticker": "VRSK", "name": "Verisk Analytics"},
+    {"ticker": "VRTX", "name": "Vertex Pharmaceuticals"},
+    {"ticker": "WBD", "name": "Warner Bros. Discovery"},
+    {"ticker": "WDAY", "name": "Workday"},
+    {"ticker": "WDC", "name": "Western Digital"},
+    {"ticker": "XEL", "name": "Xcel Energy"},
+    {"ticker": "ZS", "name": "Zscaler"},
+]
+
+NASDAQ100_TICKERS = {item["ticker"] for item in NASDAQ100_ITEMS}
+
 UNIVERSE = [
     # --- IBEX 35 (35 valores) ---
     {"ticker": "ANA.MC", "name": "Acciona"},
@@ -180,6 +289,9 @@ UNIVERSE = [
     {"ticker": "VOW3.DE", "name": "Volkswagen"},
     {"ticker": "VNA.DE", "name": "Vonovia"},
     {"ticker": "ZAL.DE", "name": "Zalando"},
+
+    # --- NASDAQ 100 EE. UU. (NASDAQ) ---
+    *NASDAQ100_ITEMS,
 ]
 
 RECOMMENDATION_MAP = {
@@ -281,7 +393,12 @@ def build_spanish_summary(asset: dict) -> str:
     div_yield = asset["dividendYield"]
     pe = asset.get("peRatio")
     payout = asset.get("payoutRatio")
-    default_sector = "la bolsa alemana" if asset.get("isDax40") else "la bolsa española"
+    if asset.get("isNasdaq100"):
+        default_sector = "el mercado tecnológico estadounidense"
+    elif asset.get("isDax40"):
+        default_sector = "la bolsa alemana"
+    else:
+        default_sector = "la bolsa española"
     sector = asset.get("sector") or default_sector
 
     pe_txt = f"cotiza con un PER de {pe} veces beneficios" if pe else "presenta una valoración seguida por el mercado"
@@ -304,7 +421,8 @@ def fetch_asset_data(item: dict) -> dict | None:
     ticker_symbol = item["ticker"]
     is_ibex = ticker_symbol in IBEX35_TICKERS
     is_dax = ticker_symbol in DAX40_TICKERS
-    is_spanish = not is_dax
+    is_nasdaq = ticker_symbol in NASDAQ100_TICKERS
+    is_spanish = not is_dax and not is_nasdaq
 
     try:
         tk = yf.Ticker(ticker_symbol)
@@ -414,32 +532,50 @@ def fetch_asset_data(item: dict) -> dict | None:
             country_name = "España"
         elif raw_country in (None, "Germany") and is_dax:
             country_name = "Alemania"
+        elif raw_country in (None, "United States") and is_nasdaq:
+            country_name = "Estados Unidos"
         else:
-            country_name = raw_country or ("Alemania" if is_dax else "España")
+            country_name = raw_country or ("Estados Unidos" if is_nasdaq else ("Alemania" if is_dax else "España"))
         headquarters = f"{city}, {country_name}" if city else country_name
 
-        if is_dax:
+        if is_nasdaq:
+            market_code = "NASDAQ"
+            index_label = "Nasdaq 100"
+            country_code = "US"
+            default_currency = "USD"
+            default_sector = "Mercado Estadounidense"
+            default_industry = "Cotizada NASDAQ"
+        elif is_dax:
             market_code = "XETRA"
             index_label = "DAX 40"
             country_code = "DE"
+            default_currency = "EUR"
             default_sector = "Mercado Alemán"
             default_industry = "Cotizada XETRA"
         else:
             market_code = "BME"
             index_label = "IBEX 35" if is_ibex else "Mercado Continuo"
             country_code = "ES"
+            default_currency = "EUR"
             default_sector = "Mercado Español"
             default_industry = "Cotizada BME"
 
+        slug_base = ticker_symbol.split(".")[0]
+        if is_nasdaq:
+            slug_source = f"{item['name']}-{slug_base}-nasdaq"
+        else:
+            slug_source = f"{item['name']}-{slug_base}"
+
         asset = {
             "ticker": ticker_symbol,
-            "slug": slugify(f"{item['name']}-{ticker_symbol.split('.')[0]}"),
+            "slug": slugify(slug_source),
             "name": item["name"],
             "category": "Acción",
             "market": market_code,
             "index": index_label,
             "isIbex35": is_ibex,
             "isDax40": is_dax,
+            "isNasdaq100": is_nasdaq,
             "inContinuo": is_spanish,
             "country": country_code,
             "sector": info.get("sector") or default_sector,
@@ -447,7 +583,7 @@ def fetch_asset_data(item: dict) -> dict | None:
             "website": info.get("website"),
             "employees": employees_int,
             "headquarters": headquarters,
-            "currency": info.get("currency") or "EUR",
+            "currency": info.get("currency") or default_currency,
             "price": current_price,
             "changePercent": change_pct if change_pct is not None else 0.0,
             "return12m": return_12m,
@@ -479,7 +615,7 @@ def fetch_asset_data(item: dict) -> dict | None:
         }
 
         asset["summaryEs"] = build_spanish_summary(asset)
-        print(f"  [OK] {ticker_symbol} ({current_price} EUR)")
+        print(f"  [OK] {ticker_symbol} ({current_price} {asset['currency']})")
         return sanitize_json(asset)
 
     except Exception as exc:
