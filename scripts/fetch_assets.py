@@ -25,13 +25,10 @@ DAX40_TICKERS = {
 }
 
 EUROSTOXX50_TICKERS = {
-    # Ya presentes en IBEX 35
     "BBVA.MC", "IBE.MC", "ITX.MC", "SAN.MC",
-    # Ya presentes en DAX 40
     "ADS.DE", "AIR.DE", "ALV.DE", "BAS.DE", "BAYN.DE", "BMW.DE", "DBK.DE",
     "DB1.DE", "DHL.DE", "DTE.DE", "IFX.DE", "MBG.DE", "MUV2.DE", "SAP.DE",
     "SIE.DE", "VOW3.DE",
-    # Valores europeos
     "ABI.BR", "ADYEN.AS", "AI.PA", "ASML.AS", "AXA.PA", "BNP.PA", "CRH.IR",
     "DG.PA", "DSY.PA", "EL.PA", "ENEL.MI", "ENI.MI", "RACE.MI", "RMS.PA",
     "INGA.AS", "ISP.MI", "KER.PA", "OR.PA", "MC.PA", "NOKIA.HE", "PRX.AS",
@@ -271,9 +268,7 @@ NASDAQ100_ITEMS = [
 NASDAQ100_TICKERS = {item["ticker"] for item in NASDAQ100_ITEMS}
 
 DOWJONES30_TICKERS = {
-    # Ya presentes en Nasdaq 100
     "AAPL", "AMGN", "AMZN", "CSCO", "HON", "MSFT", "NVDA",
-    # Valores propios del Dow Jones 30 (NYSE)
     "AXP", "BA", "CAT", "CRM", "CVX", "DIS", "DOW", "GS", "HD", "IBM",
     "JNJ", "JPM", "KO", "MCD", "MMM", "MRK", "NKE", "PG", "SHW", "TRV",
     "UNH", "V", "VZ", "WMT",
@@ -400,6 +395,65 @@ FTSE100_ITEMS = [
 ]
 
 FTSE100_TICKERS = {item["ticker"] for item in FTSE100_ITEMS}
+
+ETF_ITEMS = [
+    # Globales y Renta Variable Internacional
+    {"ticker": "IWDA.AS", "name": "iShares Core MSCI World UCITS ETF", "benchmark": "MSCI World", "dist": "Acumulación"},
+    {"ticker": "VWRA.L", "name": "Vanguard FTSE All-World UCITS ETF (Acc)", "benchmark": "FTSE All-World", "dist": "Acumulación"},
+    {"ticker": "VWRL.L", "name": "Vanguard FTSE All-World UCITS ETF (Dist)", "benchmark": "FTSE All-World", "dist": "Distribución"},
+    {"ticker": "ACWI", "name": "iShares MSCI ACWI ETF", "benchmark": "MSCI ACWI", "dist": "Distribución"},
+    {"ticker": "VXUS", "name": "Vanguard Total International Stock ETF", "benchmark": "FTSE Global All Cap ex-US", "dist": "Distribución"},
+    {"ticker": "EEM", "name": "iShares MSCI Emerging Markets ETF", "benchmark": "MSCI Emerging Markets", "dist": "Distribución"},
+    {"ticker": "IEMG", "name": "iShares Core MSCI Emerging Markets ETF", "benchmark": "MSCI EM IMI", "dist": "Distribución"},
+
+    # EE. UU. (S&P 500, Nasdaq, Total Market, Small Caps)
+    {"ticker": "VOO", "name": "Vanguard S&P 500 ETF", "benchmark": "S&P 500", "dist": "Distribución"},
+    {"ticker": "SPY", "name": "SPDR S&P 500 ETF Trust", "benchmark": "S&P 500", "dist": "Distribución"},
+    {"ticker": "CSPX.L", "name": "iShares Core S&P 500 UCITS ETF (Acc)", "benchmark": "S&P 500", "dist": "Acumulación"},
+    {"ticker": "VTI", "name": "Vanguard Total Stock Market ETF", "benchmark": "CRSP US Total Market", "dist": "Distribución"},
+    {"ticker": "QQQ", "name": "Invesco QQQ Trust (Nasdaq-100)", "benchmark": "Nasdaq-100", "dist": "Distribución"},
+    {"ticker": "QQQM", "name": "Invesco NASDAQ 100 ETF", "benchmark": "Nasdaq-100", "dist": "Distribución"},
+    {"ticker": "CNDX.L", "name": "iShares NASDAQ 100 UCITS ETF (Acc)", "benchmark": "Nasdaq-100", "dist": "Acumulación"},
+    {"ticker": "DIA", "name": "SPDR Dow Jones Industrial Average ETF", "benchmark": "Dow Jones 30", "dist": "Distribución"},
+    {"ticker": "IWM", "name": "iShares Russell 2000 ETF", "benchmark": "Russell 2000", "dist": "Distribución"},
+
+    # Europa
+    {"ticker": "EXSA.DE", "name": "iShares STOXX Europe 600 UCITS ETF (DE)", "benchmark": "STOXX Europe 600", "dist": "Distribución"},
+    {"ticker": "SX5E.EX", "name": "iShares Core EURO STOXX 50 UCITS ETF", "benchmark": "EURO STOXX 50", "dist": "Acumulación"},
+    {"ticker": "VGK", "name": "Vanguard FTSE Europe ETF", "benchmark": "FTSE Developed Europe", "dist": "Distribución"},
+    {"ticker": "FEZ", "name": "SPDR EURO STOXX 50 ETF", "benchmark": "EURO STOXX 50", "dist": "Distribución"},
+
+    # Dividendos y Valor
+    {"ticker": "SCHD", "name": "Schwab U.S. Dividend Equity ETF", "benchmark": "Dow Jones U.S. Dividend 100", "dist": "Distribución"},
+    {"ticker": "VYM", "name": "Vanguard High Dividend Yield ETF", "benchmark": "FTSE High Dividend Yield", "dist": "Distribución"},
+    {"ticker": "NOBL", "name": "ProShares S&P 500 Dividend Aristocrats ETF", "benchmark": "S&P 500 Dividend Aristocrats", "dist": "Distribución"},
+    {"ticker": "JEPI", "name": "JPMorgan Equity Premium Income ETF", "benchmark": "Renta Variable EE. UU. + Opciones", "dist": "Distribución"},
+    {"ticker": "IDVY.AS", "name": "iShares EURO Dividend UCITS ETF", "benchmark": "EURO STOXX Select Dividend 30", "dist": "Distribución"},
+
+    # Sectores y Temáticos
+    {"ticker": "XLK", "name": "Technology Select Sector SPDR Fund", "benchmark": "Tecnología S&P 500", "dist": "Distribución"},
+    {"ticker": "VGT", "name": "Vanguard Information Technology ETF", "benchmark": "Tecnología EE. UU.", "dist": "Distribución"},
+    {"ticker": "SMH", "name": "VanEck Semiconductor ETF", "benchmark": "Semiconductores EE. UU.", "dist": "Distribución"},
+    {"ticker": "XLF", "name": "Financial Select Sector SPDR Fund", "benchmark": "Financiero S&P 500", "dist": "Distribución"},
+    {"ticker": "XLE", "name": "Energy Select Sector SPDR Fund", "benchmark": "Energía S&P 500", "dist": "Distribución"},
+    {"ticker": "XLV", "name": "Health Care Select Sector SPDR Fund", "benchmark": "Salud S&P 500", "dist": "Distribución"},
+    {"ticker": "ARKK", "name": "ARK Innovation ETF", "benchmark": "Innovación Disruptiva", "dist": "Distribución"},
+
+    # Renta Fija y Monetario
+    {"ticker": "BND", "name": "Vanguard Total Bond Market ETF", "benchmark": "Bonos EE. UU. Aggregate", "dist": "Distribución"},
+    {"ticker": "AGG", "name": "iShares Core U.S. Aggregate Bond ETF", "benchmark": "Bloomberg U.S. Aggregate", "dist": "Distribución"},
+    {"ticker": "TLT", "name": "iShares 20+ Year Treasury Bond ETF", "benchmark": "Bonos Tesoro EE. UU. +20 años", "dist": "Distribución"},
+    {"ticker": "IB01.L", "name": "iShares $ Treasury Bond 0-1yr UCITS ETF", "benchmark": "Bonos Tesoro EE. UU. 0-1 año", "dist": "Acumulación"},
+    {"ticker": "CSH2.PA", "name": "Amundi Smart Overnight Return UCITS ETF", "benchmark": "Tipo Interbancario (€STR)", "dist": "Acumulación"},
+
+    # Materias Primas y Oro
+    {"ticker": "GLD", "name": "SPDR Gold Shares", "benchmark": "Precio del Oro (USD)", "dist": "Acumulación"},
+    {"ticker": "IAU", "name": "iShares Gold Trust", "benchmark": "Precio del Oro (USD)", "dist": "Acumulación"},
+    {"ticker": "SLV", "name": "iShares Silver Trust", "benchmark": "Precio de la Plata (USD)", "dist": "Acumulación"},
+]
+
+ETF_TICKERS = {item["ticker"] for item in ETF_ITEMS}
+ETF_META_MAP = {item["ticker"]: item for item in ETF_ITEMS}
 
 UNIVERSE = [
     # --- IBEX 35 (35 valores) ---
@@ -575,6 +629,9 @@ UNIVERSE = [
 
     # --- FTSE 100 REINO UNIDO (LONDRES) ---
     *FTSE100_ITEMS,
+
+    # --- ETFs SELECCIONADOS (40) ---
+    *ETF_ITEMS,
 ]
 
 RECOMMENDATION_MAP = {
@@ -605,7 +662,6 @@ def safe_round(val, decimals=2):
 
 
 def safe_pct(val, decimals=2):
-    """Convierte ratios decimales de Yahoo Finance (ej. 0.145 -> 14.5%) con seguridad."""
     num = safe_round(val, 6)
     if num is None:
         return None
@@ -670,10 +726,26 @@ def calc_period_return(candles: list, days_back: int | None = None, ytd: bool = 
 def build_spanish_summary(asset: dict) -> str:
     name = asset["name"]
     ticker = asset["ticker"]
-    index_name = asset["index"]
     price = asset["price"]
     curr = asset["currency"]
     div_yield = asset["dividendYield"]
+
+    if asset.get("isEtf"):
+        benchmark = asset.get("benchmark") or "su índice de referencia"
+        dist = asset.get("distribution") or "réplica de mercado"
+        ter = asset.get("expenseRatio")
+        ter_txt = f" con un TER anual del {ter}%" if ter is not None else ""
+        dist_txt = (
+            f"ofrece una rentabilidad por distribución cercana al {div_yield}%."
+            if div_yield and div_yield > 0
+            else "reinventa/acumula sus rendimientos según su política."
+        )
+        return (
+            f"{name} ({ticker}) es un ETF ({dist}) enfocado en {benchmark}{ter_txt}. "
+            f"Cotiza a {price} {curr} y {dist_txt}"
+        )
+
+    index_name = asset["index"]
     pe = asset.get("peRatio")
     payout = asset.get("payoutRatio")
     if asset.get("isNasdaq100") or asset.get("isDowJones30"):
@@ -710,6 +782,7 @@ def build_spanish_summary(asset: dict) -> str:
 
 def fetch_asset_data(item: dict) -> dict | None:
     ticker_symbol = item["ticker"]
+    is_etf = ticker_symbol in ETF_TICKERS
     is_ibex = ticker_symbol in IBEX35_TICKERS
     is_dax = ticker_symbol in DAX40_TICKERS
     is_eurostoxx = ticker_symbol in EUROSTOXX50_TICKERS
@@ -724,13 +797,11 @@ def fetch_asset_data(item: dict) -> dict | None:
     try:
         tk = yf.Ticker(ticker_symbol)
 
-        # 1. Historial de velas diarias (3 años)
         hist_3y = tk.history(period="3y", interval="1d")
         if hist_3y is None or hist_3y.empty:
             print(f"  [OMITIDO] Sin velas para {ticker_symbol}")
             return None
 
-        # 2. Metadatos fundamentales y consenso de analistas
         info = {}
         try:
             info = tk.info or {}
@@ -738,9 +809,9 @@ def fetch_asset_data(item: dict) -> dict | None:
             info = {}
 
         raw_currency = (info.get("currency") or "").strip()
-        is_pence = is_ftse and (
+        is_pence = (
             raw_currency in ("GBp", "GBX")
-            or (raw_currency == "" and float(hist_3y["Close"].dropna().iloc[-1]) > 150)
+            or (ticker_symbol.endswith(".L") and raw_currency == "" and float(hist_3y["Close"].dropna().iloc[-1]) > 150)
         )
         scale = 0.01 if is_pence else 1.0
 
@@ -760,7 +831,6 @@ def fetch_asset_data(item: dict) -> dict | None:
         prev_close = safe_round(candles[-2][4], 2) if len(candles) > 1 else current_price
         change_pct = safe_round(((current_price - prev_close) / prev_close) * 100, 2) if prev_close else 0.0
 
-        # Rentabilidades acumuladas por plazos
         returns = {
             "7d": calc_period_return(candles, days_back=7),
             "1m": calc_period_return(candles, days_back=30),
@@ -772,7 +842,6 @@ def fetch_asset_data(item: dict) -> dict | None:
         }
         return_12m = returns["1y"]["pct"] if returns["1y"] else None
 
-        # 3. Historial de dividendos (cantidad total pagada por acción cada año)
         dividend_history = []
         raw_div_rate = info.get("dividendRate") or info.get("trailingAnnualDividendRate")
         div_rate = safe_round(float(raw_div_rate) * scale, 3) if raw_div_rate is not None else None
@@ -806,16 +875,83 @@ def fetch_asset_data(item: dict) -> dict | None:
         else:
             div_yield = 0.0
 
-        raw_payout = safe_round(info.get("payoutRatio"), 4)
-        payout_ratio = safe_round(raw_payout * 100, 1) if (raw_payout is not None and raw_payout < 5) else None
-
         ex_div_date = format_ts_date(info.get("exDividendDate"))
         div_pay_date = format_ts_date(info.get("dividendDate"))
 
-        raw_cap = info.get("marketCap")
+        raw_cap = info.get("marketCap") or info.get("totalAssets")
         market_cap = int(raw_cap) if isinstance(raw_cap, (int, float)) and not math.isnan(raw_cap) else None
 
-        # Consenso de analistas
+        employees = info.get("fullTimeEmployees")
+        employees_int = int(employees) if isinstance(employees, (int, float)) and not math.isnan(employees) else None
+        city = info.get("city")
+        raw_country = info.get("country")
+
+        if is_etf:
+            etf_meta = ETF_META_MAP.get(ticker_symbol, {})
+            expense_ratio = safe_pct(info.get("netExpenseRatio") or info.get("annualReportExpenseRatio"), 2)
+            currency_code = "GBP" if is_pence else (raw_currency or ("EUR" if ticker_symbol.endswith((".AS", ".DE", ".PA", ".EX")) else "USD"))
+            market_code = "ETF"
+            index_label = etf_meta.get("benchmark") or "ETF"
+            country_code = "GB" if is_pence else ("EU" if currency_code == "EUR" else "US")
+            headquarters = info.get("fundFamily") or ("Gestora UCITS / Global" if currency_code == "EUR" else "Gestora EE. UU.")
+            slug_source = f"{item['name']}-{ticker_symbol.replace('.', '-')}-etf"
+
+            asset = {
+                "ticker": ticker_symbol,
+                "slug": slugify(slug_source),
+                "name": item["name"],
+                "category": "ETF",
+                "isEtf": True,
+                "benchmark": etf_meta.get("benchmark"),
+                "distribution": etf_meta.get("dist"),
+                "expenseRatio": expense_ratio,
+                "market": market_code,
+                "index": index_label,
+                "isIbex35": False,
+                "isDax40": False,
+                "isEuroStoxx50": False,
+                "isCac40": False,
+                "isFtseMib": False,
+                "isNasdaq100": False,
+                "isDowJones30": False,
+                "isFtse100": False,
+                "inContinuo": False,
+                "country": country_code,
+                "sector": info.get("category") or "Fondo Cotizado (ETF)",
+                "industry": etf_meta.get("dist") or "ETF",
+                "website": info.get("website"),
+                "employees": None,
+                "headquarters": headquarters,
+                "currency": currency_code,
+                "price": current_price,
+                "changePercent": change_pct if change_pct is not None else 0.0,
+                "return12m": return_12m,
+                "returns": returns,
+                "marketCap": market_cap,
+                "dividendYield": div_yield,
+                "dividendRate": div_rate,
+                "payoutRatio": None,
+                "exDividendDate": ex_div_date,
+                "dividendDate": div_pay_date,
+                "peRatio": None,
+                "priceToBook": None,
+                "trailingEps": None,
+                "roe": None,
+                "debtToEquity": None,
+                "profitMargin": None,
+                "evToEbitda": None,
+                "analystConsensus": None,
+                "candles": candles,
+                "dividendHistory": dividend_history,
+                "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            }
+            asset["summaryEs"] = build_spanish_summary(asset)
+            print(f"  [OK ETF] {ticker_symbol} ({current_price} {currency_code})")
+            return sanitize_json(asset)
+
+        raw_payout = safe_round(info.get("payoutRatio"), 4)
+        payout_ratio = safe_round(raw_payout * 100, 1) if (raw_payout is not None and raw_payout < 5) else None
+
         raw_t_mean = info.get("targetMeanPrice")
         raw_t_high = info.get("targetHighPrice")
         raw_t_low = info.get("targetLowPrice")
@@ -831,11 +967,6 @@ def fetch_asset_data(item: dict) -> dict | None:
             else None
         )
 
-        # Empleados y sede corporativa
-        employees = info.get("fullTimeEmployees")
-        employees_int = int(employees) if isinstance(employees, (int, float)) and not math.isnan(employees) else None
-        city = info.get("city")
-        raw_country = info.get("country")
         if raw_country in (None, "Spain") and is_spanish:
             country_name = "España"
         elif raw_country in (None, "Germany") and is_dax:
@@ -938,6 +1069,7 @@ def fetch_asset_data(item: dict) -> dict | None:
             "slug": slugify(slug_source),
             "name": item["name"],
             "category": "Acción",
+            "isEtf": False,
             "market": market_code,
             "index": index_label,
             "isIbex35": is_ibex,
@@ -1020,7 +1152,7 @@ def main():
     with open("src/data/assets.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
-    print(f"\nCompletado: {len(results)} acciones guardadas.")
+    print(f"\nCompletado: {len(results)} activos guardados.")
 
 
 if __name__ == "__main__":
