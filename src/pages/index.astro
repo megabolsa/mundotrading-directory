@@ -13,6 +13,7 @@ const mibAssets = allAssets.filter((a) => a.isFtseMib);
 const ftseAssets = allAssets.filter((a) => a.isFtse100);
 const nasdaqAssets = allAssets.filter((a) => a.isNasdaq100);
 const dowAssets = allAssets.filter((a) => a.isDowJones30);
+const etfAssets = allAssets.filter((a) => a.isEtf);
 const updatedDate = rawData.generatedAt
   ? new Date(rawData.generatedAt).toLocaleDateString("es-ES", {
       day: "2-digit",
@@ -30,7 +31,7 @@ const updatedDate = rawData.generatedAt
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
       <div>
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-3">
-          Mercados Globales · Actualizado: {updatedDate}
+          Mercados Globales y ETFs · Actualizado: {updatedDate}
         </div>
         <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">
           Cotizaciones del <span class="text-emerald-400">IBEX 35</span>
@@ -88,6 +89,12 @@ const updatedDate = rawData.generatedAt
           class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs sm:text-sm font-semibold text-slate-950 transition-colors"
         >
           Dow Jones 30 ({dowAssets.length}) →
+        </a>
+        <a
+          href="/etfs/"
+          class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-xs sm:text-sm font-semibold text-slate-950 transition-colors"
+        >
+          ETFs ({etfAssets.length}) →
         </a>
       </div>
     </div>
