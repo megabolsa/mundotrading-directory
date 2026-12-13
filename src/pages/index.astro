@@ -7,7 +7,9 @@ const allAssets = rawData.assets || [];
 const ibexAssets = allAssets.filter((a) => a.isIbex35);
 const continuoAssets = allAssets.filter((a) => a.inContinuo);
 const eurostoxxAssets = allAssets.filter((a) => a.isEuroStoxx50);
+const cacAssets = allAssets.filter((a) => a.isCac40);
 const daxAssets = allAssets.filter((a) => a.isDax40);
+const ftseAssets = allAssets.filter((a) => a.isFtse100);
 const nasdaqAssets = allAssets.filter((a) => a.isNasdaq100);
 const dowAssets = allAssets.filter((a) => a.isDowJones30);
 const updatedDate = rawData.generatedAt
@@ -51,10 +53,22 @@ const updatedDate = rawData.generatedAt
           Euro Stoxx 50 ({eurostoxxAssets.length}) →
         </a>
         <a
+          href="/mercados/cac-40/"
+          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
+        >
+          CAC 40 ({cacAssets.length}) →
+        </a>
+        <a
           href="/mercados/dax-40/"
           class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
         >
           DAX 40 ({daxAssets.length}) →
+        </a>
+        <a
+          href="/mercados/ftse-100/"
+          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
+        >
+          FTSE 100 ({ftseAssets.length}) →
         </a>
         <a
           href="/mercados/nasdaq-100/"
