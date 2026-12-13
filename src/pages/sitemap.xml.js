@@ -7,6 +7,7 @@ export async function GET({ site }) {
 
   const urls = [
     `<url><loc>${baseUrl}/</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>`,
+    `<url><loc>${baseUrl}/etfs/</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`,
     `<url><loc>${baseUrl}/mercados/ibex-35/</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`,
     `<url><loc>${baseUrl}/mercados/mercado-continuo/</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`,
     `<url><loc>${baseUrl}/mercados/euro-stoxx-50/</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`,
