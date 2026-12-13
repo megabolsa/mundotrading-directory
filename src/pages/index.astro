@@ -6,8 +6,10 @@ import rawData from "../data/assets.json";
 const allAssets = rawData.assets || [];
 const ibexAssets = allAssets.filter((a) => a.isIbex35);
 const continuoAssets = allAssets.filter((a) => a.inContinuo);
+const eurostoxxAssets = allAssets.filter((a) => a.isEuroStoxx50);
 const daxAssets = allAssets.filter((a) => a.isDax40);
 const nasdaqAssets = allAssets.filter((a) => a.isNasdaq100);
+const dowAssets = allAssets.filter((a) => a.isDowJones30);
 const updatedDate = rawData.generatedAt
   ? new Date(rawData.generatedAt).toLocaleDateString("es-ES", {
       day: "2-digit",
@@ -22,7 +24,7 @@ const updatedDate = rawData.generatedAt
   description="Tabla completa con todas las acciones del IBEX 35 ordenables por nombre, PER y rentabilidad por dividendo. Gráficos de velas y análisis actualizado."
 >
   <section class="bg-slate-900 text-white py-10 border-b border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
       <div>
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-3">
           Mercados Globales · Actualizado: {updatedDate}
@@ -35,24 +37,36 @@ const updatedDate = rawData.generatedAt
         </p>
       </div>
 
-      <div class="flex flex-wrap gap-3">
+      <div class="flex flex-wrap gap-2.5">
         <a
           href="/mercados/mercado-continuo/"
-          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-white transition-colors"
+          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
         >
           Mercado Continuo ({continuoAssets.length}) →
         </a>
         <a
-          href="/mercados/dax-40/"
-          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold text-white transition-colors"
+          href="/mercados/euro-stoxx-50/"
+          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
         >
-          DAX 40 Alemania ({daxAssets.length}) →
+          Euro Stoxx 50 ({eurostoxxAssets.length}) →
+        </a>
+        <a
+          href="/mercados/dax-40/"
+          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
+        >
+          DAX 40 ({daxAssets.length}) →
         </a>
         <a
           href="/mercados/nasdaq-100/"
-          class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-sm font-semibold text-slate-950 transition-colors"
+          class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs sm:text-sm font-semibold text-slate-950 transition-colors"
         >
-          Nasdaq 100 EE. UU. ({nasdaqAssets.length}) →
+          Nasdaq 100 ({nasdaqAssets.length}) →
+        </a>
+        <a
+          href="/mercados/dow-jones/"
+          class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs sm:text-sm font-semibold text-slate-950 transition-colors"
+        >
+          Dow Jones 30 ({dowAssets.length}) →
         </a>
       </div>
     </div>
