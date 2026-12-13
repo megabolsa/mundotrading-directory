@@ -24,6 +24,49 @@ DAX40_TICKERS = {
     "SHL.DE", "SY1.DE", "VOW3.DE", "VNA.DE", "ZAL.DE",
 }
 
+EUROSTOXX50_TICKERS = {
+    # Ya presentes en IBEX 35
+    "BBVA.MC", "IBE.MC", "ITX.MC", "SAN.MC",
+    # Ya presentes en DAX 40
+    "ADS.DE", "AIR.DE", "ALV.DE", "BAS.DE", "BAYN.DE", "BMW.DE", "DBK.DE",
+    "DB1.DE", "DHL.DE", "DTE.DE", "IFX.DE", "MBG.DE", "MUV2.DE", "SAP.DE",
+    "SIE.DE", "VOW3.DE",
+    # Nuevos valores europeos (Francia, Países Bajos, Italia, Bélgica, Finlandia)
+    "ABI.BR", "ADYEN.AS", "AI.PA", "ASML.AS", "AXA.PA", "BNP.PA", "CRH.IR",
+    "DG.PA", "DSY.PA", "EL.PA", "ENEL.MI", "ENI.MI", "RACE.MI", "RMS.PA",
+    "INGA.AS", "ISP.MI", "KER.PA", "OR.PA", "MC.PA", "NOKIA.HE", "PRX.AS",
+    "SAF.PA", "SAN.PA", "SU.PA", "STLAM.MI", "TTE.PA", "UCG.MI",
+}
+
+EUROSTOXX50_EXTRA_ITEMS = [
+    {"ticker": "ABI.BR", "name": "AB InBev"},
+    {"ticker": "ADYEN.AS", "name": "Adyen"},
+    {"ticker": "AI.PA", "name": "Air Liquide"},
+    {"ticker": "ASML.AS", "name": "ASML Holding (Amsterdam)"},
+    {"ticker": "AXA.PA", "name": "AXA"},
+    {"ticker": "BNP.PA", "name": "BNP Paribas"},
+    {"ticker": "DG.PA", "name": "Vinci"},
+    {"ticker": "DSY.PA", "name": "Dassault Systèmes"},
+    {"ticker": "EL.PA", "name": "EssilorLuxottica"},
+    {"ticker": "ENEL.MI", "name": "Enel"},
+    {"ticker": "ENI.MI", "name": "Eni"},
+    {"ticker": "RACE.MI", "name": "Ferrari"},
+    {"ticker": "RMS.PA", "name": "Hermès International"},
+    {"ticker": "INGA.AS", "name": "ING Groep"},
+    {"ticker": "ISP.MI", "name": "Intesa Sanpaolo"},
+    {"ticker": "KER.PA", "name": "Kering"},
+    {"ticker": "OR.PA", "name": "L'Oréal"},
+    {"ticker": "MC.PA", "name": "LVMH"},
+    {"ticker": "NOKIA.HE", "name": "Nokia"},
+    {"ticker": "PRX.AS", "name": "Prosus"},
+    {"ticker": "SAF.PA", "name": "Safran"},
+    {"ticker": "SAN.PA", "name": "Sanofi"},
+    {"ticker": "SU.PA", "name": "Schneider Electric"},
+    {"ticker": "STLAM.MI", "name": "Stellantis"},
+    {"ticker": "TTE.PA", "name": "TotalEnergies"},
+    {"ticker": "UCG.MI", "name": "UniCredit"},
+]
+
 NASDAQ100_ITEMS = [
     {"ticker": "AAPL", "name": "Apple"},
     {"ticker": "ABNB", "name": "Airbnb"},
@@ -132,6 +175,44 @@ NASDAQ100_ITEMS = [
 ]
 
 NASDAQ100_TICKERS = {item["ticker"] for item in NASDAQ100_ITEMS}
+
+DOWJONES30_TICKERS = {
+    # Ya presentes en Nasdaq 100
+    "AAPL", "AMGN", "AMZN", "CSCO", "HON", "MSFT", "NVDA",
+    # Valores propios del Dow Jones 30 (NYSE)
+    "AXP", "BA", "CAT", "CRM", "CVX", "DIS", "DOW", "GS", "HD", "IBM",
+    "JNJ", "JPM", "KO", "MCD", "MMM", "MRK", "NKE", "PG", "SHW", "TRV",
+    "UNH", "V", "VZ", "WMT",
+}
+
+DOWJONES30_EXTRA_ITEMS = [
+    {"ticker": "AXP", "name": "American Express"},
+    {"ticker": "BA", "name": "Boeing"},
+    {"ticker": "CAT", "name": "Caterpillar"},
+    {"ticker": "CRM", "name": "Salesforce"},
+    {"ticker": "CVX", "name": "Chevron"},
+    {"ticker": "DIS", "name": "Walt Disney"},
+    {"ticker": "DOW", "name": "Dow Inc."},
+    {"ticker": "GS", "name": "Goldman Sachs"},
+    {"ticker": "HD", "name": "Home Depot"},
+    {"ticker": "IBM", "name": "IBM"},
+    {"ticker": "JNJ", "name": "Johnson & Johnson"},
+    {"ticker": "JPM", "name": "JPMorgan Chase"},
+    {"ticker": "KO", "name": "Coca-Cola"},
+    {"ticker": "MCD", "name": "McDonald's"},
+    {"ticker": "MMM", "name": "3M"},
+    {"ticker": "MRK", "name": "Merck & Co."},
+    {"ticker": "NKE", "name": "Nike"},
+    {"ticker": "PG", "name": "Procter & Gamble"},
+    {"ticker": "SHW", "name": "Sherwin-Williams"},
+    {"ticker": "TRV", "name": "Travelers"},
+    {"ticker": "UNH", "name": "UnitedHealth Group"},
+    {"ticker": "V", "name": "Visa"},
+    {"ticker": "VZ", "name": "Verizon"},
+    {"ticker": "WMT", "name": "Walmart"},
+]
+
+DOWJONES30_EXTRA_TICKERS = {item["ticker"] for item in DOWJONES30_EXTRA_ITEMS}
 
 UNIVERSE = [
     # --- IBEX 35 (35 valores) ---
@@ -290,8 +371,14 @@ UNIVERSE = [
     {"ticker": "VNA.DE", "name": "Vonovia"},
     {"ticker": "ZAL.DE", "name": "Zalando"},
 
+    # --- RESTO EURO STOXX 50 ---
+    *EUROSTOXX50_EXTRA_ITEMS,
+
     # --- NASDAQ 100 EE. UU. (NASDAQ) ---
     *NASDAQ100_ITEMS,
+
+    # --- RESTO DOW JONES 30 EE. UU. (NYSE) ---
+    *DOWJONES30_EXTRA_ITEMS,
 ]
 
 RECOMMENDATION_MAP = {
@@ -393,10 +480,12 @@ def build_spanish_summary(asset: dict) -> str:
     div_yield = asset["dividendYield"]
     pe = asset.get("peRatio")
     payout = asset.get("payoutRatio")
-    if asset.get("isNasdaq100"):
-        default_sector = "el mercado tecnológico estadounidense"
+    if asset.get("isNasdaq100") or asset.get("isDowJones30"):
+        default_sector = "la bolsa estadounidense"
     elif asset.get("isDax40"):
         default_sector = "la bolsa alemana"
+    elif asset.get("isEuroStoxx50") and not asset.get("inContinuo"):
+        default_sector = "la bolsa europea"
     else:
         default_sector = "la bolsa española"
     sector = asset.get("sector") or default_sector
@@ -421,8 +510,11 @@ def fetch_asset_data(item: dict) -> dict | None:
     ticker_symbol = item["ticker"]
     is_ibex = ticker_symbol in IBEX35_TICKERS
     is_dax = ticker_symbol in DAX40_TICKERS
+    is_eurostoxx = ticker_symbol in EUROSTOXX50_TICKERS
     is_nasdaq = ticker_symbol in NASDAQ100_TICKERS
-    is_spanish = not is_dax and not is_nasdaq
+    is_dow = ticker_symbol in DOWJONES30_TICKERS
+    is_us = is_nasdaq or is_dow
+    is_spanish = ticker_symbol.endswith(".MC")
 
     try:
         tk = yf.Ticker(ticker_symbol)
@@ -532,10 +624,10 @@ def fetch_asset_data(item: dict) -> dict | None:
             country_name = "España"
         elif raw_country in (None, "Germany") and is_dax:
             country_name = "Alemania"
-        elif raw_country in (None, "United States") and is_nasdaq:
+        elif raw_country in (None, "United States") and is_us:
             country_name = "Estados Unidos"
         else:
-            country_name = raw_country or ("Estados Unidos" if is_nasdaq else ("Alemania" if is_dax else "España"))
+            country_name = raw_country or ("Estados Unidos" if is_us else ("Alemania" if is_dax else "Europa"))
         headquarters = f"{city}, {country_name}" if city else country_name
 
         if is_nasdaq:
@@ -545,6 +637,13 @@ def fetch_asset_data(item: dict) -> dict | None:
             default_currency = "USD"
             default_sector = "Mercado Estadounidense"
             default_industry = "Cotizada NASDAQ"
+        elif ticker_symbol in DOWJONES30_EXTRA_TICKERS:
+            market_code = "NYSE"
+            index_label = "Dow Jones 30"
+            country_code = "US"
+            default_currency = "USD"
+            default_sector = "Mercado Estadounidense"
+            default_industry = "Cotizada NYSE"
         elif is_dax:
             market_code = "XETRA"
             index_label = "DAX 40"
@@ -552,17 +651,28 @@ def fetch_asset_data(item: dict) -> dict | None:
             default_currency = "EUR"
             default_sector = "Mercado Alemán"
             default_industry = "Cotizada XETRA"
-        else:
+        elif is_spanish:
             market_code = "BME"
             index_label = "IBEX 35" if is_ibex else "Mercado Continuo"
             country_code = "ES"
             default_currency = "EUR"
             default_sector = "Mercado Español"
             default_industry = "Cotizada BME"
+        else:
+            market_code = "EURONEXT"
+            index_label = "Euro Stoxx 50"
+            country_code = "EU"
+            default_currency = "EUR"
+            default_sector = "Mercado Europeo"
+            default_industry = "Cotizada Eurozona"
 
         slug_base = ticker_symbol.split(".")[0]
         if is_nasdaq:
             slug_source = f"{item['name']}-{slug_base}-nasdaq"
+        elif ticker_symbol in DOWJONES30_EXTRA_TICKERS:
+            slug_source = f"{item['name']}-{slug_base}-nyse"
+        elif is_eurostoxx and not is_spanish and not is_dax:
+            slug_source = f"{item['name']}-{slug_base}-eu"
         else:
             slug_source = f"{item['name']}-{slug_base}"
 
@@ -575,7 +685,9 @@ def fetch_asset_data(item: dict) -> dict | None:
             "index": index_label,
             "isIbex35": is_ibex,
             "isDax40": is_dax,
+            "isEuroStoxx50": is_eurostoxx,
             "isNasdaq100": is_nasdaq,
+            "isDowJones30": is_dow,
             "inContinuo": is_spanish,
             "country": country_code,
             "sector": info.get("sector") or default_sector,
