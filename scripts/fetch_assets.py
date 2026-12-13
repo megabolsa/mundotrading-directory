@@ -114,6 +114,53 @@ CAC40_TICKERS = {item["ticker"] for item in CAC40_ITEMS}
 CAC40_EXTRA_ITEMS = [item for item in CAC40_ITEMS if item["ticker"] not in EUROSTOXX50_TICKERS]
 CAC40_EXTRA_TICKERS = {item["ticker"] for item in CAC40_EXTRA_ITEMS}
 
+FTSEMIB_ITEMS = [
+    {"ticker": "A2A.MI", "name": "A2A"},
+    {"ticker": "AMP.MI", "name": "Amplifon"},
+    {"ticker": "AVIO.MI", "name": "Avio"},
+    {"ticker": "AZM.MI", "name": "Azimut Holding"},
+    {"ticker": "BGN.MI", "name": "Banca Generali"},
+    {"ticker": "BMED.MI", "name": "Banca Mediolanum"},
+    {"ticker": "BMPS.MI", "name": "Banca Monte dei Paschi di Siena"},
+    {"ticker": "BAMI.MI", "name": "Banco BPM"},
+    {"ticker": "BPE.MI", "name": "BPER Banca"},
+    {"ticker": "BC.MI", "name": "Brunello Cucinelli"},
+    {"ticker": "BZU.MI", "name": "Buzzi"},
+    {"ticker": "CPR.MI", "name": "Campari"},
+    {"ticker": "ENEL.MI", "name": "Enel"},
+    {"ticker": "ENI.MI", "name": "Eni"},
+    {"ticker": "RACE.MI", "name": "Ferrari"},
+    {"ticker": "FCT.MI", "name": "Fincantieri"},
+    {"ticker": "FBK.MI", "name": "FinecoBank"},
+    {"ticker": "G.MI", "name": "Assicurazioni Generali"},
+    {"ticker": "HER.MI", "name": "Hera"},
+    {"ticker": "ISP.MI", "name": "Intesa Sanpaolo"},
+    {"ticker": "INW.MI", "name": "INWIT"},
+    {"ticker": "IG.MI", "name": "Italgas"},
+    {"ticker": "LDO.MI", "name": "Leonardo"},
+    {"ticker": "LTMC.MI", "name": "Lottomatica Group"},
+    {"ticker": "MB.MI", "name": "Mediobanca"},
+    {"ticker": "MONC.MI", "name": "Moncler"},
+    {"ticker": "NEXI.MI", "name": "Nexi"},
+    {"ticker": "PIRC.MI", "name": "Pirelli & C."},
+    {"ticker": "PST.MI", "name": "Poste Italiane"},
+    {"ticker": "PRY.MI", "name": "Prysmian"},
+    {"ticker": "SPM.MI", "name": "Saipem"},
+    {"ticker": "SRG.MI", "name": "Snam"},
+    {"ticker": "STLAM.MI", "name": "Stellantis"},
+    {"ticker": "STMMI.MI", "name": "STMicroelectronics (Milán)"},
+    {"ticker": "TPRO.MI", "name": "Technoprobe"},
+    {"ticker": "TIT.MI", "name": "Telecom Italia"},
+    {"ticker": "TEN.MI", "name": "Tenaris"},
+    {"ticker": "TRN.MI", "name": "Terna"},
+    {"ticker": "UCG.MI", "name": "UniCredit"},
+    {"ticker": "UNI.MI", "name": "Unipol"},
+]
+
+FTSEMIB_TICKERS = {item["ticker"] for item in FTSEMIB_ITEMS}
+FTSEMIB_EXTRA_ITEMS = [item for item in FTSEMIB_ITEMS if item["ticker"] not in EUROSTOXX50_TICKERS]
+FTSEMIB_EXTRA_TICKERS = {item["ticker"] for item in FTSEMIB_EXTRA_ITEMS}
+
 NASDAQ100_ITEMS = [
     {"ticker": "AAPL", "name": "Apple"},
     {"ticker": "ABNB", "name": "Airbnb"},
@@ -303,7 +350,6 @@ FTSE100_ITEMS = [
     {"ticker": "HSBA.L", "name": "HSBC Holdings"},
     {"ticker": "ICG.L", "name": "Intermediate Capital Group"},
     {"ticker": "IHG.L", "name": "InterContinental Hotels"},
-    {"ticker": "III.L", "name": "3i Group"},
     {"ticker": "IMB.L", "name": "Imperial Brands"},
     {"ticker": "INF.L", "name": "Informa"},
     {"ticker": "ITRK.L", "name": "Intertek Group"},
@@ -518,6 +564,9 @@ UNIVERSE = [
     # --- RESTO CAC 40 FRANCIA (EURONEXT PARÍS) ---
     *CAC40_EXTRA_ITEMS,
 
+    # --- RESTO FTSE MIB ITALIA (BORSA ITALIANA) ---
+    *FTSEMIB_EXTRA_ITEMS,
+
     # --- NASDAQ 100 EE. UU. (NASDAQ) ---
     *NASDAQ100_ITEMS,
 
@@ -631,6 +680,8 @@ def build_spanish_summary(asset: dict) -> str:
         default_sector = "la bolsa estadounidense"
     elif asset.get("isFtse100"):
         default_sector = "la bolsa de Londres"
+    elif asset.get("isFtseMib"):
+        default_sector = "la bolsa italiana"
     elif asset.get("isCac40"):
         default_sector = "la bolsa francesa"
     elif asset.get("isDax40"):
@@ -663,6 +714,7 @@ def fetch_asset_data(item: dict) -> dict | None:
     is_dax = ticker_symbol in DAX40_TICKERS
     is_eurostoxx = ticker_symbol in EUROSTOXX50_TICKERS
     is_cac40 = ticker_symbol in CAC40_TICKERS
+    is_ftse_mib = ticker_symbol in FTSEMIB_TICKERS
     is_nasdaq = ticker_symbol in NASDAQ100_TICKERS
     is_dow = ticker_symbol in DOWJONES30_TICKERS
     is_ftse = ticker_symbol in FTSE100_TICKERS
@@ -790,13 +842,19 @@ def fetch_asset_data(item: dict) -> dict | None:
             country_name = "Alemania"
         elif raw_country in (None, "France") and is_cac40:
             country_name = "Francia"
+        elif raw_country in (None, "Italy") and is_ftse_mib:
+            country_name = "Italia"
         elif raw_country in (None, "United Kingdom") and is_ftse:
             country_name = "Reino Unido"
         elif raw_country in (None, "United States") and is_us:
             country_name = "Estados Unidos"
         else:
             country_name = raw_country or (
-                "Reino Unido" if is_ftse else ("Estados Unidos" if is_us else ("Alemania" if is_dax else "Europa"))
+                "Reino Unido" if is_ftse else (
+                    "Italia" if is_ftse_mib else (
+                        "Estados Unidos" if is_us else ("Alemania" if is_dax else "Europa")
+                    )
+                )
             )
         headquarters = f"{city}, {country_name}" if city else country_name
 
@@ -821,6 +879,13 @@ def fetch_asset_data(item: dict) -> dict | None:
             default_currency = "GBP"
             default_sector = "Mercado Británico"
             default_industry = "Cotizada LSE"
+        elif ticker_symbol in FTSEMIB_EXTRA_TICKERS:
+            market_code = "BIT"
+            index_label = "FTSE MIB"
+            country_code = "IT"
+            default_currency = "EUR"
+            default_sector = "Mercado Italiano"
+            default_industry = "Cotizada Borsa Italiana"
         elif ticker_symbol in CAC40_EXTRA_TICKERS:
             market_code = "EURONEXT"
             index_label = "CAC 40"
@@ -859,6 +924,8 @@ def fetch_asset_data(item: dict) -> dict | None:
             slug_source = f"{item['name']}-{slug_base}-nyse"
         elif is_ftse:
             slug_source = f"{item['name']}-{slug_base}-lse"
+        elif ticker_symbol in FTSEMIB_EXTRA_TICKERS:
+            slug_source = f"{item['name']}-{slug_base}-it"
         elif ticker_symbol in CAC40_EXTRA_TICKERS:
             slug_source = f"{item['name']}-{slug_base}-fr"
         elif is_eurostoxx and not is_spanish and not is_dax:
@@ -877,6 +944,7 @@ def fetch_asset_data(item: dict) -> dict | None:
             "isDax40": is_dax,
             "isEuroStoxx50": is_eurostoxx,
             "isCac40": is_cac40,
+            "isFtseMib": is_ftse_mib,
             "isNasdaq100": is_nasdaq,
             "isDowJones30": is_dow,
             "isFtse100": is_ftse,
