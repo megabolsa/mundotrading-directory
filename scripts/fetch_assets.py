@@ -31,7 +31,7 @@ EUROSTOXX50_TICKERS = {
     "ADS.DE", "AIR.DE", "ALV.DE", "BAS.DE", "BAYN.DE", "BMW.DE", "DBK.DE",
     "DB1.DE", "DHL.DE", "DTE.DE", "IFX.DE", "MBG.DE", "MUV2.DE", "SAP.DE",
     "SIE.DE", "VOW3.DE",
-    # Nuevos valores europeos (Francia, Países Bajos, Italia, Bélgica, Finlandia)
+    # Valores europeos
     "ABI.BR", "ADYEN.AS", "AI.PA", "ASML.AS", "AXA.PA", "BNP.PA", "CRH.IR",
     "DG.PA", "DSY.PA", "EL.PA", "ENEL.MI", "ENI.MI", "RACE.MI", "RMS.PA",
     "INGA.AS", "ISP.MI", "KER.PA", "OR.PA", "MC.PA", "NOKIA.HE", "PRX.AS",
@@ -66,6 +66,53 @@ EUROSTOXX50_EXTRA_ITEMS = [
     {"ticker": "TTE.PA", "name": "TotalEnergies"},
     {"ticker": "UCG.MI", "name": "UniCredit"},
 ]
+
+CAC40_ITEMS = [
+    {"ticker": "AC.PA", "name": "Accor"},
+    {"ticker": "AI.PA", "name": "Air Liquide"},
+    {"ticker": "AIR.PA", "name": "Airbus (París)"},
+    {"ticker": "ALO.PA", "name": "Alstom"},
+    {"ticker": "MT.AS", "name": "ArcelorMittal (Ámsterdam)"},
+    {"ticker": "CS.PA", "name": "AXA"},
+    {"ticker": "BNP.PA", "name": "BNP Paribas"},
+    {"ticker": "EN.PA", "name": "Bouygues"},
+    {"ticker": "CAP.PA", "name": "Capgemini"},
+    {"ticker": "CA.PA", "name": "Carrefour"},
+    {"ticker": "ACA.PA", "name": "Crédit Agricole"},
+    {"ticker": "BN.PA", "name": "Danone"},
+    {"ticker": "DSY.PA", "name": "Dassault Systèmes"},
+    {"ticker": "EDEN.PA", "name": "Edenred"},
+    {"ticker": "ENGI.PA", "name": "Engie"},
+    {"ticker": "EL.PA", "name": "EssilorLuxottica"},
+    {"ticker": "ERF.PA", "name": "Eurofins Scientific"},
+    {"ticker": "RMS.PA", "name": "Hermès International"},
+    {"ticker": "KER.PA", "name": "Kering"},
+    {"ticker": "LR.PA", "name": "Legrand"},
+    {"ticker": "OR.PA", "name": "L'Oréal"},
+    {"ticker": "MC.PA", "name": "LVMH"},
+    {"ticker": "ML.PA", "name": "Michelin"},
+    {"ticker": "ORA.PA", "name": "Orange"},
+    {"ticker": "RI.PA", "name": "Pernod Ricard"},
+    {"ticker": "PUB.PA", "name": "Publicis Groupe"},
+    {"ticker": "RNO.PA", "name": "Renault"},
+    {"ticker": "SAF.PA", "name": "Safran"},
+    {"ticker": "SGO.PA", "name": "Saint-Gobain"},
+    {"ticker": "SAN.PA", "name": "Sanofi"},
+    {"ticker": "SU.PA", "name": "Schneider Electric"},
+    {"ticker": "GLE.PA", "name": "Société Générale"},
+    {"ticker": "STLAP.PA", "name": "Stellantis (París)"},
+    {"ticker": "STMPA.PA", "name": "STMicroelectronics"},
+    {"ticker": "TEP.PA", "name": "Teleperformance"},
+    {"ticker": "HO.PA", "name": "Thales"},
+    {"ticker": "TTE.PA", "name": "TotalEnergies"},
+    {"ticker": "URW.PA", "name": "Unibail-Rodamco-Westfield"},
+    {"ticker": "VIE.PA", "name": "Veolia Environnement"},
+    {"ticker": "DG.PA", "name": "Vinci"},
+]
+
+CAC40_TICKERS = {item["ticker"] for item in CAC40_ITEMS}
+CAC40_EXTRA_ITEMS = [item for item in CAC40_ITEMS if item["ticker"] not in EUROSTOXX50_TICKERS]
+CAC40_EXTRA_TICKERS = {item["ticker"] for item in CAC40_EXTRA_ITEMS}
 
 NASDAQ100_ITEMS = [
     {"ticker": "AAPL", "name": "Apple"},
@@ -213,6 +260,100 @@ DOWJONES30_EXTRA_ITEMS = [
 ]
 
 DOWJONES30_EXTRA_TICKERS = {item["ticker"] for item in DOWJONES30_EXTRA_ITEMS}
+
+FTSE100_ITEMS = [
+    {"ticker": "III.L", "name": "3i Group"},
+    {"ticker": "ABDN.L", "name": "Aberdeen Group"},
+    {"ticker": "ADM.L", "name": "Admiral Group"},
+    {"ticker": "AAF.L", "name": "Airtel Africa"},
+    {"ticker": "ALW.L", "name": "Alliance Witan"},
+    {"ticker": "AAL.L", "name": "Anglo American"},
+    {"ticker": "ANTO.L", "name": "Antofagasta"},
+    {"ticker": "ABF.L", "name": "Associated British Foods"},
+    {"ticker": "AZN.L", "name": "AstraZeneca (Londres)"},
+    {"ticker": "AUTO.L", "name": "Auto Trader Group"},
+    {"ticker": "AV.L", "name": "Aviva"},
+    {"ticker": "BAB.L", "name": "Babcock International"},
+    {"ticker": "BA.L", "name": "BAE Systems"},
+    {"ticker": "BARC.L", "name": "Barclays"},
+    {"ticker": "BTRW.L", "name": "Barratt Redrow"},
+    {"ticker": "BKG.L", "name": "Berkeley Group"},
+    {"ticker": "BP.L", "name": "BP"},
+    {"ticker": "BATS.L", "name": "British American Tobacco"},
+    {"ticker": "BLND.L", "name": "British Land"},
+    {"ticker": "BT-A.L", "name": "BT Group"},
+    {"ticker": "CNA.L", "name": "Centrica"},
+    {"ticker": "CPG.L", "name": "Compass Group"},
+    {"ticker": "CONV.L", "name": "ConvaTec Group"},
+    {"ticker": "CPAQ.L", "name": "Co-op Bank / Capita"},
+    {"ticker": "CCH.L", "name": "Coca-Cola HBC"},
+    {"ticker": "CRDA.L", "name": "Croda International"},
+    {"ticker": "DCC.L", "name": "DCC"},
+    {"ticker": "DGE.L", "name": "Diageo"},
+    {"ticker": "EDV.L", "name": "Endeavour Mining"},
+    {"ticker": "ENT.L", "name": "Entain"},
+    {"ticker": "EXPN.L", "name": "Experian"},
+    {"ticker": "FCIT.L", "name": "F&C Investment Trust"},
+    {"ticker": "FRES.L", "name": "Fresnillo"},
+    {"ticker": "GLEN.L", "name": "Glencore"},
+    {"ticker": "GSK.L", "name": "GSK"},
+    {"ticker": "HLN.L", "name": "Haleon"},
+    {"ticker": "HLMA.L", "name": "Halma"},
+    {"ticker": "HIK.L", "name": "Hikma Pharmaceuticals"},
+    {"ticker": "HSBA.L", "name": "HSBC Holdings"},
+    {"ticker": "ICG.L", "name": "Intermediate Capital Group"},
+    {"ticker": "IHG.L", "name": "InterContinental Hotels"},
+    {"ticker": "III.L", "name": "3i Group"},
+    {"ticker": "IMB.L", "name": "Imperial Brands"},
+    {"ticker": "INF.L", "name": "Informa"},
+    {"ticker": "ITRK.L", "name": "Intertek Group"},
+    {"ticker": "JD.L", "name": "JD Sports Fashion"},
+    {"ticker": "KGF.L", "name": "Kingfisher"},
+    {"ticker": "LAND.L", "name": "Land Securities"},
+    {"ticker": "LGEN.L", "name": "Legal & General"},
+    {"ticker": "LLOY.L", "name": "Lloyds Banking Group"},
+    {"ticker": "LSEG.L", "name": "London Stock Exchange Group"},
+    {"ticker": "MNG.L", "name": "M&G"},
+    {"ticker": "MKS.L", "name": "Marks & Spencer"},
+    {"ticker": "MRO.L", "name": "Melrose Industries"},
+    {"ticker": "MNDI.L", "name": "Mondi"},
+    {"ticker": "NG.L", "name": "National Grid"},
+    {"ticker": "NWG.L", "name": "NatWest Group"},
+    {"ticker": "NXT.L", "name": "Next"},
+    {"ticker": "PSON.L", "name": "Pearson"},
+    {"ticker": "PSH.L", "name": "Pershing Square Holdings"},
+    {"ticker": "PSN.L", "name": "Persimmon"},
+    {"ticker": "PHNX.L", "name": "Phoenix Group"},
+    {"ticker": "PRU.L", "name": "Prudential"},
+    {"ticker": "RKT.L", "name": "Reckitt Benckiser"},
+    {"ticker": "REL.L", "name": "RELX"},
+    {"ticker": "RTO.L", "name": "Rentokil Initial"},
+    {"ticker": "RMV.L", "name": "Rightmove"},
+    {"ticker": "RIO.L", "name": "Rio Tinto"},
+    {"ticker": "RR.L", "name": "Rolls-Royce Holdings"},
+    {"ticker": "SGE.L", "name": "Sage Group"},
+    {"ticker": "SBRY.L", "name": "Sainsbury's"},
+    {"ticker": "SDR.L", "name": "Schroders"},
+    {"ticker": "SMT.L", "name": "Scottish Mortgage Investment Trust"},
+    {"ticker": "SVT.L", "name": "Severn Trent"},
+    {"ticker": "SHEL.L", "name": "Shell"},
+    {"ticker": "SMIN.L", "name": "Smiths Group"},
+    {"ticker": "SN.L", "name": "Smith & Nephew"},
+    {"ticker": "SPX.L", "name": "Spirax Group"},
+    {"ticker": "SSE.L", "name": "SSE"},
+    {"ticker": "STAN.L", "name": "Standard Chartered"},
+    {"ticker": "STJ.L", "name": "St. James's Place"},
+    {"ticker": "TW.L", "name": "Taylor Wimpey"},
+    {"ticker": "TSCO.L", "name": "Tesco"},
+    {"ticker": "ULVR.L", "name": "Unilever"},
+    {"ticker": "UU.L", "name": "United Utilities"},
+    {"ticker": "VOD.L", "name": "Vodafone Group"},
+    {"ticker": "WEIR.L", "name": "Weir Group"},
+    {"ticker": "WTB.L", "name": "Whitbread"},
+    {"ticker": "WPP.L", "name": "WPP"},
+]
+
+FTSE100_TICKERS = {item["ticker"] for item in FTSE100_ITEMS}
 
 UNIVERSE = [
     # --- IBEX 35 (35 valores) ---
@@ -374,11 +515,17 @@ UNIVERSE = [
     # --- RESTO EURO STOXX 50 ---
     *EUROSTOXX50_EXTRA_ITEMS,
 
+    # --- RESTO CAC 40 FRANCIA (EURONEXT PARÍS) ---
+    *CAC40_EXTRA_ITEMS,
+
     # --- NASDAQ 100 EE. UU. (NASDAQ) ---
     *NASDAQ100_ITEMS,
 
     # --- RESTO DOW JONES 30 EE. UU. (NYSE) ---
     *DOWJONES30_EXTRA_ITEMS,
+
+    # --- FTSE 100 REINO UNIDO (LONDRES) ---
+    *FTSE100_ITEMS,
 ]
 
 RECOMMENDATION_MAP = {
@@ -482,6 +629,10 @@ def build_spanish_summary(asset: dict) -> str:
     payout = asset.get("payoutRatio")
     if asset.get("isNasdaq100") or asset.get("isDowJones30"):
         default_sector = "la bolsa estadounidense"
+    elif asset.get("isFtse100"):
+        default_sector = "la bolsa de Londres"
+    elif asset.get("isCac40"):
+        default_sector = "la bolsa francesa"
     elif asset.get("isDax40"):
         default_sector = "la bolsa alemana"
     elif asset.get("isEuroStoxx50") and not asset.get("inContinuo"):
@@ -511,8 +662,10 @@ def fetch_asset_data(item: dict) -> dict | None:
     is_ibex = ticker_symbol in IBEX35_TICKERS
     is_dax = ticker_symbol in DAX40_TICKERS
     is_eurostoxx = ticker_symbol in EUROSTOXX50_TICKERS
+    is_cac40 = ticker_symbol in CAC40_TICKERS
     is_nasdaq = ticker_symbol in NASDAQ100_TICKERS
     is_dow = ticker_symbol in DOWJONES30_TICKERS
+    is_ftse = ticker_symbol in FTSE100_TICKERS
     is_us = is_nasdaq or is_dow
     is_spanish = ticker_symbol.endswith(".MC")
 
@@ -525,12 +678,26 @@ def fetch_asset_data(item: dict) -> dict | None:
             print(f"  [OMITIDO] Sin velas para {ticker_symbol}")
             return None
 
+        # 2. Metadatos fundamentales y consenso de analistas
+        info = {}
+        try:
+            info = tk.info or {}
+        except Exception:
+            info = {}
+
+        raw_currency = (info.get("currency") or "").strip()
+        is_pence = is_ftse and (
+            raw_currency in ("GBp", "GBX")
+            or (raw_currency == "" and float(hist_3y["Close"].dropna().iloc[-1]) > 150)
+        )
+        scale = 0.01 if is_pence else 1.0
+
         candles = []
         for idx, row in hist_3y.iterrows():
-            o_val = safe_round(row["Open"], 3)
-            h_val = safe_round(row["High"], 3)
-            l_val = safe_round(row["Low"], 3)
-            c_val = safe_round(row["Close"], 3)
+            o_val = safe_round(float(row["Open"]) * scale if row["Open"] is not None else None, 3)
+            h_val = safe_round(float(row["High"]) * scale if row["High"] is not None else None, 3)
+            l_val = safe_round(float(row["Low"]) * scale if row["Low"] is not None else None, 3)
+            c_val = safe_round(float(row["Close"]) * scale if row["Close"] is not None else None, 3)
             if None not in (o_val, h_val, l_val, c_val):
                 candles.append([idx.strftime("%Y-%m-%d"), o_val, h_val, l_val, c_val])
 
@@ -553,29 +720,23 @@ def fetch_asset_data(item: dict) -> dict | None:
         }
         return_12m = returns["1y"]["pct"] if returns["1y"] else None
 
-        # 2. Metadatos fundamentales y consenso de analistas
-        info = {}
-        try:
-            info = tk.info or {}
-        except Exception:
-            info = {}
-
         # 3. Historial de dividendos (cantidad total pagada por acción cada año)
         dividend_history = []
-        div_rate = safe_round(info.get("dividendRate") or info.get("trailingAnnualDividendRate"), 3)
+        raw_div_rate = info.get("dividendRate") or info.get("trailingAnnualDividendRate")
+        div_rate = safe_round(float(raw_div_rate) * scale, 3) if raw_div_rate is not None else None
         try:
             divs = tk.dividends
             if divs is not None and not divs.empty:
                 annual_divs = divs.groupby(divs.index.year).sum()
                 for year, total in annual_divs.tail(6).items():
-                    d_val = safe_round(total, 3)
+                    d_val = safe_round(float(total) * scale, 3)
                     if d_val is not None:
                         dividend_history.append({"year": int(year), "amount": d_val})
 
                 if div_rate is None:
                     one_year_ago = datetime.now(timezone.utc).timestamp() - 365 * 86400
                     recent = [
-                        float(v)
+                        float(v) * scale
                         for ts, v in divs.items()
                         if ts.timestamp() >= one_year_ago and not math.isnan(float(v))
                     ]
@@ -603,9 +764,12 @@ def fetch_asset_data(item: dict) -> dict | None:
         market_cap = int(raw_cap) if isinstance(raw_cap, (int, float)) and not math.isnan(raw_cap) else None
 
         # Consenso de analistas
-        target_mean = safe_round(info.get("targetMeanPrice"), 2)
-        target_high = safe_round(info.get("targetHighPrice"), 2)
-        target_low = safe_round(info.get("targetLowPrice"), 2)
+        raw_t_mean = info.get("targetMeanPrice")
+        raw_t_high = info.get("targetHighPrice")
+        raw_t_low = info.get("targetLowPrice")
+        target_mean = safe_round(float(raw_t_mean) * scale, 2) if raw_t_mean is not None else None
+        target_high = safe_round(float(raw_t_high) * scale, 2) if raw_t_high is not None else None
+        target_low = safe_round(float(raw_t_low) * scale, 2) if raw_t_low is not None else None
         analyst_count = info.get("numberOfAnalystOpinions")
         rec_raw = (info.get("recommendationKey") or "").lower()
         rec_label = RECOMMENDATION_MAP.get(rec_raw)
@@ -624,10 +788,16 @@ def fetch_asset_data(item: dict) -> dict | None:
             country_name = "España"
         elif raw_country in (None, "Germany") and is_dax:
             country_name = "Alemania"
+        elif raw_country in (None, "France") and is_cac40:
+            country_name = "Francia"
+        elif raw_country in (None, "United Kingdom") and is_ftse:
+            country_name = "Reino Unido"
         elif raw_country in (None, "United States") and is_us:
             country_name = "Estados Unidos"
         else:
-            country_name = raw_country or ("Estados Unidos" if is_us else ("Alemania" if is_dax else "Europa"))
+            country_name = raw_country or (
+                "Reino Unido" if is_ftse else ("Estados Unidos" if is_us else ("Alemania" if is_dax else "Europa"))
+            )
         headquarters = f"{city}, {country_name}" if city else country_name
 
         if is_nasdaq:
@@ -644,6 +814,20 @@ def fetch_asset_data(item: dict) -> dict | None:
             default_currency = "USD"
             default_sector = "Mercado Estadounidense"
             default_industry = "Cotizada NYSE"
+        elif is_ftse:
+            market_code = "LSE"
+            index_label = "FTSE 100"
+            country_code = "GB"
+            default_currency = "GBP"
+            default_sector = "Mercado Británico"
+            default_industry = "Cotizada LSE"
+        elif ticker_symbol in CAC40_EXTRA_TICKERS:
+            market_code = "EURONEXT"
+            index_label = "CAC 40"
+            country_code = "FR"
+            default_currency = "EUR"
+            default_sector = "Mercado Francés"
+            default_industry = "Cotizada Euronext París"
         elif is_dax:
             market_code = "XETRA"
             index_label = "DAX 40"
@@ -666,11 +850,17 @@ def fetch_asset_data(item: dict) -> dict | None:
             default_sector = "Mercado Europeo"
             default_industry = "Cotizada Eurozona"
 
+        currency_code = "GBP" if is_pence else (raw_currency or default_currency)
+
         slug_base = ticker_symbol.split(".")[0]
         if is_nasdaq:
             slug_source = f"{item['name']}-{slug_base}-nasdaq"
         elif ticker_symbol in DOWJONES30_EXTRA_TICKERS:
             slug_source = f"{item['name']}-{slug_base}-nyse"
+        elif is_ftse:
+            slug_source = f"{item['name']}-{slug_base}-lse"
+        elif ticker_symbol in CAC40_EXTRA_TICKERS:
+            slug_source = f"{item['name']}-{slug_base}-fr"
         elif is_eurostoxx and not is_spanish and not is_dax:
             slug_source = f"{item['name']}-{slug_base}-eu"
         else:
@@ -686,8 +876,10 @@ def fetch_asset_data(item: dict) -> dict | None:
             "isIbex35": is_ibex,
             "isDax40": is_dax,
             "isEuroStoxx50": is_eurostoxx,
+            "isCac40": is_cac40,
             "isNasdaq100": is_nasdaq,
             "isDowJones30": is_dow,
+            "isFtse100": is_ftse,
             "inContinuo": is_spanish,
             "country": country_code,
             "sector": info.get("sector") or default_sector,
@@ -695,7 +887,7 @@ def fetch_asset_data(item: dict) -> dict | None:
             "website": info.get("website"),
             "employees": employees_int,
             "headquarters": headquarters,
-            "currency": info.get("currency") or default_currency,
+            "currency": currency_code,
             "price": current_price,
             "changePercent": change_pct if change_pct is not None else 0.0,
             "return12m": return_12m,
