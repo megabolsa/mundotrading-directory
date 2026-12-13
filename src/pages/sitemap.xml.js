@@ -9,8 +9,10 @@ export async function GET({ site }) {
     `<url><loc>${baseUrl}/</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>`,
     `<url><loc>${baseUrl}/mercados/ibex-35/</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`,
     `<url><loc>${baseUrl}/mercados/mercado-continuo/</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`,
+    `<url><loc>${baseUrl}/mercados/euro-stoxx-50/</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`,
     `<url><loc>${baseUrl}/mercados/dax-40/</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`,
     `<url><loc>${baseUrl}/mercados/nasdaq-100/</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`,
+    `<url><loc>${baseUrl}/mercados/dow-jones/</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`,
     ...assets.map(
       (asset) =>
         `<url><loc>${baseUrl}/activo/${asset.slug}/</loc><lastmod>${asset.updatedAt || lastmod}</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>`
