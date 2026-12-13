@@ -6,7 +6,7 @@ interface Props {
 
 const {
   title,
-  description = "Cotizaciones, PER, dividendos y gráficos de velas del IBEX 35, Mercado Continuo, Euro Stoxx 50, CAC 40, DAX 40, FTSE MIB, FTSE 100, Nasdaq 100 y Dow Jones 30 en MundoTrading."
+  description = "Cotizaciones, PER, dividendos y gráficos de velas de bolsas globales y ETFs en MundoTrading."
 } = Astro.props;
 
 const currentPath = Astro.url.pathname;
@@ -48,6 +48,16 @@ const currentPath = Astro.url.pathname;
             ]}
           >
             Portada
+          </a>
+
+          <a
+            href="/etfs/"
+            class:list={[
+              "transition-colors hover:text-emerald-400",
+              currentPath.startsWith("/etfs") ? "text-emerald-400 font-semibold" : "text-slate-300"
+            ]}
+          >
+            ETFs
           </a>
 
           <div class="relative group">
@@ -178,7 +188,7 @@ const currentPath = Astro.url.pathname;
 
     <footer class="bg-slate-900 text-slate-400 border-t border-slate-800 mt-16">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-        <p>© {new Date().getFullYear()} MundoTrading.net — Directorio de Bolsa Global (IBEX 35, Continuo, Euro Stoxx 50, CAC 40, DAX 40, FTSE MIB, FTSE 100, Nasdaq 100 y Dow Jones 30).</p>
+        <p>© {new Date().getFullYear()} MundoTrading.net — Directorio de Bolsa Global y ETFs.</p>
         <p>Datos orientativos de mercado actualizados automáticamente. No constituye asesoramiento financiero.</p>
       </div>
     </footer>
