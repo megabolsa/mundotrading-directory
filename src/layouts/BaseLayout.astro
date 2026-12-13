@@ -6,7 +6,7 @@ interface Props {
 
 const {
   title,
-  description = "Cotizaciones, PER, dividendos y gráficos de velas del IBEX 35, Mercado Continuo Español y DAX 40 en MundoTrading."
+  description = "Cotizaciones, PER, dividendos y gráficos de velas del IBEX 35, Mercado Continuo Español, DAX 40 y Nasdaq 100 en MundoTrading."
 } = Astro.props;
 
 const currentPath = Astro.url.pathname;
@@ -90,7 +90,7 @@ const currentPath = Astro.url.pathname;
               </a>
 
               <div class="px-3.5 py-1.5 mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-t border-slate-100">
-                Bolsa Europea (XETRA)
+                Mercados Internacionales
               </div>
               <a
                 href="/mercados/dax-40/"
@@ -101,6 +101,16 @@ const currentPath = Astro.url.pathname;
               >
                 <div class="font-semibold">DAX 40 (Alemania)</div>
                 <div class="text-xs text-slate-500">Las 40 mayores empresas de Fráncfort</div>
+              </a>
+              <a
+                href="/mercados/nasdaq-100/"
+                class:list={[
+                  "block px-4 py-2.5 text-sm hover:bg-slate-50 transition-colors border-t border-slate-100",
+                  currentPath.startsWith("/mercados/nasdaq-100") ? "bg-emerald-50/70 text-emerald-700 font-semibold" : "text-slate-700"
+                ]}
+              >
+                <div class="font-semibold">Nasdaq 100 (EE. UU.)</div>
+                <div class="text-xs text-slate-500">Grandes tecnológicas y valores Nasdaq</div>
               </a>
             </div>
           </div>
@@ -114,7 +124,7 @@ const currentPath = Astro.url.pathname;
 
     <footer class="bg-slate-900 text-slate-400 border-t border-slate-800 mt-16">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-        <p>© {new Date().getFullYear()} MundoTrading.net — Directorio de Bolsa Europea (IBEX 35, Mercado Continuo y DAX 40).</p>
+        <p>© {new Date().getFullYear()} MundoTrading.net — Directorio de Bolsa Global (IBEX 35, Mercado Continuo, DAX 40 y Nasdaq 100).</p>
         <p>Datos orientativos de mercado actualizados automáticamente. No constituye asesoramiento financiero.</p>
       </div>
     </footer>
