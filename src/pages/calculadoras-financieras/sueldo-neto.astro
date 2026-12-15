@@ -1,0 +1,165 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Cómo se calcula el sueldo neto a partir del salario bruto anual?',
+    respuesta: 'Al salario bruto anual se le restan dos partidas: las cotizaciones a la Seguridad Social a cargo del trabajador (en torno al 6,50 % en contratos indefinidos, topadas por la base máxima) y la retención anual del IRPF según tu situación personal y territorio fiscal.'
+  },
+  {
+    pregunta: '¿Cobro más dinero al año en 12 pagas o en 14 pagas?',
+    respuesta: 'El sueldo neto anual total es exactamente el mismo. La única diferencia es cómo se reparte: en 12 pagas las dos pagas extras van prorrateadas cada mes, mientras que en 14 pagas cobras algo menos al mes pero recibes dos pagas extraordinarias (habitualmente en junio/julio y diciembre).'
+  },
+  {
+    pregunta: '¿Cambia el sueldo neto si tributo en País Vasco o Navarra?',
+    respuesta: 'Sí. País Vasco y Navarra tienen haciendas forales propias con tramos y deducciones diferentes al régimen común. Puedes seleccionar tu territorio en el desplegable superior o usar nuestra comparativa simultánea.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Sueldo Neto y Retenciones en España | MundoTrading"
+  description="Calcula tu sueldo neto mensual y anual a partir de tu salario bruto en 12 o 14 pagas. Incluye cotizaciones a la Seguridad Social y retenciones de IRPF."
+  slug="sueldo-neto"
+  h1="Calculadora de Sueldo Neto y Retenciones"
+  subtitle="Convierte al instante tu salario bruto anual en sueldo neto mensual en 12 o 14 pagas, desglosando Seguridad Social e IRPF."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario -->
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Datos de tu nómina</h2>
+
+      <div>
+        <label for="sn-bruto" class="block text-sm font-medium text-slate-700 mb-1">Salario bruto anual (€)</label>
+        <input id="sn-bruto" type="number" value="32000" min="0" step="500" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="sn-pagas" class="block text-sm font-medium text-slate-700 mb-1">Número de pagas</label>
+          <select id="sn-pagas" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+            <option value="12" selected>12 pagas (prorrateadas)</option>
+            <option value="14">14 pagas (2 extras)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="sn-contrato" class="block text-sm font-medium text-slate-700 mb-1">Tipo de contrato</label>
+          <select id="sn-contrato" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+            <option value="indefinido" selected>Indefinido</option>
+            <option value="temporal">Temporal</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="sn-regimen" class="block text-sm font-medium text-slate-700 mb-1">Territorio fiscal</label>
+        <select id="sn-regimen" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+          <option value="espana" selected>España (Régimen Común)</option>
+          <option value="pais-vasco">País Vasco (Régimen Foral)</option>
+          <option value="navarra">Navarra (Régimen Foral)</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="sn-edad" class="block text-sm font-medium text-slate-700 mb-1">Edad</label>
+          <select id="sn-edad" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+            <option value="menor65" selected>Menor de 65 años</option>
+            <option value="65a74">Entre 65 y 74 años</option>
+            <option value="75omas">75 años o más</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="sn-hijos" class="block text-sm font-medium text-slate-700 mb-1">Hijos a cargo</label>
+          <input id="sn-hijos" type="number" value="0" min="0" max="10" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div class="pt-2">
+        <a href="/calculadoras-financieras/comparativa-irpf/" class="text-xs font-semibold text-emerald-600 hover:underline">
+          ¿Quieres comparar los 3 territorios a la vez? Ir a la Comparativa IRPF →
+        </a>
+      </div>
+    </div>
+
+    <!-- Resultados -->
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-6 shadow-sm">
+          <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Sueldo Neto Mensual</span>
+          <div id="res-mensual" class="text-3xl font-extrabold text-emerald-400 mt-1">—</div>
+          <p id="res-extras-nota" class="text-xs text-slate-300 mt-2">En 12 pagas iguales</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+          <span class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Sueldo Neto Anual</span>
+          <div id="res-anual" class="text-3xl font-extrabold text-slate-900 mt-1">—</div>
+          <p id="res-retencion-pct" class="text-xs text-slate-500 mt-2">Tipo efectivo IRPF: —</p>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <h3 class="text-base font-bold text-slate-900 mb-4">Desglose anual de tu salario</h3>
+        <div class="space-y-3 text-sm">
+          <div class="flex justify-between py-2 border-b border-slate-100">
+            <span class="text-slate-600">Salario Bruto Anual</span>
+            <span id="det-bruto" class="font-semibold text-slate-900">—</span>
+          </div>
+          <div class="flex justify-between py-2 border-b border-slate-100">
+            <span class="text-slate-600">Cotización Seguridad Social (trabajador)</span>
+            <span id="det-ss" class="font-semibold text-rose-600">—</span>
+          </div>
+          <div class="flex justify-between py-2 border-b border-slate-100">
+            <span class="text-slate-600">Retención IRPF anual (<span id="det-tipo">0%</span>)</span>
+            <span id="det-irpf" class="font-semibold text-rose-600">—</span>
+          </div>
+          <div class="flex justify-between py-2 text-base">
+            <span class="font-bold text-slate-900">Salario Neto Anual percibido</span>
+            <span id="det-neto" class="font-bold text-emerald-600">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</CalculadoraLayout>
+
+<script>
+  import { calcularIRPFEspana, calcularIRPFPaisVasco, calcularIRPFNavarra, formatoEUR } from '../../utils/irpf';
+
+  const ids = ['sn-bruto', 'sn-pagas', 'sn-contrato', 'sn-regimen', 'sn-edad', 'sn-hijos'];
+
+  function actualizar() {
+    const brutoAnual = Math.max(0, Number((document.getElementById('sn-bruto') as HTMLInputElement).value) || 0);
+    const pagas = Number((document.getElementById('sn-pagas') as HTMLSelectElement).value) as 12 | 14;
+    const contrato = (document.getElementById('sn-contrato') as HTMLSelectElement).value as 'indefinido' | 'temporal';
+    const regimen = (document.getElementById('sn-regimen') as HTMLSelectElement).value;
+    const edad = (document.getElementById('sn-edad') as HTMLSelectElement).value as 'menor65' | '65a74' | '75omas';
+    const hijos = Math.max(0, Number((document.getElementById('sn-hijos') as HTMLInputElement).value) || 0);
+
+    const payload = { brutoAnual, pagas, contrato, edad, hijos };
+    const res =
+      regimen === 'pais-vasco'
+        ? calcularIRPFPaisVasco(payload)
+        : regimen === 'navarra'
+          ? calcularIRPFNavarra(payload)
+          : calcularIRPFEspana(payload);
+
+    document.getElementById('res-mensual')!.textContent = formatoEUR(res.netoMensual);
+    document.getElementById('res-anual')!.textContent = formatoEUR(res.netoAnual);
+    document.getElementById('res-retencion-pct')!.textContent = `Tipo efectivo IRPF: ${res.tipoEfectivo.toFixed(2)} % (Marginal: ${res.tipoMarginal.toFixed(1)} %)`;
+    document.getElementById('res-extras-nota')!.textContent =
+      pagas === 14 ? `Más 2 pagas extra de ${formatoEUR(res.pagaExtra)} cada una` : 'En 12 pagas mensuales prorrateadas';
+
+    document.getElementById('det-bruto')!.textContent = formatoEUR(res.brutoAnual);
+    document.getElementById('det-ss')!.textContent = `- ${formatoEUR(res.seguridadSocial)}`;
+    document.getElementById('det-tipo')!.textContent = `${res.tipoEfectivo.toFixed(2)} %`;
+    document.getElementById('det-irpf')!.textContent = `- ${formatoEUR(res.cuotaIRPF)}`;
+    document.getElementById('det-neto')!.textContent = formatoEUR(res.netoAnual);
+  }
+
+  ids.forEach((id) => document.getElementById(id)?.addEventListener('input', actualizar));
+  actualizar();
+</script>
