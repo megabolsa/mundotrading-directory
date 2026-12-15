@@ -1,0 +1,180 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Qué diferencia hay entre rentabilidad bruta y rentabilidad neta en un alquiler?',
+    respuesta: 'La rentabilidad bruta divide los ingresos anuales del alquiler entre el precio de compra del inmueble sin tener en cuenta ningún gasto. La rentabilidad neta incorpora todos los costes reales de adquisición (ITP o IVA/AJD, notaría, registro y reforma) y resta los gastos anuales recurrentes (IBI, comunidad, seguros, mantenimiento y vacancia).'
+  },
+  {
+    pregunta: '¿Qué porcentaje de rentabilidad neta se considera bueno en España?',
+    respuesta: 'En grandes capitales como Madrid o Barcelona una rentabilidad neta del 4 % al 5 % suele considerarse razonable por la menor vacancia y mayor liquidez, mientras que en ciudades medianas o zonas periféricas los inversores suelen exigir entre un 6 % y un 8 % neto.'
+  },
+  {
+    pregunta: '¿Qué gastos se pueden deducir en el IRPF por alquilar una vivienda?',
+    respuesta: 'En el IRPF del arrendador son deducibles el IBI, la tasa de basuras, los gastos de comunidad, las primas de seguro de hogar e impago, los intereses de la hipoteca, las reparaciones y conservación, y la amortización del inmueble (3 % anual sobre el mayor valor entre coste de adquisición o valor catastral de la construcción).'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Rentabilidad del Alquiler (Bruta y Neta) en España | MundoTrading"
+  description="Calcula la rentabilidad bruta, rentabilidad neta y cashflow mensual de un piso en alquiler en España incluyendo ITP, notaría, reforma, IBI, comunidad y seguros."
+  slug="rentabilidad-alquiler"
+  h1="Calculadora de Rentabilidad del Alquiler (Bruta y Neta)"
+  subtitle="Analiza la rentabilidad real de una inversión inmobiliaria descontando impuestos de compra, gastos fijos anuales y periodos sin inquilino."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario -->
+    <div class="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-5">
+      <div>
+        <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-2 mb-3">1. Compra e inversión inicial</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="ra-precio" class="block text-xs font-medium text-slate-700 mb-1">Precio compra vivienda (€)</label>
+            <input id="ra-precio" type="number" value="150000" min="1000" step="1000" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="ra-itp" class="block text-xs font-medium text-slate-700 mb-1">Impuestos compra ITP/IVA (%)</label>
+            <input id="ra-itp" type="number" value="8" min="0" max="21" step="0.5" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="ra-notaria" class="block text-xs font-medium text-slate-700 mb-1">Notaría, registro y gestoría (€)</label>
+            <input id="ra-notaria" type="number" value="2500" min="0" step="250" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="ra-reforma" class="block text-xs font-medium text-slate-700 mb-1">Reforma y muebles (€)</label>
+            <input id="ra-reforma" type="number" value="6000" min="0" step="500" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-2 mb-3">2. Ingresos y gastos anuales</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="ra-alquiler" class="block text-xs font-medium text-slate-700 mb-1">Alquiler mensual (€/mes)</label>
+            <input id="ra-alquiler" type="number" value="950" min="0" step="25" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="ra-comunidad" class="block text-xs font-medium text-slate-700 mb-1">Comunidad (€/mes)</label>
+            <input id="ra-comunidad" type="number" value="55" min="0" step="5" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="ra-ibi" class="block text-xs font-medium text-slate-700 mb-1">IBI y basuras (€/año)</label>
+            <input id="ra-ibi" type="number" value="420" min="0" step="20" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="ra-seguros" class="block text-xs font-medium text-slate-700 mb-1">Seguro hogar + impago (€/año)</label>
+            <input id="ra-seguros" type="number" value="360" min="0" step="20" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="col-span-2">
+            <label for="ra-vacancia" class="block text-xs font-medium text-slate-700 mb-1">Provisión mantenimiento y meses vacíos (% sobre ingresos)</label>
+            <input id="ra-vacancia" type="number" value="5" min="0" max="50" step="1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resultados -->
+    <div class="lg:col-span-6 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-6">
+          <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">Rentabilidad Neta Real</span>
+          <div id="ra-neta" class="text-3xl font-extrabold text-emerald-400 mt-1">—</div>
+          <p class="text-xs text-slate-400 mt-1">Sobre inversión total con gastos</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-6">
+          <span class="text-xs uppercase tracking-wider text-slate-500 font-bold">Rentabilidad Bruta</span>
+          <div id="ra-bruta" class="text-3xl font-extrabold text-slate-900 mt-1">—</div>
+          <p class="text-xs text-slate-500 mt-1">Ingresos brutos / precio compra</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Cashflow Neto Mensual</span>
+          <div id="ra-cf-mes" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+          <p id="ra-cf-ano" class="text-xs text-slate-500 mt-1">— / año antes de IRPF</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Inversión Total Necesaria</span>
+          <div id="ra-inv-total" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+          <p id="ra-payback" class="text-xs text-slate-500 mt-1">Recuperación: — años</p>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-3">Desglose de ingresos y gastos</h3>
+        <div class="space-y-2.5 text-sm">
+          <div class="flex justify-between py-1.5 border-b border-slate-100">
+            <span class="text-slate-600">Gastos totales de compra + reforma</span>
+            <span id="ra-det-compra" class="font-semibold text-slate-900">—</span>
+          </div>
+          <div class="flex justify-between py-1.5 border-b border-slate-100">
+            <span class="text-slate-600">Ingresos brutos anuales</span>
+            <span id="ra-det-ingresos" class="font-semibold text-emerald-600">—</span>
+          </div>
+          <div class="flex justify-between py-1.5 border-b border-slate-100">
+            <span class="text-slate-600">Gastos operativos anuales (IBI, comunidad, seguros, mant.)</span>
+            <span id="ra-det-gastos" class="font-semibold text-rose-600">—</span>
+          </div>
+          <div class="flex justify-between py-1.5 text-base">
+            <span class="font-bold text-slate-900">Beneficio neto anual (NOI)</span>
+            <span id="ra-det-noi" class="font-bold text-emerald-600">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</CalculadoraLayout>
+
+<script>
+  const fmt0 = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const fmt2 = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
+
+  function actualizar() {
+    const precio = Math.max(0, Number((document.getElementById('ra-precio') as HTMLInputElement).value) || 0);
+    const itpPct = Math.max(0, Number((document.getElementById('ra-itp') as HTMLInputElement).value) || 0) / 100;
+    const notaria = Math.max(0, Number((document.getElementById('ra-notaria') as HTMLInputElement).value) || 0);
+    const reforma = Math.max(0, Number((document.getElementById('ra-reforma') as HTMLInputElement).value) || 0);
+
+    const alquilerMes = Math.max(0, Number((document.getElementById('ra-alquiler') as HTMLInputElement).value) || 0);
+    const comunidadMes = Math.max(0, Number((document.getElementById('ra-comunidad') as HTMLInputElement).value) || 0);
+    const ibiAno = Math.max(0, Number((document.getElementById('ra-ibi') as HTMLInputElement).value) || 0);
+    const segurosAno = Math.max(0, Number((document.getElementById('ra-seguros') as HTMLInputElement).value) || 0);
+    const vacanciaPct = Math.max(0, Number((document.getElementById('ra-vacancia') as HTMLInputElement).value) || 0) / 100;
+
+    const gastosCompra = precio * itpPct + notaria + reforma;
+    const inversionTotal = precio + gastosCompra;
+
+    const ingresosBrutos = alquilerMes * 12;
+    const gastosOperativos = comunidadMes * 12 + ibiAno + segurosAno + ingresosBrutos * vacanciaPct;
+    const beneficioNetoAnual = ingresosBrutos - gastosOperativos;
+    const cashflowMensual = beneficioNetoAnual / 12;
+
+    const rentBruta = precio > 0 ? (ingresosBrutos / precio) * 100 : 0;
+    const rentNeta = inversionTotal > 0 ? (beneficioNetoAnual / inversionTotal) * 100 : 0;
+    const anosRecuperacion = beneficioNetoAnual > 0 ? (inversionTotal / beneficioNetoAnual).toFixed(1) : '∞';
+
+    document.getElementById('ra-neta')!.textContent = `${rentNeta.toFixed(2)} %`;
+    document.getElementById('ra-bruta')!.textContent = `${rentBruta.toFixed(2)} %`;
+    document.getElementById('ra-cf-mes')!.textContent = `${fmt2(cashflowMensual)} / mes`;
+    document.getElementById('ra-cf-ano')!.textContent = `${fmt0(beneficioNetoAnual)} / año antes de IRPF`;
+    document.getElementById('ra-inv-total')!.textContent = fmt0(inversionTotal);
+    document.getElementById('ra-payback')!.textContent = `Recuperación inversión: ${anosRecuperacion} años`;
+
+    document.getElementById('ra-det-compra')!.textContent = fmt0(gastosCompra);
+    document.getElementById('ra-det-ingresos')!.textContent = `+ ${fmt0(ingresosBrutos)}`;
+    document.getElementById('ra-det-gastos')!.textContent = `- ${fmt0(gastosOperativos)}`;
+    document.getElementById('ra-det-noi')!.textContent = fmt0(beneficioNetoAnual);
+  }
+
+  ['ra-precio', 'ra-itp', 'ra-notaria', 'ra-reforma', 'ra-alquiler', 'ra-comunidad', 'ra-ibi', 'ra-seguros', 'ra-vacancia'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+  actualizar();
+</script>
