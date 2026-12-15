@@ -1,0 +1,251 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Por qué cambia el sueldo neto con el mismo salario bruto entre España, País Vasco y Navarra?',
+    respuesta: 'Aunque las cotizaciones a la Seguridad Social son iguales en todo el territorio nacional, el IRPF se rige por tres normativas distintas: la Ley estatal/autonómica en régimen común, las Normas Forales de las Diputaciones en País Vasco y la Ley Foral en Navarra. Cada una fija tramos, reducciones por trabajo y mínimos personales diferentes.'
+  },
+  {
+    pregunta: '¿Qué determina en cuál de los tres regímenes tributa un trabajador?',
+    respuesta: 'La residencia fiscal viene determinada por el territorio donde el contribuyente permanezca mayor número de días durante el año natural (más de 183 días), no por la ubicación física de la sede social de la empresa pagadora.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Comparativa IRPF: España vs País Vasco vs Navarra (Sueldo Neto) | MundoTrading"
+  description="Compara simultáneamente cuánto sueldo neto cobras con un mismo salario bruto en España (Régimen Común), País Vasco y Navarra. Diferencia exacta en euros."
+  slug="comparativa-irpf"
+  h1="Comparativa IRPF: España vs País Vasco vs Navarra"
+  subtitle="Introduce un mismo salario bruto y comprueba al instante cuánto cambia tu sueldo neto anual y mensual entre el Régimen Común y los dos Regímenes Forales."
+  faqs={faqs}
+>
+  <!-- Panel de control único -->
+  <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm mb-8">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+      <div class="lg:col-span-2">
+        <label for="cmp-bruto" class="block text-sm font-bold text-slate-800 mb-1">Salario Bruto Anual (€)</label>
+        <input
+          id="cmp-bruto"
+          type="number"
+          value="42000"
+          min="0"
+          step="1000"
+          class="w-full px-4 py-2.5 text-lg font-bold border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500"
+        />
+      </div>
+
+      <div>
+        <label for="cmp-pagas" class="block text-sm font-medium text-slate-700 mb-1">Pagas</label>
+        <select id="cmp-pagas" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+          <option value="12" selected>12 pagas</option>
+          <option value="14">14 pagas</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="cmp-edad" class="block text-sm font-medium text-slate-700 mb-1">Edad</label>
+        <select id="cmp-edad" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+          <option value="menor65" selected>&lt; 65 años</option>
+          <option value="65a74">65 – 74 años</option>
+          <option value="75omas">≥ 75 años</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="cmp-hijos" class="block text-sm font-medium text-slate-700 mb-1">Hijos a cargo</label>
+        <input id="cmp-hijos" type="number" value="0" min="0" max="10" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+      </div>
+    </div>
+
+    <!-- Botones rápidos de salario -->
+    <div class="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-slate-100 text-xs">
+      <span class="text-slate-500 font-medium">Probar salarios típicos:</span>
+      {[24000, 30000, 42000, 60000, 90000].map((sal) => (
+        <button
+          type="button"
+          data-preset={sal}
+          class="preset-btn px-3 py-1 rounded-full bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 font-semibold text-slate-700 transition-colors"
+        >
+          {sal.toLocaleString('es-ES')} €
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <!-- Banner resumen ganador -->
+  <div id="cmp-banner" class="bg-slate-900 text-white rounded-xl p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">Mayor sueldo neto con este salario bruto</span>
+      <p id="cmp-ganador-texto" class="text-base sm:text-lg font-bold mt-1">—</p>
+    </div>
+    <div id="cmp-brecha" class="text-sm text-slate-300 sm:text-right">—</div>
+  </div>
+
+  <!-- 3 Tarjetas simultáneas -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <!-- España -->
+    <div id="card-es" class="bg-white border-2 border-slate-200 rounded-xl p-6 shadow-sm flex flex-col">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Régimen Común</span>
+        <span id="badge-es" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Mayor Neto</span>
+      </div>
+      <h2 class="text-xl font-extrabold text-slate-900 mb-4">España (Media)</h2>
+      <div class="mb-4">
+        <div class="text-xs text-slate-500">Sueldo Neto Mensual</div>
+        <div id="es-mensual" class="text-3xl font-extrabold text-slate-900">—</div>
+      </div>
+      <div class="space-y-2.5 text-sm border-t border-slate-100 pt-4 mt-auto">
+        <div class="flex justify-between">
+          <span class="text-slate-600">Neto Anual</span>
+          <span id="es-anual" class="font-bold text-slate-900">—</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-600">IRPF Anual</span>
+          <span id="es-irpf" class="font-semibold text-rose-600">—</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-600">Tipo Efectivo IRPF</span>
+          <span id="es-efectivo" class="font-semibold text-slate-800">—</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-600">Diferencia vs mejor</span>
+          <span id="es-diff" class="font-semibold text-slate-500">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- País Vasco -->
+    <div id="card-pv" class="bg-white border-2 border-slate-200 rounded-xl p-6 shadow-sm flex flex-col">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Concierto Económico</span>
+        <span id="badge-pv" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Mayor Neto</span>
+      </div>
+      <h2 class="text-xl font-extrabold text-slate-900 mb-4">País Vasco</h2>
+      <div class="mb-4">
+        <div class="text-xs text-slate-500">Sueldo Neto Mensual</div>
+        <div id="pv-mensual" class="text-3xl font-extrabold text-slate-900">—</div>
+      </div>
+      <div class="space-y-2.5 text-sm border-t border-slate-100 pt-4 mt-auto">
+        <div class="flex justify-between">
+          <span class="text-slate-600">Neto Anual</span>
+          <span id="pv-anual" class="font-bold text-slate-900">—</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-600">IRPF Anual</span>
+          <span id="pv-irpf" class="font-semibold text-rose-600">—</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-600">Tipo Efectivo IRPF</span>
+          <span id="pv-efectivo" class="font-semibold text-slate-800">—</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-600">Diferencia vs mejor</span>
+          <span id="pv-diff" class="font-semibold text-slate-500">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navarra -->
+    <div id="card-na" class="bg-white border-2 border-slate-200 rounded-xl p-6 shadow-sm flex flex-col">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Convenio Económico</span>
+        <span id="badge-na" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Mayor Neto</span>
+      </div>
+      <h2 class="text-xl font-extrabold text-slate-900 mb-4">Navarra</h2>
+      <div class="mb-4">
+        <div class="text-xs text-slate-500">Sueldo Neto Mensual</div>
+        <div id="na-mensual" class="text-3xl font-extrabold text-slate-900">—</div>
+      </div>
+      <div class="space-y-2.5 text-sm border-t border-slate-100 pt-4 mt-auto">
+        <div class="flex justify-between">
+          <span class="text-slate-600">Neto Anual</span>
+          <span id="na-anual" class="font-bold text-slate-900">—</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-600">IRPF Anual</span>
+          <span id="na-irpf" class="font-semibold text-rose-600">—</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-600">Tipo Efectivo IRPF</span>
+          <span id="na-efectivo" class="font-semibold text-slate-800">—</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-600">Diferencia vs mejor</span>
+          <span id="na-diff" class="font-semibold text-slate-500">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</CalculadoraLayout>
+
+<script>
+  import { calcularIRPFEspana, calcularIRPFPaisVasco, calcularIRPFNavarra, formatoEUR } from '../../utils/irpf';
+
+  function actualizar() {
+    const brutoAnual = Math.max(0, Number((document.getElementById('cmp-bruto') as HTMLInputElement).value) || 0);
+    const pagas = Number((document.getElementById('cmp-pagas') as HTMLSelectElement).value) as 12 | 14;
+    const edad = (document.getElementById('cmp-edad') as HTMLSelectElement).value as any;
+    const hijos = Math.max(0, Number((document.getElementById('cmp-hijos') as HTMLInputElement).value) || 0);
+
+    const payload = { brutoAnual, pagas, contrato: 'indefinido' as const, edad, hijos };
+
+    const es = calcularIRPFEspana(payload);
+    const pv = calcularIRPFPaisVasco(payload);
+    const na = calcularIRPFNavarra(payload);
+
+    const lista = [
+      { key: 'es', nombre: 'España (Régimen Común)', data: es },
+      { key: 'pv', nombre: 'País Vasco', data: pv },
+      { key: 'na', nombre: 'Navarra', data: na }
+    ];
+
+    const maxNeto = Math.max(es.netoAnual, pv.netoAnual, na.netoAnual);
+    const minNeto = Math.min(es.netoAnual, pv.netoAnual, na.netoAnual);
+    const ganador = lista.find((x) => x.data.netoAnual === maxNeto)!;
+
+    document.getElementById('cmp-ganador-texto')!.textContent =
+      `${ganador.nombre}: ${formatoEUR(ganador.data.netoAnual)} netos/año (${formatoEUR(ganador.data.netoMensual)}/mes)`;
+    document.getElementById('cmp-brecha')!.textContent =
+      `Brecha máxima entre territorios: ${formatoEUR(maxNeto - minNeto)} al año`;
+
+    lista.forEach(({ key, data }) => {
+      const esMejor = data.netoAnual === maxNeto && brutoAnual > 0;
+      const card = document.getElementById(`card-${key}`)!;
+      const badge = document.getElementById(`badge-${key}`)!;
+
+      card.classList.toggle('border-emerald-500', esMejor);
+      card.classList.toggle('border-slate-200', !esMejor);
+      badge.classList.toggle('hidden', !esMejor);
+
+      document.getElementById(`${key}-mensual`)!.textContent = formatoEUR(data.netoMensual);
+      document.getElementById(`${key}-anual`)!.textContent = formatoEUR(data.netoAnual);
+      document.getElementById(`${key}-irpf`)!.textContent = formatoEUR(data.cuotaIRPF);
+      document.getElementById(`${key}-efectivo`)!.textContent = `${data.tipoEfectivo.toFixed(2)} %`;
+
+      const diff = data.netoAnual - maxNeto;
+      const diffEl = document.getElementById(`${key}-diff`)!;
+      if (Math.abs(diff) < 0.01) {
+        diffEl.textContent = 'Mejor opción (0 €)';
+        diffEl.className = 'font-bold text-emerald-600';
+      } else {
+        diffEl.textContent = `${formatoEUR(diff)} / año`;
+        diffEl.className = 'font-semibold text-rose-600';
+      }
+    });
+  }
+
+  ['cmp-bruto', 'cmp-pagas', 'cmp-edad', 'cmp-hijos'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+
+  document.querySelectorAll<HTMLButtonElement>('.preset-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      (document.getElementById('cmp-bruto') as HTMLInputElement).value = btn.dataset.preset!;
+      actualizar();
+    });
+  });
+
+  actualizar();
+</script>
