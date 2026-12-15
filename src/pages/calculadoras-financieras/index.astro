@@ -1,0 +1,194 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+import { CALCULADORAS } from '../../data/calculadoras';
+
+const categorias = ['Inversión y Ahorro', 'Inmobiliario y Deuda', 'Sueldos e IRPF'] as const;
+
+const faqsHub = [
+  {
+    pregunta: '¿Son gratuitas todas las calculadoras financieras de MundoTrading?',
+    respuesta: 'Sí, todas las herramientas son 100 % gratuitas, no requieren registro y realizan los cálculos al instante en tu navegador.'
+  },
+  {
+    pregunta: '¿Qué diferencia hay entre el IRPF de España, País Vasco y Navarra?',
+    respuesta: 'España aplica el régimen fiscal común (estatal + autonómico), mientras que País Vasco y Navarra cuentan con regímenes forales propios con escalas de gravamen, mínimos personales y deducciones específicas. Puedes comprobar la diferencia exacta con nuestra comparativa simultánea.'
+  },
+  {
+    pregunta: '¿Cómo se calcula la rentabilidad neta frente a la bruta en un alquiler?',
+    respuesta: 'La rentabilidad bruta divide los ingresos anuales entre el precio de compra, mientras que la rentabilidad neta descuenta los impuestos de compra (ITP/IVA), notaría, IBI, comunidad, seguro de hogar/impago y mantenimiento.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadoras Financieras Online Gratis | MundoTrading"
+  description="Suite completa de calculadoras financieras en español: interés compuesto, jubilación, hipotecas, VAN y TIR, alquiler, sueldo neto e IRPF en España, País Vasco y Navarra."
+  slug=""
+  h1="Calculadoras Financieras"
+  subtitle="Herramientas gratuitas y precisas para planificar tus inversiones, analizar hipotecas, optimizar deudas y calcular tu sueldo neto e IRPF en España, País Vasco y Navarra."
+  faqs={faqsHub}
+>
+  <div class="hub-search-bar mt-card">
+    <label for="buscador-calc" class="sr-only">Buscar calculadora</label>
+    <input
+      id="buscador-calc"
+      type="search"
+      placeholder="Filtrar calculadora (ej. IRPF, hipoteca, interés compuesto, Navarra, alquiler...)"
+      autocomplete="off"
+    />
+  </div>
+
+  {categorias.map((cat) => {
+    const items = CALCULADORAS.filter((c) => c.categoria === cat);
+    return (
+      <section class="hub-category" data-category={cat}>
+        <h2>{cat}</h2>
+        <div class="hub-grid">
+          {items.map((calc) => (
+            <a
+              href={`/calculadoras-financieras/${calc.slug}/`}
+              class="hub-card mt-card"
+              data-search={`${calc.titulo} ${calc.descripcion} ${calc.categoria}`.toLowerCase()}
+            >
+              <div class="hub-card-top">
+                <span class="mt-tag">{calc.categoria}</span>
+                {calc.badge && <span class="hub-badge">{calc.badge}</span>}
+              </div>
+              <h3>{calc.titulo}</h3>
+              <p>{calc.descripcion}</p>
+              <span class="hub-cta">Abrir calculadora →</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    );
+  })}
+
+  <section class="hub-seo-guide mt-card">
+    <h2>Planificación financiera y fiscal con datos reales</h2>
+    <p>
+      Tomar buenas decisiones con tu dinero exige pasar de las estimaciones aproximadas a los números exactos. En esta sección de <strong>MundoTrading</strong> reunimos 13 calculadoras diseñadas para cubrir las tres áreas clave de las finanzas personales y la inversión:
+    </p>
+    <ul>
+      <li><strong>Inversión y largo plazo:</strong> proyecta el crecimiento exponencial con el interés compuesto, prepara tu retiro, mide el impacto real de la inflación y evalúa proyectos mediante VAN y TIR.</li>
+      <li><strong>Inmobiliario y financiación:</strong> calcula cuotas hipotecarias, diseña un plan de amortización de deudas y mide la rentabilidad neta real de una vivienda en alquiler.</li>
+      <li><strong>Fiscalidad laboral en España:</strong> obtén tu salario neto mensual y compara al céntimo la tributación por IRPF entre Régimen Común, País Vasco y Navarra.</li>
+    </ul>
+  </section>
+</CalculadoraLayout>
+
+<script>
+  const input = document.getElementById('buscador-calc') as HTMLInputElement | null;
+  const cards = document.querySelectorAll<HTMLElement>('.hub-card');
+  const sections = document.querySelectorAll<HTMLElement>('.hub-category');
+
+  input?.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    cards.forEach((card) => {
+      const text = card.dataset.search || '';
+      card.style.display = text.includes(q) ? 'flex' : 'none';
+    });
+    sections.forEach((sec) => {
+      const visible = Array.from(sec.querySelectorAll<HTMLElement>('.hub-card')).some(
+        (c) => c.style.display !== 'none'
+      );
+      sec.style.display = visible ? 'block' : 'none';
+    });
+  });
+</script>
+
+<style>
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .hub-search-bar {
+    margin-bottom: 2rem;
+    padding: 1rem;
+  }
+  .hub-search-bar input {
+    width: 100%;
+    padding: 0.8rem 1rem;
+    font-size: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    outline: none;
+  }
+  .hub-search-bar input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+  }
+  .hub-category {
+    margin-bottom: 2.75rem;
+  }
+  .hub-category h2 {
+    font-size: 1.45rem;
+    margin: 0 0 1.15rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--border);
+  }
+  .hub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 1.25rem;
+  }
+  .hub-card {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .hub-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--primary);
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+  }
+  .hub-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .hub-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #fef3c7;
+    color: #92400e;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+  }
+  .hub-card h3 {
+    font-size: 1.15rem;
+    margin: 0.85rem 0 0.5rem;
+    line-height: 1.3;
+  }
+  .hub-card p {
+    font-size: 0.94rem;
+    color: var(--muted);
+    margin: 0 0 1.25rem;
+    flex-grow: 1;
+  }
+  .hub-cta {
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--primary);
+  }
+  .hub-seo-guide {
+    margin-top: 2.5rem;
+  }
+  .hub-seo-guide h2 {
+    margin-top: 0;
+    font-size: 1.35rem;
+  }
+  .hub-seo-guide ul {
+    padding-left: 1.25rem;
+    margin-bottom: 0;
+  }
+  .hub-seo-guide li {
+    margin-bottom: 0.5rem;
+  }
+</style>
