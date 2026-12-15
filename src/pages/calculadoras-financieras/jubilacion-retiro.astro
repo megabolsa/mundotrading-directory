@@ -1,0 +1,158 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Qué es la regla del 4 % para calcular el capital de jubilación?',
+    respuesta: 'La regla del 4 % (basada en el Estudio Trinity) establece que puedes retirar anualmente el 4 % de tu cartera invertida (ajustado por inflación) con una probabilidad muy alta de no agotar el capital durante al menos 30 años. Esto equivale a necesitar un patrimonio igual a 25 veces tus gastos anuales deseados.'
+  },
+  {
+    pregunta: '¿Debo contar con la pensión pública en este cálculo?',
+    respuesta: 'Si vas a recibir pensión pública, introduce en "Renta mensual deseada" únicamente el complemento adicional que quieres obtener de tus inversiones para mantener tu nivel de vida.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Jubilación y Libertad Financiera (FIRE) | MundoTrading"
+  description="Calcula cuánto dinero necesitas ahorrar para tu jubilación o retiro anticipado, qué renta mensual generará tu cartera y cuánto debes invertir cada mes."
+  slug="jubilacion-retiro"
+  h1="Calculadora de Jubilación o Retiro"
+  subtitle="Calcula el patrimonio necesario para complementar tu pensión o alcanzar la independencia financiera y comprueba si tu ritmo de ahorro actual es suficiente."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Tu plan de retiro</h2>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="jb-edad-actual" class="block text-sm font-medium text-slate-700 mb-1">Edad actual</label>
+          <input id="jb-edad-actual" type="number" value="35" min="18" max="80" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="jb-edad-retiro" class="block text-sm font-medium text-slate-700 mb-1">Edad de retiro</label>
+          <input id="jb-edad-retiro" type="number" value="65" min="25" max="90" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="jb-ahorro-actual" class="block text-sm font-medium text-slate-700 mb-1">Capital ya invertido (€)</label>
+          <input id="jb-ahorro-actual" type="number" value="15000" min="0" step="1000" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="jb-ahorro-mensual" class="block text-sm font-medium text-slate-700 mb-1">Ahorro mensual (€)</label>
+          <input id="jb-ahorro-mensual" type="number" value="400" min="0" step="50" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div>
+        <label for="jb-renta-deseada" class="block text-sm font-medium text-slate-700 mb-1">Renta mensual deseada en el retiro (€/mes)</label>
+        <input id="jb-renta-deseada" type="number" value="1500" min="100" step="100" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="jb-rentabilidad" class="block text-sm font-medium text-slate-700 mb-1">Rentabilidad real (%)</label>
+          <input id="jb-rentabilidad" type="number" value="6" min="0" max="25" step="0.5" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="jb-tasa-retiro" class="block text-sm font-medium text-slate-700 mb-1">Tasa retiro anual (%)</label>
+          <input id="jb-tasa-retiro" type="number" value="4" min="1" max="10" step="0.25" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+      <p class="text-xs text-slate-500">* Usar rentabilidad real (descontando inflación, p. ej. 6 %) permite interpretar la renta futura en euros de hoy.</p>
+    </div>
+
+    <div class="lg:col-span-7 space-y-5">
+      <div id="jb-banner" class="bg-slate-900 text-white rounded-xl p-6">
+        <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">Diagnóstico de tu jubilación</span>
+        <div id="jb-diagnostico" class="text-lg sm:text-xl font-bold mt-1">—</div>
+        <p id="jb-subdiagnostico" class="text-sm text-slate-300 mt-1">—</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Capital que acumularás</span>
+          <div id="jb-cap-proyectado" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+          <p id="jb-renta-proyectada" class="text-xs text-emerald-600 font-semibold mt-1">Renta sostenible: —/mes</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Capital objetivo necesario</span>
+          <div id="jb-cap-objetivo" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+          <p id="jb-ahorro-necesario" class="text-xs text-slate-600 font-semibold mt-1">Ahorro mensual necesario: —</p>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <div class="flex justify-between text-xs font-semibold mb-2">
+          <span class="text-slate-700">Progreso proyectado hacia tu objetivo</span>
+          <span id="jb-pct-texto" class="text-emerald-600">0 %</span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="jb-barra" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</CalculadoraLayout>
+
+<script>
+  const fmt = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+
+  function actualizar() {
+    const edadActual = Math.max(18, Number((document.getElementById('jb-edad-actual') as HTMLInputElement).value) || 35);
+    const edadRetiro = Math.max(edadActual + 1, Number((document.getElementById('jb-edad-retiro') as HTMLInputElement).value) || 65);
+    const ahorroActual = Math.max(0, Number((document.getElementById('jb-ahorro-actual') as HTMLInputElement).value) || 0);
+    const ahorroMensual = Math.max(0, Number((document.getElementById('jb-ahorro-mensual') as HTMLInputElement).value) || 0);
+    const rentaDeseada = Math.max(0, Number((document.getElementById('jb-renta-deseada') as HTMLInputElement).value) || 0);
+    const rentabilidad = Math.max(0, Number((document.getElementById('jb-rentabilidad') as HTMLInputElement).value) || 0);
+    const tasaRetiro = Math.max(0.5, Number((document.getElementById('jb-tasa-retiro') as HTMLInputElement).value) || 4);
+
+    const anos = edadRetiro - edadActual;
+    const meses = anos * 12;
+    const rM = Math.pow(1 + rentabilidad / 100, 1 / 12) - 1;
+
+    const factor = rM > 0 ? Math.pow(1 + rM, meses) : 1;
+    const capProyectado =
+      rM > 0
+        ? ahorroActual * factor + ahorroMensual * ((factor - 1) / rM)
+        : ahorroActual + ahorroMensual * meses;
+
+    const capObjetivo = (rentaDeseada * 12) / (tasaRetiro / 100);
+    const rentaSostenible = (capProyectado * (tasaRetiro / 100)) / 12;
+
+    const falta = capObjetivo - ahorroActual * factor;
+    let ahorroNecesario = 0;
+    if (falta > 0) {
+      ahorroNecesario = rM > 0 ? (falta * rM) / (factor - 1) : falta / meses;
+    }
+
+    const cobertura = capObjetivo > 0 ? Math.min(100, (capProyectado / capObjetivo) * 100) : 100;
+
+    document.getElementById('jb-cap-proyectado')!.textContent = fmt(capProyectado);
+    document.getElementById('jb-renta-proyectada')!.textContent = `Renta sostenible: ${fmt(rentaSostenible)} / mes`;
+    document.getElementById('jb-cap-objetivo')!.textContent = fmt(capObjetivo);
+    document.getElementById('jb-ahorro-necesario')!.textContent = `Ahorro requerido: ${fmt(ahorroNecesario)} / mes`;
+
+    document.getElementById('jb-pct-texto')!.textContent = `${cobertura.toFixed(1)} % del objetivo`;
+    (document.getElementById('jb-barra') as HTMLElement).style.width = `${cobertura}%`;
+
+    const diag = document.getElementById('jb-diagnostico')!;
+    const sub = document.getElementById('jb-subdiagnostico')!;
+    if (capProyectado >= capObjetivo) {
+      diag.textContent = `Objetivo cumplido a los ${edadRetiro} años (+${fmt(capProyectado - capObjetivo)} de margen)`;
+      sub.textContent = `Podrás retirar ${fmt(rentaSostenible)}/mes aplicando la regla del ${tasaRetiro} %.`;
+    } else {
+      diag.textContent = `Te faltan ${fmt(capObjetivo - capProyectado)} para cubrir el 100 % de tu renta objetivo`;
+      sub.textContent = `Necesitarías aumentar tu ahorro mensual de ${fmt(ahorroMensual)} a ${fmt(ahorroNecesario)} durante ${anos} años.`;
+    }
+  }
+
+  ['jb-edad-actual', 'jb-edad-retiro', 'jb-ahorro-actual', 'jb-ahorro-mensual', 'jb-renta-deseada', 'jb-rentabilidad', 'jb-tasa-retiro'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+  actualizar();
+</script>
