@@ -1,207 +1,161 @@
 ---
-interface Props {
-  title: string;
-  description?: string;
+import BaseLayout from './BaseLayout.astro';
+import { CALCULADORAS } from '../data/calculadoras';
+
+export interface FAQItem {
+  pregunta: string;
+  respuesta: string;
 }
 
-const {
-  title,
-  description = "Cotizaciones, PER, dividendos y gráficos de velas de bolsas globales y ETFs en MundoTrading."
-} = Astro.props;
+export interface Props {
+  title: string;
+  description: string;
+  slug: string;
+  h1: string;
+  subtitle: string;
+  faqs?: FAQItem[];
+}
 
-const currentPath = Astro.url.pathname;
+const { title, description, slug, h1, subtitle, faqs = [] } = Astro.props;
+const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, '') : 'https://mundotrading.net';
+const currentPath = slug ? `/calculadoras-financieras/${slug}/` : '/calculadoras-financieras/';
+const canonicalUrl = `${siteUrl}${currentPath}`;
+
+const relacionadas = CALCULADORAS.filter((c) => c.slug !== slug).slice(0, 6);
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${siteUrl}/` },
+    { '@type': 'ListItem', position: 2, name: 'Calculadoras Financieras', item: `${siteUrl}/calculadoras-financieras/` },
+    ...(slug ? [{ '@type': 'ListItem', position: 3, name: h1, item: canonicalUrl }] : [])
+  ]
+};
+
+const appSchema = slug
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: h1,
+      description: description,
+      url: canonicalUrl,
+      applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Web',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }
+    }
+  : null;
+
+const faqSchema =
+  faqs.length > 0
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.pregunta,
+          acceptedAnswer: { '@type': 'Answer', text: f.respuesta }
+        }))
+      }
+    : null;
 ---
 
-<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <slot name="head" />
-    <!-- Google Analytics 4 (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-HT23L48X0T"></script>
-    <script is:inline>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-HT23L48X0T');
-    </script>
-  </head>
-  <body class="min-h-screen bg-slate-50 text-slate-900 flex flex-col antialiased">
-    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <a href="/" class="flex items-center gap-2.5 font-bold text-lg tracking-tight">
-          <span class="w-8 h-8 rounded-lg bg-emerald-500 text-slate-950 flex items-center justify-center font-extrabold">
-            MT
-          </span>
-          <span>Mundo<span class="text-emerald-400">Trading</span></span>
-        </a>
+<BaseLayout title={title} description={description}>
+  <Fragment slot="head">
+    <link rel="canonical" href={canonicalUrl} />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:site_name" content="MundoTrading.net" />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
+    {appSchema && <script type="application/ld+json" set:html={JSON.stringify(appSchema)} />}
+    {faqSchema && <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />}
+  </Fragment>
 
-        <nav class="flex items-center gap-4 sm:gap-6 text-sm font-medium">
-          <a
-            href="/"
-            class:list={[
-              "transition-colors hover:text-emerald-400",
-              currentPath === "/" ? "text-emerald-400 font-semibold" : "text-slate-300"
-            ]}
-          >
-            Portada
+  <!-- Cabecera Hero idéntica al estilo de MundoTrading -->
+  <section class="bg-slate-900 text-white py-10 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-4">
+        <a href="/" class="hover:text-emerald-400 transition-colors">Inicio</a>
+        <span>/</span>
+        {slug ? (
+          <>
+            <a href="/calculadoras-financieras/" class="hover:text-emerald-400 transition-colors">
+              Calculadoras Financieras
+            </a>
+            <span>/</span>
+            <span class="text-slate-200 font-medium" aria-current="page">{h1}</span>
+          </>
+        ) : (
+          <span class="text-slate-200 font-medium" aria-current="page">Calculadoras Financieras</span>
+        )}
+      </nav>
+
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-4">
+        Herramientas Financieras · 100 % Gratuitas
+      </div>
+
+      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white mb-3">
+        {h1}
+      </h1>
+      <p class="text-slate-300 text-base sm:text-lg max-w-3xl leading-relaxed">
+        {subtitle}
+      </p>
+    </div>
+  </section>
+
+  <!-- Contenido principal -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <slot />
+
+    {faqs.length > 0 && (
+      <section class="mt-12" aria-labelledby="faq-heading">
+        <h2 id="faq-heading" class="text-xl sm:text-2xl font-bold text-slate-900 mb-4">
+          Preguntas frecuentes
+        </h2>
+        <div class="space-y-3">
+          {faqs.map((faq) => (
+            <details class="group bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+              <summary class="font-semibold text-slate-900 cursor-pointer list-none flex items-center justify-between gap-4">
+                <span>{faq.pregunta}</span>
+                <span class="text-emerald-600 font-bold text-lg group-open:rotate-45 transition-transform">+</span>
+              </summary>
+              <p class="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+                {faq.respuesta}
+              </p>
+            </details>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {slug && (
+      <aside class="mt-14 pt-8 border-t border-slate-200" aria-labelledby="related-heading">
+        <div class="flex flex-wrap items-baseline justify-between gap-4 mb-6">
+          <h2 id="related-heading" class="text-xl font-bold text-slate-900">
+            Otras calculadoras financieras de MundoTrading
+          </h2>
+          <a href="/calculadoras-financieras/" class="text-sm font-semibold text-emerald-600 hover:text-emerald-700">
+            Ver las 13 calculadoras →
           </a>
-
-          <a
-            href="/etfs/"
-            class:list={[
-              "transition-colors hover:text-emerald-400",
-              currentPath.startsWith("/etfs") ? "text-emerald-400 font-semibold" : "text-slate-300"
-            ]}
-          >
-            ETFs
-          </a>
-
-          <a
-            href="/calculadoras-financieras/"
-            class:list={[
-              "transition-colors hover:text-emerald-400",
-              currentPath.startsWith("/calculadoras-financieras") ? "text-emerald-400 font-semibold" : "text-slate-300"
-            ]}
-          >
-            Calculadoras
-          </a>
-
-          <div class="relative group">
-            <button
-              type="button"
-              class:list={[
-                "flex items-center gap-1.5 py-2 transition-colors hover:text-emerald-400 focus:outline-none",
-                currentPath.startsWith("/mercados") ? "text-emerald-400 font-semibold" : "text-slate-300"
-              ]}
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {relacionadas.map((item) => (
+            <a
+              href={`/calculadoras-financieras/${item.slug}/`}
+              class="bg-white border border-slate-200 rounded-xl p-5 hover:border-emerald-500 hover:shadow-md transition-all flex flex-col"
             >
-              <span>Mercados</span>
-              <svg class="w-4 h-4 text-slate-400 group-hover:text-emerald-400 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
-
-            <div class="absolute right-0 mt-0 w-72 rounded-xl bg-white text-slate-800 shadow-xl border border-slate-200 py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all duration-150 z-50">
-              <div class="px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Bolsa Española (BME)
-              </div>
-              <a
-                href="/mercados/ibex-35/"
-                class:list={[
-                  "block px-4 py-2 text-sm hover:bg-slate-50 transition-colors",
-                  currentPath.startsWith("/mercados/ibex-35") ? "bg-emerald-50/70 text-emerald-700 font-semibold" : "text-slate-700"
-                ]}
-              >
-                <div class="font-semibold">IBEX 35</div>
-                <div class="text-xs text-slate-500">Las 35 mayores cotizadas de España</div>
-              </a>
-              <a
-                href="/mercados/mercado-continuo/"
-                class:list={[
-                  "block px-4 py-2 text-sm hover:bg-slate-50 transition-colors border-t border-slate-100",
-                  currentPath.startsWith("/mercados/mercado-continuo") ? "bg-emerald-50/70 text-emerald-700 font-semibold" : "text-slate-700"
-                ]}
-              >
-                <div class="font-semibold">Mercado Continuo Español</div>
-                <div class="text-xs text-slate-500">Todas las acciones del SIBE</div>
-              </a>
-
-              <div class="px-3.5 py-1.5 mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-t border-slate-100">
-                Bolsa Europea
-              </div>
-              <a
-                href="/mercados/euro-stoxx-50/"
-                class:list={[
-                  "block px-4 py-2 text-sm hover:bg-slate-50 transition-colors",
-                  currentPath.startsWith("/mercados/euro-stoxx-50") ? "bg-emerald-50/70 text-emerald-700 font-semibold" : "text-slate-700"
-                ]}
-              >
-                <div class="font-semibold">Euro Stoxx 50</div>
-                <div class="text-xs text-slate-500">Los 50 gigantes de la Zona Euro</div>
-              </a>
-              <a
-                href="/mercados/cac-40/"
-                class:list={[
-                  "block px-4 py-2 text-sm hover:bg-slate-50 transition-colors border-t border-slate-100",
-                  currentPath.startsWith("/mercados/cac-40") ? "bg-emerald-50/70 text-emerald-700 font-semibold" : "text-slate-700"
-                ]}
-              >
-                <div class="font-semibold">CAC 40 (Francia)</div>
-                <div class="text-xs text-slate-500">Las 40 mayores empresas de París</div>
-              </a>
-              <a
-                href="/mercados/dax-40/"
-                class:list={[
-                  "block px-4 py-2 text-sm hover:bg-slate-50 transition-colors border-t border-slate-100",
-                  currentPath.startsWith("/mercados/dax-40") ? "bg-emerald-50/70 text-emerald-700 font-semibold" : "text-slate-700"
-                ]}
-              >
-                <div class="font-semibold">DAX 40 (Alemania)</div>
-                <div class="text-xs text-slate-500">Las 40 mayores empresas de Fráncfort</div>
-              </a>
-              <a
-                href="/mercados/ftse-mib/"
-                class:list={[
-                  "block px-4 py-2 text-sm hover:bg-slate-50 transition-colors border-t border-slate-100",
-                  currentPath.startsWith("/mercados/ftse-mib") ? "bg-emerald-50/70 text-emerald-700 font-semibold" : "text-slate-700"
-                ]}
-              >
-                <div class="font-semibold">FTSE MIB (Italia)</div>
-                <div class="text-xs text-slate-500">Las 40 mayores empresas de Milán</div>
-              </a>
-              <a
-                href="/mercados/ftse-100/"
-                class:list={[
-                  "block px-4 py-2 text-sm hover:bg-slate-50 transition-colors border-t border-slate-100",
-                  currentPath.startsWith("/mercados/ftse-100") ? "bg-emerald-50/70 text-emerald-700 font-semibold" : "text-slate-700"
-                ]}
-              >
-                <div class="font-semibold">FTSE 100 (Reino Unido)</div>
-                <div class="text-xs text-slate-500">Las 100 mayores empresas de Londres</div>
-              </a>
-
-              <div class="px-3.5 py-1.5 mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-t border-slate-100">
-                Bolsa Estadounidense (Wall Street)
-              </div>
-              <a
-                href="/mercados/nasdaq-100/"
-                class:list={[
-                  "block px-4 py-2 text-sm hover:bg-slate-50 transition-colors",
-                  currentPath.startsWith("/mercados/nasdaq-100") ? "bg-emerald-50/70 text-emerald-700 font-semibold" : "text-slate-700"
-                ]}
-              >
-                <div class="font-semibold">Nasdaq 100</div>
-                <div class="text-xs text-slate-500">Grandes tecnológicas y crecimiento</div>
-              </a>
-              <a
-                href="/mercados/dow-jones/"
-                class:list={[
-                  "block px-4 py-2 text-sm hover:bg-slate-50 transition-colors border-t border-slate-100",
-                  currentPath.startsWith("/mercados/dow-jones") ? "bg-emerald-50/70 text-emerald-700 font-semibold" : "text-slate-700"
-                ]}
-              >
-                <div class="font-semibold">Dow Jones 30</div>
-                <div class="text-xs text-slate-500">Las 30 mayores corporaciones de EE. UU.</div>
-              </a>
-            </div>
-          </div>
-        </nav>
-      </div>
-    </header>
-
-    <main class="flex-1">
-      <slot />
-    </main>
-
-    <footer class="bg-slate-900 text-slate-400 border-t border-slate-800 mt-16">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-        <p>© {new Date().getFullYear()} MundoTrading.net — Directorio de Bolsa Global, ETFs y <a href="/calculadoras-financieras/" class="text-emerald-400 hover:underline">Calculadoras Financieras</a>.</p>
-        <p>Datos orientativos actualizados automáticamente. No constituye asesoramiento financiero ni fiscal.</p>
-      </div>
-    </footer>
-  </body>
-</html>
+              <span class="self-start text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                {item.categoria}
+              </span>
+              <h3 class="font-bold text-slate-900 mt-3 mb-1.5 text-base">{item.titulo}</h3>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">{item.descripcion}</p>
+            </a>
+          ))}
+        </div>
+      </aside>
+    )}
+  </div>
+</BaseLayout>
