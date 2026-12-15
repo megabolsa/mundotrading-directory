@@ -28,35 +28,70 @@ const faqsHub = [
   subtitle="Herramientas gratuitas y precisas para planificar tus inversiones, analizar hipotecas, optimizar deudas y calcular tu sueldo neto e IRPF en España, País Vasco y Navarra."
   faqs={faqsHub}
 >
-  <div class="hub-search-bar mt-card">
-    <label for="buscador-calc" class="sr-only">Buscar calculadora</label>
-    <input
-      id="buscador-calc"
-      type="search"
-      placeholder="Filtrar calculadora (ej. IRPF, hipoteca, interés compuesto, Navarra, alquiler...)"
-      autocomplete="off"
-    />
+  <!-- Accesos rápidos y buscador -->
+  <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-sm mb-8 space-y-4">
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="#cat-inversion" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-colors">
+        Inversión y Ahorro (5)
+      </a>
+      <a href="#cat-inmobiliario" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-colors">
+        Inmobiliario y Deuda (3)
+      </a>
+      <a href="#cat-irpf" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-colors">
+        Sueldos e IRPF (5)
+      </a>
+      <a href="/calculadoras-financieras/comparativa-irpf/" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition-colors">
+        Comparativa IRPF España vs País Vasco vs Navarra →
+      </a>
+    </div>
+
+    <div>
+      <label for="buscador-calc" class="sr-only">Buscar calculadora</label>
+      <input
+        id="buscador-calc"
+        type="search"
+        placeholder="Filtrar calculadora (ej. IRPF, hipoteca, interés compuesto, Navarra, alquiler...)"
+        autocomplete="off"
+        class="w-full px-4 py-2.5 text-sm sm:text-base border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+      />
+    </div>
   </div>
 
-  {categorias.map((cat) => {
+  <!-- Bloques por categoría -->
+  {categorias.map((cat, idx) => {
     const items = CALCULADORAS.filter((c) => c.categoria === cat);
+    const anchorId = idx === 0 ? 'cat-inversion' : idx === 1 ? 'cat-inmobiliario' : 'cat-irpf';
     return (
-      <section class="hub-category" data-category={cat}>
-        <h2>{cat}</h2>
-        <div class="hub-grid">
+      <section id={anchorId} class="hub-category mb-12 scroll-mt-24" data-category={cat}>
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 pb-2.5 mb-5 border-b border-slate-200">
+          {cat}
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {items.map((calc) => (
             <a
               href={`/calculadoras-financieras/${calc.slug}/`}
-              class="hub-card mt-card"
+              class="hub-card bg-white border border-slate-200 rounded-xl p-6 shadow-sm hover:border-emerald-500 hover:shadow-md transition-all flex flex-col"
               data-search={`${calc.titulo} ${calc.descripcion} ${calc.categoria}`.toLowerCase()}
             >
-              <div class="hub-card-top">
-                <span class="mt-tag">{calc.categoria}</span>
-                {calc.badge && <span class="hub-badge">{calc.badge}</span>}
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                  {calc.categoria}
+                </span>
+                {calc.badge && (
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                    {calc.badge}
+                  </span>
+                )}
               </div>
-              <h3>{calc.titulo}</h3>
-              <p>{calc.descripcion}</p>
-              <span class="hub-cta">Abrir calculadora →</span>
+              <h3 class="text-lg font-bold text-slate-900 mb-2 leading-snug">
+                {calc.titulo}
+              </h3>
+              <p class="text-sm text-slate-600 leading-relaxed mb-5 flex-1">
+                {calc.descripcion}
+              </p>
+              <span class="text-sm font-semibold text-emerald-600">
+                Abrir calculadora →
+              </span>
             </a>
           ))}
         </div>
@@ -64,12 +99,15 @@ const faqsHub = [
     );
   })}
 
-  <section class="hub-seo-guide mt-card">
-    <h2>Planificación financiera y fiscal con datos reales</h2>
-    <p>
+  <!-- Bloque de contenido SEO -->
+  <section class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm mt-8">
+    <h2 class="text-xl font-bold text-slate-900 mb-3">
+      Planificación financiera y fiscal con datos reales
+    </h2>
+    <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-4">
       Tomar buenas decisiones con tu dinero exige pasar de las estimaciones aproximadas a los números exactos. En esta sección de <strong>MundoTrading</strong> reunimos 13 calculadoras diseñadas para cubrir las tres áreas clave de las finanzas personales y la inversión:
     </p>
-    <ul>
+    <ul class="space-y-2 text-sm sm:text-base text-slate-600 list-disc pl-5">
       <li><strong>Inversión y largo plazo:</strong> proyecta el crecimiento exponencial con el interés compuesto, prepara tu retiro, mide el impacto real de la inflación y evalúa proyectos mediante VAN y TIR.</li>
       <li><strong>Inmobiliario y financiación:</strong> calcula cuotas hipotecarias, diseña un plan de amortización de deudas y mide la rentabilidad neta real de una vivienda en alquiler.</li>
       <li><strong>Fiscalidad laboral en España:</strong> obtén tu salario neto mensual y compara al céntimo la tributación por IRPF entre Régimen Común, País Vasco y Navarra.</li>
@@ -96,99 +134,3 @@ const faqsHub = [
     });
   });
 </script>
-
-<style>
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-  }
-  .hub-search-bar {
-    margin-bottom: 2rem;
-    padding: 1rem;
-  }
-  .hub-search-bar input {
-    width: 100%;
-    padding: 0.8rem 1rem;
-    font-size: 1rem;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    outline: none;
-  }
-  .hub-search-bar input:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
-  }
-  .hub-category {
-    margin-bottom: 2.75rem;
-  }
-  .hub-category h2 {
-    font-size: 1.45rem;
-    margin: 0 0 1.15rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 2px solid var(--border);
-  }
-  .hub-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-    gap: 1.25rem;
-  }
-  .hub-card {
-    display: flex;
-    flex-direction: column;
-    text-decoration: none;
-    color: inherit;
-    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-  }
-  .hub-card:hover {
-    transform: translateY(-3px);
-    border-color: var(--primary);
-    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
-  }
-  .hub-card-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .hub-badge {
-    font-size: 0.72rem;
-    font-weight: 700;
-    background: #fef3c7;
-    color: #92400e;
-    padding: 0.2rem 0.55rem;
-    border-radius: 999px;
-  }
-  .hub-card h3 {
-    font-size: 1.15rem;
-    margin: 0.85rem 0 0.5rem;
-    line-height: 1.3;
-  }
-  .hub-card p {
-    font-size: 0.94rem;
-    color: var(--muted);
-    margin: 0 0 1.25rem;
-    flex-grow: 1;
-  }
-  .hub-cta {
-    font-weight: 600;
-    font-size: 0.92rem;
-    color: var(--primary);
-  }
-  .hub-seo-guide {
-    margin-top: 2.5rem;
-  }
-  .hub-seo-guide h2 {
-    margin-top: 0;
-    font-size: 1.35rem;
-  }
-  .hub-seo-guide ul {
-    padding-left: 1.25rem;
-    margin-bottom: 0;
-  }
-  .hub-seo-guide li {
-    margin-bottom: 0.5rem;
-  }
-</style>
