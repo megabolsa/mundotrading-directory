@@ -1,0 +1,216 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Cómo se calcula la cuota de una hipoteca o préstamo en España?',
+    respuesta: 'En España se utiliza casi de forma universal el sistema de amortización francés, en el que la cuota mensual es constante (si el tipo es fijo). Durante los primeros años se paga una mayor proporción de intereses y menos capital, mientras que en la recta final ocurre lo contrario.'
+  },
+  {
+    pregunta: '¿Qué diferencia hay entre TIN y TAE en una hipoteca?',
+    respuesta: 'El TIN (Tipo de Interés Nominal) es el porcentaje puro que cobra el banco por prestar el dinero y el que se utiliza para calcular la cuota mensual. La TAE (Tasa Anual Equivalente) incorpora además comisiones de apertura y gastos asociados, sirviendo para comparar ofertas entre bancos.'
+  },
+  {
+    pregunta: '¿Cuánto se ahorra haciendo amortizaciones anticipadas?',
+    respuesta: 'Aportar una cantidad extra cada mes (o de forma puntual) reduce directamente el capital pendiente sobre el que se calculan los intereses futuros, acortando la duración del préstamo y recortando miles de euros en intereses totales.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Hipotecas y Préstamos (Cuota y Amortización) | MundoTrading"
+  description="Calcula la cuota mensual de tu hipoteca o préstamo personal, el total de intereses pagados y el cuadro de amortización francés año a año."
+  slug="hipotecas-prestamos"
+  h1="Calculadora de Hipotecas y Préstamos"
+  subtitle="Simula tu cuota mensual según el sistema francés, comprueba cuánto pagarás en intereses y calcula el ahorro al realizar aportaciones extra."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario -->
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Condiciones del préstamo</h2>
+
+      <div>
+        <label for="hp-capital" class="block text-sm font-medium text-slate-700 mb-1">Importe del préstamo / hipoteca (€)</label>
+        <input id="hp-capital" type="number" value="180000" min="500" step="1000" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="hp-tin" class="block text-sm font-medium text-slate-700 mb-1">Interés anual TIN (%)</label>
+          <input id="hp-tin" type="number" value="3.10" min="0" max="40" step="0.05" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label for="hp-anos" class="block text-sm font-medium text-slate-700 mb-1">Plazo (años)</label>
+          <input id="hp-anos" type="number" value="25" min="1" max="40" step="1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div>
+        <label for="hp-extra" class="block text-sm font-medium text-slate-700 mb-1">Amortización anticipada extra (€/mes)</label>
+        <input id="hp-extra" type="number" value="0" min="0" step="25" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        <p class="text-[11px] text-slate-500 mt-1">Opcional: simula cuánto tiempo e intereses ahorras pagando un extra cada mes.</p>
+      </div>
+    </div>
+
+    <!-- Resultados -->
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-400 font-semibold">Cuota Mensual Base</span>
+          <div id="hp-cuota" class="text-2xl font-extrabold text-emerald-400 mt-1">—</div>
+          <p id="hp-cuota-nota" class="text-[11px] text-slate-400 mt-1">Sistema francés</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Total Intereses</span>
+          <div id="hp-intereses" class="text-2xl font-extrabold text-rose-600 mt-1">—</div>
+          <p id="hp-ahorro-extra" class="text-[11px] text-emerald-600 font-semibold mt-1"></p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Coste Total Pagado</span>
+          <div id="hp-total" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+          <p id="hp-plazo-real" class="text-[11px] text-slate-500 mt-1">—</p>
+        </div>
+      </div>
+
+      <!-- Barra proporción Capital vs Intereses -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <div class="flex justify-between text-xs font-semibold mb-2">
+          <span class="text-slate-700">Capital prestado (<span id="hp-pct-cap">0%</span>)</span>
+          <span class="text-rose-600">Intereses del banco (<span id="hp-pct-int">0%</span>)</span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex">
+          <div id="hp-bar-cap" class="bg-slate-800 h-full transition-all duration-300" style="width: 70%"></div>
+          <div id="hp-bar-int" class="bg-rose-500 h-full transition-all duration-300" style="width: 30%"></div>
+        </div>
+      </div>
+
+      <!-- Cuadro de amortización anual -->
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-4">Cuadro de amortización anual</h3>
+        <div class="overflow-x-auto max-h-80 overflow-y-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
+              <tr>
+                <th class="py-2.5 px-3">Año</th>
+                <th class="py-2.5 px-3 text-right">Capital Amortizado</th>
+                <th class="py-2.5 px-3 text-right">Intereses Pagados</th>
+                <th class="py-2.5 px-3 text-right">Capital Pendiente</th>
+              </tr>
+            </thead>
+            <tbody id="hp-tabla" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</CalculadoraLayout>
+
+<script>
+  const fmt = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
+  const fmt0 = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+
+  function simularPrestamo(capital: number, tinAnual: number, anos: number, extraMensual: number) {
+    const mesesTotales = anos * 12;
+    const r = tinAnual / 100 / 12;
+
+    const cuotaBase =
+      capital <= 0
+        ? 0
+        : r === 0
+          ? capital / mesesTotales
+          : (capital * (r * Math.pow(1 + r, mesesTotales))) / (Math.pow(1 + r, mesesTotales) - 1);
+
+    let pendiente = capital;
+    let interesesTotales = 0;
+    let mesesReales = 0;
+    const filasAnuales: { ano: number; amortizado: number; intereses: number; pendiente: number }[] = [];
+
+    let amortAno = 0;
+    let intAno = 0;
+
+    while (pendiente > 0.01 && mesesReales < mesesTotales + 12) {
+      mesesReales++;
+      const intMes = pendiente * r;
+      let amortMes = cuotaBase - intMes + extraMensual;
+      if (amortMes > pendiente) {
+        amortMes = pendiente;
+      }
+
+      pendiente = Math.max(0, pendiente - amortMes);
+      interesesTotales += intMes;
+      amortAno += amortMes;
+      intAno += intMes;
+
+      if (mesesReales % 12 === 0 || pendiente <= 0.01) {
+        filasAnuales.push({
+          ano: Math.ceil(mesesReales / 12),
+          amortizado: amortAno,
+          intereses: intAno,
+          pendiente
+        });
+        amortAno = 0;
+        intAno = 0;
+      }
+    }
+
+    return { cuotaBase, interesesTotales, mesesReales, filasAnuales };
+  }
+
+  function actualizar() {
+    const capital = Math.max(0, Number((document.getElementById('hp-capital') as HTMLInputElement).value) || 0);
+    const tin = Math.max(0, Number((document.getElementById('hp-tin') as HTMLInputElement).value) || 0);
+    const anos = Math.min(40, Math.max(1, Number((document.getElementById('hp-anos') as HTMLInputElement).value) || 1));
+    const extra = Math.max(0, Number((document.getElementById('hp-extra') as HTMLInputElement).value) || 0);
+
+    const sinExtra = simularPrestamo(capital, tin, anos, 0);
+    const conExtra = simularPrestamo(capital, tin, anos, extra);
+
+    const totalPagado = capital + conExtra.interesesTotales;
+    const ahorroIntereses = Math.max(0, sinExtra.interesesTotales - conExtra.interesesTotales);
+    const mesesAhorrados = Math.max(0, sinExtra.mesesReales - conExtra.mesesReales);
+
+    document.getElementById('hp-cuota')!.textContent = fmt(conExtra.cuotaBase);
+    document.getElementById('hp-cuota-nota')!.textContent =
+      extra > 0 ? `+ ${fmt(extra)}/mes extra = ${fmt(conExtra.cuotaBase + extra)}/mes` : 'Cuota fija mensual';
+
+    document.getElementById('hp-intereses')!.textContent = fmt0(conExtra.interesesTotales);
+    document.getElementById('hp-ahorro-extra')!.textContent =
+      extra > 0 && ahorroIntereses > 0 ? `Ahorras ${fmt0(ahorroIntereses)} en intereses` : '';
+
+    document.getElementById('hp-total')!.textContent = fmt0(totalPagado);
+    const anosReales = (conExtra.mesesReales / 12).toFixed(1);
+    document.getElementById('hp-plazo-real')!.textContent =
+      extra > 0 && mesesAhorrados > 0
+        ? `Liquidas en ${anosReales} años (${mesesAhorrados} meses antes)`
+        : `Plazo: ${anos} años (${anos * 12} cuotas)`;
+
+    const pctCap = totalPagado > 0 ? (capital / totalPagado) * 100 : 100;
+    const pctInt = 100 - pctCap;
+
+    document.getElementById('hp-pct-cap')!.textContent = `${pctCap.toFixed(1)} %`;
+    document.getElementById('hp-pct-int')!.textContent = `${pctInt.toFixed(1)} %`;
+    (document.getElementById('hp-bar-cap') as HTMLElement).style.width = `${pctCap}%`;
+    (document.getElementById('hp-bar-int') as HTMLElement).style.width = `${pctInt}%`;
+
+    document.getElementById('hp-tabla')!.innerHTML = conExtra.filasAnuales
+      .map(
+        (f) => `
+        <tr>
+          <td class="py-2 px-3 font-medium text-slate-700">Año ${f.ano}</td>
+          <td class="py-2 px-3 text-right text-emerald-700 font-medium">${fmt0(f.amortizado)}</td>
+          <td class="py-2 px-3 text-right text-rose-600">${fmt0(f.intereses)}</td>
+          <td class="py-2 px-3 text-right font-bold text-slate-900">${fmt0(f.pendiente)}</td>
+        </tr>`
+      )
+      .join('');
+  }
+
+  ['hp-capital', 'hp-tin', 'hp-anos', 'hp-extra'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+  actualizar();
+</script>
