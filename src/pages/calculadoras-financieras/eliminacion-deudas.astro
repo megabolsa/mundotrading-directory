@@ -1,0 +1,267 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Qué diferencia hay entre el Método Avalancha y el Método Bola de Nieve?',
+    respuesta: 'En el Método Avalancha destinas todo tu dinero extra a liquidar primero la deuda con el tipo de interés (TIN/TAE) más alto, lo que minimiza al máximo los intereses pagados. En el Método Bola de Nieve atacas primero la deuda con menor saldo pendiente para eliminar recibos rápido y ganar motivación psicológica.'
+  },
+  {
+    pregunta: '¿Qué ocurre cuando termino de pagar la primera deuda?',
+    respuesta: 'La cuota mínima que pagabas por esa deuda liberada no se gasta, sino que se suma íntegramente al pago extra destinado a la siguiente deuda de la lista. Así se crea un efecto acumulativo que acelera cada vez más la salida de deudas.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Eliminación de Deudas (Bola de Nieve vs Avalancha) | MundoTrading"
+  description="Compara los métodos Bola de Nieve y Avalancha para liquidar tarjetas de crédito y préstamos antes de tiempo. Calcula cuántos meses e intereses ahorras."
+  slug="eliminacion-deudas"
+  h1="Calculadora de Eliminación de Deudas"
+  subtitle="Introduce tus préstamos o tarjetas, añade un pago extra mensual y compara cuánto ahorras con el método Avalancha frente al método Bola de Nieve."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Panel izquierdo: lista de deudas -->
+    <div class="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 class="text-lg font-bold text-slate-900">Tus deudas actuales</h2>
+        <button id="ed-add" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors">
+          + Añadir deuda
+        </button>
+      </div>
+
+      <div id="ed-lista" class="space-y-3"></div>
+
+      <div class="pt-3 border-t border-slate-100">
+        <label for="ed-extra" class="block text-sm font-bold text-slate-800 mb-1">
+          Aportación extra mensual para liquidar deudas (€/mes)
+        </label>
+        <input id="ed-extra" type="number" value="200" min="0" step="25" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg font-semibold focus:outline-none focus:border-emerald-500" />
+        <p class="text-[11px] text-slate-500 mt-1">Cantidad adicional que puedes destinar cada mes por encima de las cuotas mínimas.</p>
+      </div>
+    </div>
+
+    <!-- Panel derecho: comparativa Avalancha vs Bola de Nieve -->
+    <div class="lg:col-span-6 space-y-5">
+      <div class="bg-slate-900 text-white rounded-xl p-6">
+        <span class="text-xs uppercase tracking-wider text-emerald-400 font-bold">Impacto de tu plan de choque</span>
+        <div id="ed-resumen-titulo" class="text-lg sm:text-xl font-bold mt-1">—</div>
+        <p id="ed-resumen-sub" class="text-sm text-slate-300 mt-1">—</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Avalancha -->
+        <div class="bg-white border-2 border-emerald-500 rounded-xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold uppercase text-emerald-700">Método Avalancha</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Menor coste</span>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">Prioriza mayor interés (%)</p>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between">
+              <span class="text-slate-600">Tiempo total:</span>
+              <span id="av-meses" class="font-bold text-slate-900">—</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-600">Intereses pagados:</span>
+              <span id="av-intereses" class="font-bold text-rose-600">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bola de nieve -->
+        <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold uppercase text-slate-700">Bola de Nieve</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">Victorias rápidas</span>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">Prioriza menor saldo (€)</p>
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between">
+              <span class="text-slate-600">Tiempo total:</span>
+              <span id="bn-meses" class="font-bold text-slate-900">—</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-600">Intereses pagados:</span>
+              <span id="bn-intereses" class="font-bold text-rose-600">—</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Orden recomendado de liquidación -->
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-3">Orden de ataque recomendado (Método Avalancha)</h3>
+        <ol id="ed-orden-lista" class="space-y-2 text-sm list-decimal pl-5 text-slate-700"></ol>
+      </div>
+    </div>
+  </div>
+</CalculadoraLayout>
+
+<script>
+  interface Deuda {
+    nombre: string;
+    saldo: number;
+    tin: number;
+    cuotaMin: number;
+  }
+
+  const fmt0 = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+
+  let deudas: Deuda[] = [
+    { nombre: 'Tarjeta Crédito', saldo: 2400, tin: 19.5, cuotaMin: 90 },
+    { nombre: 'Préstamo Personal', saldo: 4500, tin: 10.5, cuotaMin: 135 },
+    { nombre: 'Préstamo Coche', saldo: 8800, tin: 6.9, cuotaMin: 210 }
+  ];
+
+  const listaEl = document.getElementById('ed-lista')!;
+
+  function renderDeudas() {
+    listaEl.innerHTML = deudas
+      .map(
+        (d, idx) => `
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <input type="text" data-idx="${idx}" data-field="nombre" value="${d.nombre}" class="ed-inp font-semibold text-sm bg-white px-2.5 py-1 border border-slate-300 rounded w-full" />
+            ${
+              deudas.length > 1
+                ? `<button type="button" data-del="${idx}" class="ed-del text-xs text-rose-600 hover:underline px-1.5 font-semibold">Quitar</button>`
+                : ''
+            }
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Saldo (€)</label>
+              <input type="number" data-idx="${idx}" data-field="saldo" value="${d.saldo}" min="0" step="100" class="ed-inp w-full text-xs bg-white px-2 py-1.5 border border-slate-300 rounded" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Interés TIN (%)</label>
+              <input type="number" data-idx="${idx}" data-field="tin" value="${d.tin}" min="0" max="60" step="0.5" class="ed-inp w-full text-xs bg-white px-2 py-1.5 border border-slate-300 rounded" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-500">Cuota mín. (€)</label>
+              <input type="number" data-idx="${idx}" data-field="cuotaMin" value="${d.cuotaMin}" min="1" step="10" class="ed-inp w-full text-xs bg-white px-2 py-1.5 border border-slate-300 rounded" />
+            </div>
+          </div>
+        </div>`
+      )
+      .join('');
+
+    listaEl.querySelectorAll<HTMLInputElement>('.ed-inp').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const idx = Number(inp.dataset.idx);
+        const field = inp.dataset.field as keyof Deuda;
+        if (field === 'nombre') {
+          deudas[idx].nombre = inp.value;
+        } else {
+          deudas[idx][field] = Math.max(0, Number(inp.value) || 0);
+        }
+        calcular();
+      });
+    });
+
+    listaEl.querySelectorAll<HTMLButtonElement>('.ed-del').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        deudas.splice(Number(btn.dataset.del), 1);
+        renderDeudas();
+        calcular();
+      });
+    });
+  }
+
+  function simularEstrategia(listaOriginal: Deuda[], extraMensual: number, estrategia: 'avalancha' | 'bola-nieve') {
+    const items = listaOriginal
+      .filter((d) => d.saldo > 0)
+      .map((d) => ({ ...d, restante: d.saldo }));
+
+    if (items.length === 0) return { meses: 0, intereses: 0 };
+
+    const presupuestoTotal = items.reduce((acc, d) => acc + d.cuotaMin, 0) + extraMensual;
+    let meses = 0;
+    let intereses = 0;
+
+    while (items.some((d) => d.restante > 0.01) && meses < 600) {
+      meses++;
+      // Ordenar según estrategia
+      items.sort((a, b) => (estrategia === 'avalancha' ? b.tin - a.tin : a.restante - b.restante));
+
+      // 1. Devengar intereses mensuales
+      for (const d of items) {
+        if (d.restante > 0) {
+          const intMes = d.restante * (d.tin / 100 / 12);
+          d.restante += intMes;
+          intereses += intMes;
+        }
+      }
+
+      // 2. Pagar cuotas mínimas
+      let disponible = presupuestoTotal;
+      for (const d of items) {
+        if (d.restante > 0) {
+          const pago = Math.min(d.restante, d.cuotaMin, disponible);
+          d.restante -= pago;
+          disponible -= pago;
+        }
+      }
+
+      // 3. Destinar todo el sobrante a la deuda prioritaria
+      for (const d of items) {
+        if (d.restante > 0 && disponible > 0) {
+          const extraPago = Math.min(d.restante, disponible);
+          d.restante -= extraPago;
+          disponible -= extraPago;
+        }
+      }
+    }
+
+    return { meses, intereses };
+  }
+
+  function calcular() {
+    const extra = Math.max(0, Number((document.getElementById('ed-extra') as HTMLInputElement).value) || 0);
+
+    const sinExtra = simularEstrategia(deudas, 0, 'avalancha');
+    const avalancha = simularEstrategia(deudas, extra, 'avalancha');
+    const bolaNieve = simularEstrategia(deudas, extra, 'bola-nieve');
+
+    document.getElementById('av-meses')!.textContent = `${avalancha.meses} meses (${(avalancha.meses / 12).toFixed(1)} años)`;
+    document.getElementById('av-intereses')!.textContent = fmt0(avalancha.intereses);
+
+    document.getElementById('bn-meses')!.textContent = `${bolaNieve.meses} meses (${(bolaNieve.meses / 12).toFixed(1)} años)`;
+    document.getElementById('bn-intereses')!.textContent = fmt0(bolaNieve.intereses);
+
+    const ahorroVsMinimo = Math.max(0, sinExtra.intereses - avalancha.intereses);
+    const mesesAhorrados = Math.max(0, sinExtra.meses - avalancha.meses);
+    const diffEstrategias = Math.max(0, bolaNieve.intereses - avalancha.intereses);
+
+    document.getElementById('ed-resumen-titulo')!.textContent =
+      extra > 0
+        ? `Ahorras ${fmt0(ahorroVsMinimo)} en intereses y sales de deudas ${mesesAhorrados} meses antes`
+        : `Liquidarás todas tus deudas en ${avalancha.meses} meses`;
+
+    document.getElementById('ed-resumen-sub')!.textContent =
+      diffEstrategias > 5
+        ? `El método Avalancha te ahorra ${fmt0(diffEstrategias)} adicionales respecto a Bola de Nieve.`
+        : 'Ambos métodos ofrecen un coste prácticamente idéntico para tus deudas actuales.';
+
+    const ordenadas = [...deudas].filter((d) => d.saldo > 0).sort((a, b) => b.tin - a.tin);
+    document.getElementById('ed-orden-lista')!.innerHTML = ordenadas
+      .map(
+        (d) =>
+          `<li><strong>${d.nombre}</strong> — Saldo: ${fmt0(d.saldo)} al <span class="text-rose-600 font-semibold">${d.tin.toFixed(2)} % TIN</span></li>`
+      )
+      .join('');
+  }
+
+  document.getElementById('ed-add')?.addEventListener('click', () => {
+    deudas.push({ nombre: `Deuda ${deudas.length + 1}`, saldo: 2000, tin: 9.0, cuotaMin: 75 });
+    renderDeudas();
+    calcular();
+  });
+
+  document.getElementById('ed-extra')?.addEventListener('input', calcular);
+
+  renderDeudas();
+  calcular();
+</script>
