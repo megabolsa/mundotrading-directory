@@ -1,0 +1,305 @@
+---
+import { CALCULADORAS } from '../data/calculadoras';
+
+export interface FAQItem {
+  pregunta: string;
+  respuesta: string;
+}
+
+export interface Props {
+  title: string;
+  description: string;
+  slug: string;
+  h1: string;
+  subtitle: string;
+  faqs?: FAQItem[];
+}
+
+const { title, description, slug, h1, subtitle, faqs = [] } = Astro.props;
+const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, '') : 'https://mundotrading.com';
+const currentPath = slug ? `/calculadoras-financieras/${slug}/` : '/calculadoras-financieras/';
+const canonicalUrl = `${siteUrl}${currentPath}`;
+
+const relacionadas = CALCULADORAS.filter((c) => c.slug !== slug).slice(0, 6);
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Inicio', item: `${siteUrl}/` },
+    { '@type': 'ListItem', position: 2, name: 'Calculadoras Financieras', item: `${siteUrl}/calculadoras-financieras/` },
+    ...(slug ? [{ '@type': 'ListItem', position: 3, name: h1, item: canonicalUrl }] : [])
+  ]
+};
+
+const appSchema = slug
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: h1,
+      description: description,
+      url: canonicalUrl,
+      applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Web',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }
+    }
+  : null;
+
+const faqSchema =
+  faqs.length > 0
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: faqs.map((f) => ({
+          '@type': 'Question',
+          name: f.pregunta,
+          acceptedAnswer: { '@type': 'Answer', text: f.respuesta }
+        }))
+      }
+    : null;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:site_name" content="MundoTrading" />
+
+    <!-- Datos estructurados SEO (Schema.org) -->
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
+    {appSchema && <script type="application/ld+json" set:html={JSON.stringify(appSchema)} />}
+    {faqSchema && <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />}
+  </head>
+  <body>
+    <header class="mt-topbar">
+      <div class="mt-container mt-topbar-inner">
+        <a href="/" class="mt-brand">MundoTrading</a>
+        <nav aria-label="Navegación principal" class="mt-nav">
+          <a href="/">Inicio</a>
+          <a href="/calculadoras-financieras/" class="active">Calculadoras Financieras</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="mt-container mt-main">
+      <nav aria-label="Breadcrumb" class="mt-breadcrumb">
+        <a href="/">Inicio</a>
+        <span>/</span>
+        {slug ? (
+          <>
+            <a href="/calculadoras-financieras/">Calculadoras Financieras</a>
+            <span>/</span>
+            <span aria-current="page">{h1}</span>
+          </>
+        ) : (
+          <span aria-current="page">Calculadoras Financieras</span>
+        )}
+      </nav>
+
+      <header class="mt-hero">
+        <h1>{h1}</h1>
+        <p class="mt-subtitle">{subtitle}</p>
+      </header>
+
+      <slot />
+
+      {faqs.length > 0 && (
+        <section class="mt-faq-section" aria-labelledby="faq-heading">
+          <h2 id="faq-heading">Preguntas frecuentes</h2>
+          <div class="mt-faq-list">
+            {faqs.map((faq) => (
+              <details class="mt-faq-item">
+                <summary>{faq.pregunta}</summary>
+                <p>{faq.respuesta}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {slug && (
+        <aside class="mt-related" aria-labelledby="related-heading">
+          <div class="mt-related-header">
+            <h2 id="related-heading">Otras calculadoras financieras de MundoTrading</h2>
+            <a href="/calculadoras-financieras/">Ver las 13 calculadoras →</a>
+          </div>
+          <div class="mt-related-grid">
+            {relacionadas.map((item) => (
+              <a href={`/calculadoras-financieras/${item.slug}/`} class="mt-related-card">
+                <span class="mt-tag">{item.categoria}</span>
+                <h3>{item.titulo}</h3>
+                <p>{item.descripcion}</p>
+              </a>
+            ))}
+          </div>
+        </aside>
+      )}
+    </main>
+
+    <footer class="mt-footer">
+      <div class="mt-container">
+        <p>© {new Date().getFullYear()} MundoTrading · Herramientas financieras gratuitas. Los resultados son orientativos y no constituyen asesoramiento fiscal o financiero.</p>
+      </div>
+    </footer>
+
+    <style is:global>
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --border: #e2e8f0;
+        --primary: #1d4ed8;
+        --primary-dark: #1e40af;
+        --accent-bg: #eff6ff;
+        --success: #059669;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+      }
+      .mt-container {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 1.25rem;
+      }
+      .mt-topbar {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        position: sticky;
+        top: 0;
+        z-index: 20;
+      }
+      .mt-topbar-inner {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 64px;
+      }
+      .mt-brand {
+        font-weight: 800;
+        font-size: 1.25rem;
+        color: var(--text);
+        text-decoration: none;
+        letter-spacing: -0.02em;
+      }
+      .mt-nav { display: flex; gap: 1.25rem; }
+      .mt-nav a {
+        color: var(--muted);
+        text-decoration: none;
+        font-weight: 500;
+        font-size: 0.95rem;
+      }
+      .mt-nav a.active, .mt-nav a:hover { color: var(--primary); }
+      .mt-main { padding-top: 1.5rem; padding-bottom: 4rem; }
+      .mt-breadcrumb {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        color: var(--muted);
+        margin-bottom: 1.25rem;
+      }
+      .mt-breadcrumb a { color: var(--primary); text-decoration: none; }
+      .mt-hero { margin-bottom: 2rem; }
+      .mt-hero h1 {
+        font-size: clamp(1.75rem, 3vw, 2.4rem);
+        line-height: 1.2;
+        margin: 0 0 0.6rem;
+        letter-spacing: -0.02em;
+      }
+      .mt-subtitle {
+        font-size: 1.1rem;
+        color: var(--muted);
+        max-width: 760px;
+        margin: 0;
+      }
+      .mt-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      }
+      .mt-tag {
+        display: inline-block;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--primary);
+        background: var(--accent-bg);
+        padding: 0.2rem 0.6rem;
+        border-radius: 999px;
+      }
+      .mt-faq-section { margin-top: 3rem; }
+      .mt-faq-section h2 { font-size: 1.5rem; margin-bottom: 1rem; }
+      .mt-faq-list { display: grid; gap: 0.75rem; }
+      .mt-faq-item {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 1rem 1.25rem;
+      }
+      .mt-faq-item summary {
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .mt-faq-item p {
+        margin: 0.75rem 0 0;
+        color: var(--muted);
+      }
+      .mt-related { margin-top: 3.5rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+      .mt-related-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+      }
+      .mt-related-header h2 { font-size: 1.35rem; margin: 0; }
+      .mt-related-header a { color: var(--primary); font-weight: 600; text-decoration: none; }
+      .mt-related-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 1rem;
+      }
+      .mt-related-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 1.15rem;
+        text-decoration: none;
+        color: inherit;
+        transition: border-color 0.15s, transform 0.15s;
+      }
+      .mt-related-card:hover {
+        border-color: var(--primary);
+        transform: translateY(-2px);
+      }
+      .mt-related-card h3 { font-size: 1.05rem; margin: 0.6rem 0 0.4rem; }
+      .mt-related-card p { font-size: 0.9rem; color: var(--muted); margin: 0; }
+      .mt-footer {
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+        padding: 2rem 0;
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
+    </style>
+  </body>
+</html>
