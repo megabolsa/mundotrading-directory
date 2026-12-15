@@ -1,0 +1,126 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Cómo afecta la inflación al dinero parado en una cuenta corriente?',
+    respuesta: 'Si tienes dinero en una cuenta sin remunerar (0 %) y la inflación media es del 2,5 % anual, tu saldo nominal sigue siendo el mismo, pero cada año puedes comprar un 2,5 % menos de bienes y servicios. En 20 años perderías casi un 40 % de poder adquisitivo.'
+  },
+  {
+    pregunta: '¿Qué tasa de inflación utiliza el Banco Central Europeo como referencia?',
+    respuesta: 'El objetivo de estabilidad de precios del Banco Central Europeo (BCE) es una inflación media del 2 % anual a medio plazo, aunque en periodos de tensión monetaria o energética puede superar el 3 % - 5 %.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Inflación y Poder Adquisitivo | MundoTrading"
+  description="Calcula cuánto poder adquisitivo pierde tu dinero con el paso de los años por culpa de la inflación (IPC) y qué capital necesitarás en el futuro."
+  slug="inflacion-poder-adquisitivo"
+  h1="Calculadora de Inflación y Poder Adquisitivo"
+  subtitle="Descubre cuánto valdrán tus ahorros actuales dentro de unos años descontando el efecto acumulado de la subida de precios."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Datos de cálculo</h2>
+
+      <div>
+        <label for="inf-capital" class="block text-sm font-medium text-slate-700 mb-1">Importe actual (€)</label>
+        <input id="inf-capital" type="number" value="25000" min="0" step="1000" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div>
+        <label for="inf-tasa" class="block text-sm font-medium text-slate-700 mb-1">Inflación anual media esperada (%)</label>
+        <input id="inf-tasa" type="number" value="2.5" min="0" max="30" step="0.1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div>
+        <label for="inf-anos" class="block text-sm font-medium text-slate-700 mb-1">Horizonte temporal (años)</label>
+        <input id="inf-anos" type="number" value="15" min="1" max="50" step="1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+      </div>
+    </div>
+
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-400 font-semibold">Poder Adquisitivo Real</span>
+          <div id="inf-real" class="text-2xl font-extrabold text-emerald-400 mt-1">—</div>
+          <p class="text-[11px] text-slate-400 mt-1">Equivalente en euros de hoy</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Pérdida de Valor</span>
+          <div id="inf-perdida" class="text-2xl font-extrabold text-rose-600 mt-1">—</div>
+          <p id="inf-perdida-pct" class="text-[11px] text-slate-500 mt-1">—</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Equivalente Futuro</span>
+          <div id="inf-futuro" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+          <p class="text-[11px] text-slate-500 mt-1">Para comprar lo mismo</p>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-4">Erosión del poder de compra año a año</h3>
+        <div class="overflow-x-auto max-h-72 overflow-y-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
+              <tr>
+                <th class="py-2.5 px-3">Año</th>
+                <th class="py-2.5 px-3 text-right">Poder de compra real</th>
+                <th class="py-2.5 px-3 text-right">Pérdida acumulada</th>
+                <th class="py-2.5 px-3 text-right">Coste cesta equivalente</th>
+              </tr>
+            </thead>
+            <tbody id="inf-tabla" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</CalculadoraLayout>
+
+<script>
+  const fmt = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+
+  function actualizar() {
+    const capital = Math.max(0, Number((document.getElementById('inf-capital') as HTMLInputElement).value) || 0);
+    const tasa = Math.max(0, Number((document.getElementById('inf-tasa') as HTMLInputElement).value) || 0) / 100;
+    const anos = Math.min(50, Math.max(1, Number((document.getElementById('inf-anos') as HTMLInputElement).value) || 1));
+
+    const filas: string[] = [];
+    for (let a = 1; a <= anos; a++) {
+      const factor = Math.pow(1 + tasa, a);
+      const real = capital / factor;
+      const perdidaPct = (1 - 1 / factor) * 100;
+      const equivalente = capital * factor;
+      filas.push(`
+        <tr>
+          <td class="py-2 px-3 font-medium text-slate-700">Año ${a}</td>
+          <td class="py-2 px-3 text-right font-semibold text-slate-900">${fmt(real)}</td>
+          <td class="py-2 px-3 text-right text-rose-600">-${perdidaPct.toFixed(1)} %</td>
+          <td class="py-2 px-3 text-right text-slate-600">${fmt(equivalente)}</td>
+        </tr>
+      `);
+    }
+
+    const factorFinal = Math.pow(1 + tasa, anos);
+    const valorRealFinal = capital / factorFinal;
+    const perdidaEuros = capital - valorRealFinal;
+    const perdidaPctFinal = (1 - 1 / factorFinal) * 100;
+    const equivalenteFuturo = capital * factorFinal;
+
+    document.getElementById('inf-real')!.textContent = fmt(valorRealFinal);
+    document.getElementById('inf-perdida')!.textContent = `-${fmt(perdidaEuros)}`;
+    document.getElementById('inf-perdida-pct')!.textContent = `Pierdes un ${perdidaPctFinal.toFixed(1)} % de poder de compra`;
+    document.getElementById('inf-futuro')!.textContent = fmt(equivalenteFuturo);
+    document.getElementById('inf-tabla')!.innerHTML = filas.join('');
+  }
+
+  ['inf-capital', 'inf-tasa', 'inf-anos'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+  actualizar();
+</script>
