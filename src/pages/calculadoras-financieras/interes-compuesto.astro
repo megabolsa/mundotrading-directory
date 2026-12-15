@@ -1,0 +1,169 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Qué es el interés compuesto y por qué acelera el crecimiento del capital?',
+    respuesta: 'El interés compuesto consiste en reinvertir los beneficios generados para que, en el siguiente periodo, los intereses se calculen no solo sobre el capital inicial aportado, sino también sobre los intereses acumulados anteriormente. A largo plazo provoca un crecimiento exponencial.'
+  },
+  {
+    pregunta: '¿Qué rentabilidad anual es realista para simular inversiones a largo plazo?',
+    respuesta: 'Históricamente, la renta variable global diversificada (como índices MSCI World o S&P 500) ha ofrecido rentabilidades nominales medias de entre el 7 % y el 9 % anual a plazos superiores a 15-20 años, mientras que las carteras mixtas suelen situarse entre el 4 % y el 6 %.'
+  },
+  {
+    pregunta: '¿Qué diferencia hay entre capitalización mensual y anual?',
+    respuesta: 'En la capitalización mensual los intereses se liquidan y reinvierten cada mes (TIN dividido entre 12), mientras que en la capitalización anual se toma el tipo efectivo anual (TAE). En la práctica, los fondos indexados y ETFs de acumulación reinvierten de forma continua.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Interés Compuesto Online Gratis | MundoTrading"
+  description="Simula el crecimiento de tus inversiones con nuestra calculadora de interés compuesto. Calcula aportaciones mensuales, intereses generados y evolución año a año."
+  slug="interes-compuesto"
+  h1="Calculadora de Interés Compuesto"
+  subtitle="Proyecta el crecimiento exponencial de tus ahorros combinando capital inicial, aportaciones periódicas y reinversión de beneficios."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario -->
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Parámetros de inversión</h2>
+
+      <div>
+        <label for="ic-inicial" class="block text-sm font-medium text-slate-700 mb-1">Capital inicial (€)</label>
+        <input id="ic-inicial" type="number" value="5000" min="0" step="500" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div>
+        <label for="ic-mensual" class="block text-sm font-medium text-slate-700 mb-1">Aportación mensual (€)</label>
+        <input id="ic-mensual" type="number" value="300" min="0" step="50" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="ic-tasa" class="block text-sm font-medium text-slate-700 mb-1">Rentabilidad anual (%)</label>
+          <input id="ic-tasa" type="number" value="8" min="0" max="50" step="0.25" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label for="ic-anos" class="block text-sm font-medium text-slate-700 mb-1">Plazo (años)</label>
+          <input id="ic-anos" type="number" value="20" min="1" max="60" step="1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div>
+        <label for="ic-frecuencia" class="block text-sm font-medium text-slate-700 mb-1">Tipo de interés</label>
+        <select id="ic-frecuencia" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+          <option value="anual" selected>TAE (Interés efectivo anual)</option>
+          <option value="mensual">TIN (Capitalización mensual)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Resultados -->
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-400 font-semibold">Capital Final Total</span>
+          <div id="ic-res-final" class="text-2xl font-extrabold text-emerald-400 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Total Aportado</span>
+          <div id="ic-res-aportado" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Intereses Generados</span>
+          <div id="ic-res-intereses" class="text-2xl font-extrabold text-emerald-600 mt-1">—</div>
+        </div>
+      </div>
+
+      <!-- Barra visual proporción -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <div class="flex justify-between text-xs font-semibold mb-2">
+          <span class="text-slate-700">Dinero aportado (<span id="ic-pct-aportado">0%</span>)</span>
+          <span class="text-emerald-600">Beneficio por interés compuesto (<span id="ic-pct-interes">0%</span>)</span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex">
+          <div id="ic-bar-aportado" class="bg-slate-700 h-full transition-all duration-300" style="width: 50%"></div>
+          <div id="ic-bar-interes" class="bg-emerald-500 h-full transition-all duration-300" style="width: 50%"></div>
+        </div>
+      </div>
+
+      <!-- Tabla evolución anual -->
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-4">Evolución año a año</h3>
+        <div class="overflow-x-auto max-h-80 overflow-y-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
+              <tr>
+                <th class="py-2.5 px-3">Año</th>
+                <th class="py-2.5 px-3 text-right">Aportado Acum.</th>
+                <th class="py-2.5 px-3 text-right">Intereses Acum.</th>
+                <th class="py-2.5 px-3 text-right">Capital Total</th>
+              </tr>
+            </thead>
+            <tbody id="ic-tabla" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</CalculadoraLayout>
+
+<script>
+  const fmt = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+
+  function actualizar() {
+    const inicial = Math.max(0, Number((document.getElementById('ic-inicial') as HTMLInputElement).value) || 0);
+    const mensual = Math.max(0, Number((document.getElementById('ic-mensual') as HTMLInputElement).value) || 0);
+    const tasa = Math.max(0, Number((document.getElementById('ic-tasa') as HTMLInputElement).value) || 0);
+    const anos = Math.min(60, Math.max(1, Number((document.getElementById('ic-anos') as HTMLInputElement).value) || 1));
+    const frecuencia = (document.getElementById('ic-frecuencia') as HTMLSelectElement).value;
+
+    const rMensual =
+      frecuencia === 'anual'
+        ? Math.pow(1 + tasa / 100, 1 / 12) - 1
+        : (tasa / 100) / 12;
+
+    let saldo = inicial;
+    let aportado = inicial;
+    const filas: string[] = [];
+
+    for (let a = 1; a <= anos; a++) {
+      for (let m = 1; m <= 12; m++) {
+        saldo = (saldo + mensual) * (1 + rMensual);
+        aportado += mensual;
+      }
+      const intereses = Math.max(0, saldo - aportado);
+      filas.push(`
+        <tr>
+          <td class="py-2 px-3 font-medium text-slate-700">Año ${a}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${fmt(aportado)}</td>
+          <td class="py-2 px-3 text-right font-medium text-emerald-600">+${fmt(intereses)}</td>
+          <td class="py-2 px-3 text-right font-bold text-slate-900">${fmt(saldo)}</td>
+        </tr>
+      `);
+    }
+
+    const interesesTotales = Math.max(0, saldo - aportado);
+    const pctAportado = saldo > 0 ? (aportado / saldo) * 100 : 100;
+    const pctInteres = 100 - pctAportado;
+
+    document.getElementById('ic-res-final')!.textContent = fmt(saldo);
+    document.getElementById('ic-res-aportado')!.textContent = fmt(aportado);
+    document.getElementById('ic-res-intereses')!.textContent = fmt(interesesTotales);
+
+    document.getElementById('ic-pct-aportado')!.textContent = `${pctAportado.toFixed(1)} %`;
+    document.getElementById('ic-pct-interes')!.textContent = `${pctInteres.toFixed(1)} %`;
+    (document.getElementById('ic-bar-aportado') as HTMLElement).style.width = `${pctAportado}%`;
+    (document.getElementById('ic-bar-interes') as HTMLElement).style.width = `${pctInteres}%`;
+
+    document.getElementById('ic-tabla')!.innerHTML = filas.join('');
+  }
+
+  ['ic-inicial', 'ic-mensual', 'ic-tasa', 'ic-anos', 'ic-frecuencia'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+  actualizar();
+</script>
