@@ -1,0 +1,141 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿El IRPF en España es progresivo por tramos?',
+    respuesta: 'Sí. Que entres en el tramo del 37 % o del 45 % no significa que pagues ese porcentaje por todo tu sueldo, sino únicamente por los euros que superan el límite de ese tramo. Por eso tu tipo efectivo siempre es inferior al tipo marginal.'
+  },
+  {
+    pregunta: '¿Qué Comunidad Autónoma paga menos IRPF en régimen común?',
+    respuesta: 'Comunidades como Madrid y Andalucía aplican tarifas autonómicas ligeramente más bajas en los primeros tramos respecto a Cataluña o Comunidad Valenciana, aunque las diferencias suelen situarse entre 200 € y 900 € anuales según el nivel salarial.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de IRPF en España por Tramos (Régimen Común) | MundoTrading"
+  description="Calcula tu IRPF en España tramo a tramo, tu tipo marginal, tipo efectivo y sueldo neto anual según tu Comunidad Autónoma y situación familiar."
+  slug="irpf-espana"
+  h1="Calculadora de IRPF en España (Régimen Común)"
+  subtitle="Desglose completo de cuota íntegra por tramos estatales y autonómicos, tipo efectivo real y salario neto."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Parámetros IRPF España</h2>
+
+      <div>
+        <label for="es-bruto" class="block text-sm font-medium text-slate-700 mb-1">Rendimientos íntegros del trabajo (€/año)</label>
+        <input id="es-bruto" type="number" value="38000" min="0" step="500" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div>
+        <label for="es-ccaa" class="block text-sm font-medium text-slate-700 mb-1">Comunidad Autónoma (Régimen Común)</label>
+        <select id="es-ccaa" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+          <option value="media" selected>Media España (Escala estándar)</option>
+          <option value="madrid">Comunidad de Madrid</option>
+          <option value="andalucia">Andalucía</option>
+          <option value="galicia">Galicia</option>
+          <option value="valencia">Comunidad Valenciana</option>
+          <option value="cataluna">Cataluña</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="es-edad" class="block text-sm font-medium text-slate-700 mb-1">Edad</label>
+          <select id="es-edad" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+            <option value="menor65" selected>Menor de 65 años</option>
+            <option value="65a74">65 a 74 años</option>
+            <option value="75omas">75 años o más</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="es-hijos" class="block text-sm font-medium text-slate-700 mb-1">Descendientes</label>
+          <input id="es-hijos" type="number" value="0" min="0" max="10" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div class="pt-2 flex flex-wrap gap-3 text-xs font-semibold">
+        <a href="/calculadoras-financieras/irpf-pais-vasco/" class="text-emerald-600 hover:underline">Ver IRPF País Vasco →</a>
+        <a href="/calculadoras-financieras/irpf-navarra/" class="text-emerald-600 hover:underline">Ver IRPF Navarra →</a>
+      </div>
+    </div>
+
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-400 font-semibold">Cuota IRPF Anual</span>
+          <div id="es-cuota" class="text-2xl font-extrabold text-emerald-400 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Tipo Efectivo Real</span>
+          <div id="es-efectivo" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Tipo Marginal Máx.</span>
+          <div id="es-marginal" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-bold text-slate-900">Desglose por tramos de base liquidable</h3>
+          <span id="es-neto-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Neto anual: —</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Tramo Base Liquidable</th>
+                <th class="py-2.5 px-3">Tipo</th>
+                <th class="py-2.5 px-3 text-right">Cuota bruta tramo</th>
+              </tr>
+            </thead>
+            <tbody id="es-tabla-tramos" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <p class="text-xs text-slate-500 mt-3">
+          * A la suma de los tramos se le resta la cuota correspondiente al mínimo personal y familiar (5.550 € generales más mínimos por edad e hijos).
+        </p>
+      </div>
+    </div>
+  </div>
+</CalculadoraLayout>
+
+<script>
+  import { calcularIRPFEspana, formatoEUR } from '../../utils/irpf';
+
+  function actualizar() {
+    const brutoAnual = Math.max(0, Number((document.getElementById('es-bruto') as HTMLInputElement).value) || 0);
+    const ccaaComun = (document.getElementById('es-ccaa') as HTMLSelectElement).value as any;
+    const edad = (document.getElementById('es-edad') as HTMLSelectElement).value as any;
+    const hijos = Math.max(0, Number((document.getElementById('es-hijos') as HTMLInputElement).value) || 0);
+
+    const res = calcularIRPFEspana({ brutoAnual, pagas: 12, contrato: 'indefinido', edad, hijos, ccaaComun });
+
+    document.getElementById('es-cuota')!.textContent = formatoEUR(res.cuotaIRPF);
+    document.getElementById('es-efectivo')!.textContent = `${res.tipoEfectivo.toFixed(2)} %`;
+    document.getElementById('es-marginal')!.textContent = `${res.tipoMarginal.toFixed(2)} %`;
+    document.getElementById('es-neto-badge')!.textContent = `Neto anual: ${formatoEUR(res.netoAnual)}`;
+
+    const tbody = document.getElementById('es-tabla-tramos')!;
+    tbody.innerHTML = res.desgloseTramos
+      .map(
+        (t) => `
+        <tr>
+          <td class="py-2.5 px-3 text-slate-700">${t.tramo}</td>
+          <td class="py-2.5 px-3 font-medium text-slate-900">${t.tipo.toFixed(2)} %</td>
+          <td class="py-2.5 px-3 text-right font-semibold text-slate-900">${formatoEUR(t.cuota)}</td>
+        </tr>`
+      )
+      .join('');
+  }
+
+  ['es-bruto', 'es-ccaa', 'es-edad', 'es-hijos'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+  actualizar();
+</script>
