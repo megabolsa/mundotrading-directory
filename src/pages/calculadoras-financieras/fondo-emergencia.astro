@@ -1,0 +1,128 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Cuántos meses de gastos debe cubrir un fondo de emergencia?',
+    respuesta: 'Como regla general se recomiendan entre 3 y 6 meses de gastos esenciales para trabajadores por cuenta ajena con ingresos estables, y entre 9 y 12 meses para autónomos, profesionales con ingresos variables o familias con un único sustentador.'
+  },
+  {
+    pregunta: '¿Dónde conviene guardar el fondo de emergencia?',
+    respuesta: 'Debe estar en productos líquidos, sin riesgo de capital y disponibles en 24-48 horas: cuentas remuneradas de alta liquidez, depósitos cancelables sin penalización o fondos monetarios de muy baja volatilidad. Nunca debe invertirse en bolsa ni activos volátiles.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Fondo de Emergencia Personal | MundoTrading"
+  description="Calcula el colchón financiero ideal según tus gastos fijos mensuales y tu estabilidad laboral, y descubre cuánto tiempo tardarás en completarlo."
+  slug="fondo-emergencia"
+  h1="Calculadora de Fondo de Emergencia"
+  subtitle="Determina el tamaño exacto de tu colchón de seguridad financiera antes de empezar a invertir en bolsa o activos de riesgo."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Tus gastos y perfil</h2>
+
+      <div>
+        <label for="fe-gastos" class="block text-sm font-medium text-slate-700 mb-1">Gastos fijos mensuales esenciales (€)</label>
+        <input id="fe-gastos" type="number" value="1400" min="0" step="50" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        <p class="text-[11px] text-slate-500 mt-1">Vivienda, suministros, alimentación, transporte y seguros básicos.</p>
+      </div>
+
+      <div>
+        <label for="fe-perfil" class="block text-sm font-medium text-slate-700 mb-1">Estabilidad laboral / perfil</label>
+        <select id="fe-perfil" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+          <option value="3">Alta estabilidad (Funcionario / dos sueldos fijos) — 3 meses</option>
+          <option value="6" selected>Estabilidad media (Contrato indefinido estándar) — 6 meses</option>
+          <option value="9">Ingresos variables (Autónomo / Comisiones) — 9 meses</option>
+          <option value="12">Máxima protección (Familia con un solo ingreso) — 12 meses</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="fe-actual" class="block text-sm font-medium text-slate-700 mb-1">Ahorro líquido actual (€)</label>
+          <input id="fe-actual" type="number" value="3500" min="0" step="250" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="fe-ahorro-mes" class="block text-sm font-medium text-slate-700 mb-1">Ahorro mensual (€)</label>
+          <input id="fe-ahorro-mes" type="number" value="350" min="0" step="50" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-400 font-semibold">Fondo Recomendado</span>
+          <div id="fe-objetivo" class="text-2xl font-extrabold text-emerald-400 mt-1">—</div>
+          <p id="fe-meses-label" class="text-[11px] text-slate-400 mt-1">6 meses de gastos</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Te falta por ahorrar</span>
+          <div id="fe-pendiente" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Tiempo para completarlo</span>
+          <div id="fe-tiempo" class="text-2xl font-extrabold text-emerald-600 mt-1">—</div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <div class="flex justify-between text-xs font-semibold mb-2">
+          <span class="text-slate-700">Cobertura actual de tu colchón financiero</span>
+          <span id="fe-pct" class="text-emerald-600">0 %</span>
+        </div>
+        <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden">
+          <div id="fe-barra" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p id="fe-consejo" class="text-sm text-slate-600 mt-4 leading-relaxed">—</p>
+      </div>
+    </div>
+  </div>
+</CalculadoraLayout>
+
+<script>
+  const fmt = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+
+  function actualizar() {
+    const gastos = Math.max(0, Number((document.getElementById('fe-gastos') as HTMLInputElement).value) || 0);
+    const meses = Number((document.getElementById('fe-perfil') as HTMLSelectElement).value) || 6;
+    const actual = Math.max(0, Number((document.getElementById('fe-actual') as HTMLInputElement).value) || 0);
+    const ahorroMes = Math.max(0, Number((document.getElementById('fe-ahorro-mes') as HTMLInputElement).value) || 0);
+
+    const objetivo = gastos * meses;
+    const pendiente = Math.max(0, objetivo - actual);
+    const pct = objetivo > 0 ? Math.min(100, (actual / objetivo) * 100) : 100;
+    const mesesCubiertosActuales = gastos > 0 ? actual / gastos : 0;
+
+    let tiempoTxt = '¡Completado!';
+    if (pendiente > 0) {
+      tiempoTxt = ahorroMes > 0 ? `${Math.ceil(pendiente / ahorroMes)} meses` : 'Sin ahorro mensual';
+    }
+
+    document.getElementById('fe-objetivo')!.textContent = fmt(objetivo);
+    document.getElementById('fe-meses-label')!.textContent = `${meses} meses de gastos esenciales`;
+    document.getElementById('fe-pendiente')!.textContent = fmt(pendiente);
+    document.getElementById('fe-tiempo')!.textContent = tiempoTxt;
+    document.getElementById('fe-pct')!.textContent = `${pct.toFixed(1)} % (${mesesCubiertosActuales.toFixed(1)} meses cubiertos)`;
+    (document.getElementById('fe-barra') as HTMLElement).style.width = `${pct}%`;
+
+    const consejo = document.getElementById('fe-consejo')!;
+    if (pendiente === 0) {
+      consejo.textContent =
+        'Tienes tu fondo de emergencia al 100 %. Mantén este dinero en una cuenta remunerada o fondo monetario líquido y destina tu ahorro mensual a inversión a largo plazo.';
+    } else {
+      consejo.textContent = `Actualmente tienes cubiertos ${mesesCubiertosActuales.toFixed(1)} meses de gastos. Prioriza completar los ${fmt(pendiente)} restantes antes de asumir riesgo en renta variable.`;
+    }
+  }
+
+  ['fe-gastos', 'fe-perfil', 'fe-actual', 'fe-ahorro-mes'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+  actualizar();
+</script>
