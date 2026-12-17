@@ -1,31 +1,10 @@
 ---
-import BaseLayout from "../../layouts/BaseLayout.astro";
-import StockTable from "../../components/StockTable.astro";
+import MarketLayout from "../../layouts/MarketLayout.astro";
 import rawData from "../../data/assets.json";
+import { MERCADOS_SEO } from "../../data/mercados";
 
-const daxAssets = (rawData.assets || []).filter((a) => a.isDax40);
+const config = MERCADOS_SEO["dax-40"];
+const assets = (rawData.assets || []).filter((a) => a[config.filterKey]);
 ---
 
-<BaseLayout
-  title="Acciones del DAX 40: Cotización, PER y Dividendos | MundoTrading"
-  description="Listado completo de las 40 empresas del índice DAX 40 de Alemania (Xetra) ordenable por nombre, PER y rentabilidad por dividendo."
->
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-    <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-      <div>
-        <nav class="text-xs text-slate-500 mb-2">
-          <a href="/" class="hover:text-emerald-600">Portada</a> / <span>Mercados</span> / <span class="text-slate-800 font-medium">DAX 40</span>
-        </nav>
-        <h1 class="text-3xl font-extrabold text-slate-900">Índice DAX 40 (Alemania)</h1>
-        <p class="text-slate-600 text-sm mt-1">
-          Todas las compañías que componen el principal índice de la Bolsa de Fráncfort - Xetra ({daxAssets.length} valores).
-        </p>
-      </div>
-      <a href="/mercados/ibex-35/" class="text-sm font-semibold text-emerald-700 hover:text-emerald-800">
-        Ver IBEX 35 España →
-      </a>
-    </div>
-
-    <StockTable assets={daxAssets} tableId="market-dax40" />
-  </section>
-</BaseLayout>
+<MarketLayout config={config} assets={assets} generatedAt={rawData.generatedAt} />
