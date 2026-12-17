@@ -110,7 +110,8 @@ const breadcrumbSchema = {
   "@type": "BreadcrumbList",
   itemListElement: [
     { "@type": "ListItem", position: 1, name: "Portada", item: `${siteUrl}/` },
-    { "@type": "ListItem", position: 2, name: config.name, item: canonicalUrl }
+    { "@type": "ListItem", position: 2, name: "Mercados", item: `${siteUrl}/mercados/` },
+    { "@type": "ListItem", position: 3, name: config.name, item: canonicalUrl }
   ]
 };
 
@@ -167,7 +168,7 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
       <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-4">
         <a href="/" class="hover:text-emerald-400 transition-colors">Portada</a>
         <span aria-hidden="true">/</span>
-        <span>Mercados</span>
+        <a href="/mercados/" class="hover:text-emerald-400 transition-colors">Mercados</a>
         <span aria-hidden="true">/</span>
         <span class="text-slate-200 font-medium" aria-current="page">{config.shortName}</span>
       </nav>
