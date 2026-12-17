@@ -1,0 +1,428 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import rawData from "../../data/assets.json";
+import { MERCADOS_SEO, MERCADOS_ORDER, type MarketFilterKey } from "../../data/mercados";
+
+interface Asset {
+  ticker: string;
+  slug: string;
+  name: string;
+  currency?: string;
+  price: number;
+  changePercent: number;
+  return12m?: number | null;
+  dividendYield?: number | null;
+  peRatio?: number | null;
+  isEtf?: boolean;
+  isIbex35?: boolean;
+  inContinuo?: boolean;
+  isEuroStoxx50?: boolean;
+  isCac40?: boolean;
+  isDax40?: boolean;
+  isFtseMib?: boolean;
+  isFtse100?: boolean;
+  isNasdaq100?: boolean;
+  isDowJones30?: boolean;
+}
+
+const allAssets = (rawData.assets || []) as Asset[];
+const totalUniqueStocks = allAssets.filter((a) => !a.isEtf).length;
+const totalEtfs = allAssets.filter((a) => Boolean(a.isEtf)).length;
+
+const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https://mundotrading.net";
+const canonicalUrl = `${siteUrl}/mercados/`;
+
+const updatedDateObj = rawData.generatedAt ? new Date(rawData.generatedAt) : null;
+const updatedLabel = updatedDateObj
+  ? updatedDateObj.toLocaleString("es-ES", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Europe/Madrid"
+    })
+  : "Hoy";
+
+function getMedian(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+}
+
+function fmtPct(val: number, withSign = false): string {
+  const prefix = withSign && val > 0 ? "+" : "";
+  return `${prefix}${val.toLocaleString("es-ES", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })}%`;
+}
+
+const marketStats = MERCADOS_ORDER.map((slug) => {
+  const cfg = MERCADOS_SEO[slug];
+  const list = allAssets.filter((a) => Boolean(a[cfg.filterKey as MarketFilterKey]));
+
+  const gainers = list.filter((a) => a.changePercent > 0).length;
+  const losers = list.filter((a) => a.changePercent < 0).length;
+
+  const valid12m = list
+    .map((a) => a.return12m)
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+  const avg12m =
+    valid12m.length > 0 ? valid12m.reduce((acc, v) => acc + v, 0) / valid12m.length : null;
+
+  const validPe = list
+    .map((a) => a.peRatio)
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0);
+  const medianPe = getMedian(validPe);
+
+  const validDiv = list
+    .map((a) => a.dividendYield)
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0);
+  const avgDiv =
+    validDiv.length > 0 ? validDiv.reduce((acc, v) => acc + v, 0) / validDiv.length : null;
+
+  const currencies = Array.from(
+    new Set(list.map((a) => (a.currency || "EUR").toUpperCase()))
+  ).join(" / ");
+
+  const leaderToday = [...list].sort((a, b) => b.changePercent - a.changePercent)[0] || null;
+
+  return {
+    cfg,
+    count: list.length,
+    gainers,
+    losers,
+    avg12m,
+    medianPe,
+    avgDiv,
+    currencies: currencies || "EUR",
+    leaderToday
+  };
+});
+
+const REGIONS = [
+  {
+    key: "Bolsa Española (BME)",
+    titulo: "Bolsa Española (BME)",
+    descripcion: "El selectivo de referencia de Madrid y el conjunto de empresas cotizadas en el SIBE."
+  },
+  {
+    key: "Bolsa Europea",
+    titulo: "Bolsa Europea",
+    descripcion: "Los grandes índices de la Zona Euro, París, Fráncfort, Milán y Londres."
+  },
+  {
+    key: "Bolsa Estadounidense (Wall Street)",
+    titulo: "Bolsa Estadounidense (Wall Street)",
+    descripcion: "Tecnología, crecimiento e industria líder en Nasdaq y NYSE con precios en dólares (USD)."
+  }
+];
+
+const faqs = [
+  {
+    pregunta: "¿Por qué se muestra el PER mediano y no la media en la comparativa de índices?",
+    respuesta:
+      "Unas pocas compañías con beneficios temporalmente bajos pueden disparar el PER por encima de 100x y distorsionar la media. La mediana representa mejor el múltiplo típico al que cotizan los valores de cada índice."
+  },
+  {
+    pregunta: "¿Qué diferencias hay entre invertir en índices europeos y estadounidenses?",
+    respuesta:
+      "Los índices europeos suelen tener mayor peso en banca, energía, industria, seguros y dividendos, mientras que en Wall Street —sobre todo en el Nasdaq 100— predominan tecnología y crecimiento con menor dividendo. Además, fuera de la Zona Euro existe efecto divisa (EUR/USD o EUR/GBP)."
+  },
+  {
+    pregunta: "¿Se incluyen compañías repetidas entre índices en el recuento total?",
+    respuesta:
+      "Algunos valores cotizan en dos índices a la vez (por ejemplo, una empresa del IBEX 35 también aparece en el Mercado Continuo y puede figurar en el Euro Stoxx 50). Por eso el recuento superior muestra las acciones únicas monitorizadas sin duplicados."
+  }
+];
+
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Portada", item: `${siteUrl}/` },
+    { "@type": "ListItem", position: 2, name: "Mercados", item: canonicalUrl }
+  ]
+};
+
+const collectionSchema = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: "Mercados e Índices Bursátiles Mundiales",
+  description:
+    "Comparativa de los 9 principales índices bursátiles de España, Europa y EE. UU. con rentabilidad media a 12 meses, PER mediano y dividendo medio.",
+  url: canonicalUrl,
+  inLanguage: "es",
+  ...(rawData.generatedAt ? { dateModified: rawData.generatedAt } : {}),
+  mainEntity: {
+    "@type": "ItemList",
+    name: "Índices bursátiles monitorizados en MundoTrading",
+    numberOfItems: marketStats.length,
+    itemListElement: marketStats.map((m, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: m.cfg.name,
+      url: `${siteUrl}/mercados/${m.cfg.slug}/`
+    }))
+  }
+};
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((faq) => ({
+    "@type": "Question",
+    name: faq.pregunta,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: faq.respuesta
+    }
+  }))
+};
+
+const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
+---
+
+<BaseLayout
+  title="Mercados e Índices Bursátiles: Comparativa de PER, Dividendos y Rentabilidad | MundoTrading"
+  description="Compara los 9 principales índices bursátiles de España, Europa y Wall Street: IBEX 35, Mercado Continuo, Euro Stoxx 50, CAC 40, DAX 40, FTSE MIB, FTSE 100, Nasdaq 100 y Dow Jones 30."
+  canonicalPath="/mercados/"
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={safeJson(breadcrumbSchema)} />
+    <script type="application/ld+json" set:html={safeJson(collectionSchema)} />
+    <script type="application/ld+json" set:html={safeJson(faqSchema)} />
+  </Fragment>
+
+  <!-- Hero -->
+  <section class="bg-slate-900 text-white py-10 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-4">
+        <a href="/" class="hover:text-emerald-400 transition-colors">Portada</a>
+        <span aria-hidden="true">/</span>
+        <span class="text-slate-200 font-medium" aria-current="page">Mercados</span>
+      </nav>
+
+      <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-3">
+        <span>{marketStats.length} índices · {totalUniqueStocks} acciones únicas</span>
+        <span aria-hidden="true">·</span>
+        <span>
+          Actualizado:{" "}
+          {rawData.generatedAt ? <time datetime={rawData.generatedAt}>{updatedLabel}</time> : updatedLabel}
+        </span>
+      </div>
+
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">
+        Mercados e <span class="text-emerald-400">Índices Bursátiles</span>
+      </h1>
+      <p class="text-slate-300 mt-2 max-w-3xl text-sm sm:text-base leading-relaxed">
+        Compara de un vistazo la valoración (PER mediano), la rentabilidad media a 12 meses y el dividendo promedio de las bolsas de España, Europa y Estados Unidos antes de entrar en la tabla completa de cada índice.
+      </p>
+    </div>
+  </section>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+    <!-- Tabla comparativa de índices -->
+    <section aria-labelledby="comparativa-indices">
+      <h2 id="comparativa-indices" class="text-xl sm:text-2xl font-bold text-slate-900 mb-4">
+        Comparativa general de índices
+      </h2>
+
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200/90 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <caption class="sr-only">
+              Comparativa de los 9 índices bursátiles de MundoTrading por región, divisa, número de valores, amplitud diaria, rentabilidad media a 12 meses, PER mediano, dividendo medio y mayor subida del día
+            </caption>
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <th scope="col" class="py-3.5 px-4 sm:px-6">Índice</th>
+                <th scope="col" class="py-3.5 px-3 text-right">Valores</th>
+                <th scope="col" class="py-3.5 px-3 text-center">Hoy</th>
+                <th scope="col" class="py-3.5 px-3 text-right">Media 12M</th>
+                <th scope="col" class="py-3.5 px-3 text-right">PER Mediano</th>
+                <th scope="col" class="py-3.5 px-3 text-right">Div. Medio</th>
+                <th scope="col" class="py-3.5 px-4 sm:px-6 text-right">Líder hoy</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-sm">
+              {marketStats.map((m) => (
+                <tr class="odd:bg-white even:bg-slate-50/45 hover:bg-emerald-50/50 transition-colors">
+                  <th scope="row" class="py-3.5 px-4 sm:px-6 font-normal text-left">
+                    <a
+                      href={`/mercados/${m.cfg.slug}/`}
+                      class="font-bold text-slate-900 hover:text-emerald-700 transition-colors block"
+                    >
+                      {m.cfg.shortName}
+                    </a>
+                    <div class="text-[11px] text-slate-500 mt-0.5">{m.cfg.exchange}</div>
+                  </th>
+                  <td class="py-3.5 px-3 text-right font-mono tabular-nums font-semibold text-slate-800 whitespace-nowrap">
+                    {m.count}
+                  </td>
+                  <td class="py-3.5 px-3 text-center font-mono tabular-nums text-xs whitespace-nowrap">
+                    <span class="text-emerald-700 font-semibold">▲{m.gainers}</span>
+                    <span class="text-slate-300 mx-1">/</span>
+                    <span class="text-rose-700 font-semibold">▼{m.losers}</span>
+                  </td>
+                  <td class="py-3.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
+                    {m.avg12m !== null ? (
+                      <span
+                        class:list={[
+                          "text-xs font-bold px-2 py-0.5 rounded-md",
+                          m.avg12m >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
+                        ]}
+                      >
+                        {fmtPct(m.avg12m, true)}
+                      </span>
+                    ) : (
+                      <span class="text-slate-400">—</span>
+                    )}
+                  </td>
+                  <td class="py-3.5 px-3 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
+                    {m.medianPe !== null ? `${m.medianPe.toFixed(1).replace(".", ",")}x` : "—"}
+                  </td>
+                  <td class="py-3.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
+                    {m.avgDiv !== null ? (
+                      <span class="text-emerald-700 font-semibold">{fmtPct(m.avgDiv, false)}</span>
+                    ) : (
+                      <span class="text-slate-400">—</span>
+                    )}
+                  </td>
+                  <td class="py-3.5 px-4 sm:px-6 text-right text-xs whitespace-nowrap">
+                    {m.leaderToday ? (
+                      <div>
+                        <a
+                          href={`/activo/${m.leaderToday.slug}/`}
+                          class="font-semibold text-slate-800 hover:text-emerald-700"
+                        >
+                          {m.leaderToday.name}
+                        </a>
+                        <span
+                          class:list={[
+                            "ml-1.5 font-mono tabular-nums font-bold",
+                            m.leaderToday.changePercent >= 0 ? "text-emerald-600" : "text-rose-600"
+                          ]}
+                        >
+                          {fmtPct(m.leaderToday.changePercent, true)}
+                        </span>
+                      </div>
+                    ) : (
+                      <span class="text-slate-400">—</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div class="px-4 sm:px-6 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500">
+          Promedios simples calculados sobre los datos actuales de cada índice. El PER refleja la mediana de valores con beneficio positivo.
+        </div>
+      </div>
+    </section>
+
+    <!-- Directorio agrupado por regiones -->
+    <section aria-labelledby="indices-por-region" class="space-y-8">
+      <h2 id="indices-por-region" class="text-xl sm:text-2xl font-bold text-slate-900">
+        Explorar mercados por región
+      </h2>
+
+      {REGIONS.map((region) => {
+        const items = marketStats.filter((m) => m.cfg.region === region.key);
+        return (
+          <div>
+            <div class="mb-4">
+              <h3 class="text-lg font-bold text-slate-900">{region.titulo}</h3>
+              <p class="text-sm text-slate-600">{region.descripcion}</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {items.map((m) => (
+                <a
+                  href={`/mercados/${m.cfg.slug}/`}
+                  class="bg-white border border-slate-200 rounded-xl p-5 hover:border-emerald-500 hover:shadow-md transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                      <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                        {m.currencies}
+                      </span>
+                      <span class="text-xs font-mono tabular-nums text-slate-500">{m.count} valores</span>
+                    </div>
+                    <h4 class="font-bold text-slate-900 text-lg">{m.cfg.name}</h4>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                      {m.cfg.subtitle}
+                    </p>
+                  </div>
+
+                  <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span class="font-mono tabular-nums text-slate-600">
+                      12M:{" "}
+                      <strong class:list={[m.avg12m !== null && m.avg12m >= 0 ? "text-emerald-700" : "text-rose-700"]}>
+                        {m.avg12m !== null ? fmtPct(m.avg12m, true) : "—"}
+                      </strong>
+                    </span>
+                    <span class="font-semibold text-emerald-700">Ver cotizaciones →</span>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </section>
+
+    <!-- Acceso a ETFs y Calculadoras -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <a
+        href="/etfs/"
+        class="bg-amber-50 border border-amber-200 rounded-xl p-6 hover:border-amber-400 transition-colors flex flex-col justify-between"
+      >
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Fondos cotizados</span>
+          <h2 class="text-xl font-bold text-slate-900 mt-1">Catálogo de ETFs ({totalEtfs})</h2>
+          <p class="text-sm text-slate-600 mt-2">
+            Compara ETFs globales, sectoriales y por índice ordenables por rentabilidad a 12 meses y dividendo.
+          </p>
+        </div>
+        <span class="text-sm font-semibold text-amber-800 mt-4">Explorar ETFs →</span>
+      </a>
+
+      <a
+        href="/calculadoras-financieras/"
+        class="bg-emerald-50 border border-emerald-200 rounded-xl p-6 hover:border-emerald-400 transition-colors flex flex-col justify-between"
+      >
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">Herramientas gratuitas</span>
+          <h2 class="text-xl font-bold text-slate-900 mt-1">Calculadoras Financieras</h2>
+          <p class="text-sm text-slate-600 mt-2">
+            Simula interés compuesto, hipotecas, sueldo neto, IRPF por comunidad autónoma, inflación y jubilación.
+          </p>
+        </div>
+        <span class="text-sm font-semibold text-emerald-800 mt-4">Ir a las calculadoras →</span>
+      </a>
+    </section>
+
+    <!-- Preguntas frecuentes -->
+    <section aria-labelledby="faq-mercados">
+      <h2 id="faq-mercados" class="text-xl sm:text-2xl font-bold text-slate-900 mb-4">
+        Preguntas frecuentes sobre índices bursátiles
+      </h2>
+      <div class="space-y-3">
+        {faqs.map((faq) => (
+          <details class="group bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+            <summary class="font-semibold text-slate-900 cursor-pointer list-none flex items-center justify-between gap-4">
+              <span>{faq.pregunta}</span>
+              <span class="text-emerald-600 font-bold text-lg group-open:rotate-45 transition-transform" aria-hidden="true">+</span>
+            </summary>
+            <p class="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+              {faq.respuesta}
+            </p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>
