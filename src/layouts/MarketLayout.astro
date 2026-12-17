@@ -1,0 +1,376 @@
+---
+import BaseLayout from "./BaseLayout.astro";
+import StockTable from "../components/StockTable.astro";
+import { MERCADOS_SEO, MERCADOS_ORDER, type MarketConfig } from "../data/mercados";
+
+interface Asset {
+  ticker: string;
+  slug: string;
+  name: string;
+  index: string;
+  isIbex35: boolean;
+  isEtf?: boolean;
+  benchmark?: string | null;
+  distribution?: string | null;
+  sector: string;
+  currency?: string;
+  price: number;
+  changePercent: number;
+  return12m?: number | null;
+  dividendYield: number;
+  peRatio: number | null;
+  priceToBook?: number | null;
+}
+
+interface Props {
+  config: MarketConfig;
+  assets: Asset[];
+  generatedAt?: string;
+}
+
+const { config, assets, generatedAt } = Astro.props;
+const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https://mundotrading.net";
+const canonicalUrl = `${siteUrl}/mercados/${config.slug}/`;
+
+const updatedDateObj = generatedAt ? new Date(generatedAt) : null;
+const updatedLabel = updatedDateObj
+  ? updatedDateObj.toLocaleString("es-ES", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Europe/Madrid"
+    })
+  : "Hoy";
+
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  EUR: "€",
+  USD: "$",
+  GBP: "£",
+  CHF: "CHF",
+  GBX: "p"
+};
+
+function fmtPrice(price: number, currency?: string): string {
+  const code = (currency || "EUR").toUpperCase();
+  const num = price.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${num} ${CURRENCY_SYMBOLS[code] || code}`;
+}
+
+function fmtPct(val: number, withSign = false): string {
+  const prefix = withSign && val > 0 ? "+" : "";
+  return `${prefix}${val.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+}
+
+// Rankings y métricas reales calculadas desde assets.json
+const gainersCount = assets.filter((a) => a.changePercent > 0).length;
+const losersCount = assets.filter((a) => a.changePercent < 0).length;
+
+const topGainers = [...assets]
+  .sort((a, b) => b.changePercent - a.changePercent)
+  .slice(0, 5);
+
+const topDividend = [...assets]
+  .filter((a) => a.dividendYield !== null && a.dividendYield !== undefined && a.dividendYield > 0)
+  .sort((a, b) => b.dividendYield - a.dividendYield)
+  .slice(0, 5);
+
+const topReturn12m = [...assets]
+  .filter((a) => a.return12m !== null && a.return12m !== undefined)
+  .sort((a, b) => (b.return12m ?? -999) - (a.return12m ?? -999))
+  .slice(0, 5);
+
+const lowPe = [...assets]
+  .filter((a) => a.peRatio !== null && a.peRatio !== undefined && a.peRatio > 0)
+  .sort((a, b) => (a.peRatio ?? 9999) - (b.peRatio ?? 9999))
+  .slice(0, 5);
+
+const valid12m = assets
+  .map((a) => a.return12m)
+  .filter((v): v is number => v !== null && v !== undefined);
+const avg12m =
+  valid12m.length > 0 ? valid12m.reduce((acc, v) => acc + v, 0) / valid12m.length : null;
+
+const leaderToday = topGainers[0] || null;
+const leaderDividend = topDividend[0] || null;
+
+// Enlaces a otros mercados
+const otherMarkets = MERCADOS_ORDER.filter((slug) => slug !== config.slug).map(
+  (slug) => MERCADOS_SEO[slug]
+);
+
+// JSON-LD: BreadcrumbList, CollectionPage + ItemList, FAQPage
+const sortedForSchema = [...assets].sort((a, b) =>
+  a.name.localeCompare(b.name, "es", { sensitivity: "base" })
+);
+
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Portada", item: `${siteUrl}/` },
+    { "@type": "ListItem", position: 2, name: config.name, item: canonicalUrl }
+  ]
+};
+
+const collectionSchema = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: config.h1,
+  description: config.description,
+  url: canonicalUrl,
+  inLanguage: "es",
+  ...(generatedAt ? { dateModified: generatedAt } : {}),
+  mainEntity: {
+    "@type": "ItemList",
+    name: `Acciones del ${config.name}`,
+    numberOfItems: sortedForSchema.length,
+    itemListElement: sortedForSchema.map((asset, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: `${asset.name} (${asset.ticker})`,
+      url: `${siteUrl}/activo/${asset.slug}/`
+    }))
+  }
+};
+
+const faqSchema =
+  config.faqs.length > 0
+    ? {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: config.faqs.map((faq) => ({
+          "@type": "Question",
+          name: faq.pregunta,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: faq.respuesta
+          }
+        }))
+      }
+    : null;
+
+const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
+---
+
+<BaseLayout title={config.title} description={config.description} canonicalPath={`/mercados/${config.slug}/`}>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={safeJson(breadcrumbSchema)} />
+    <script type="application/ld+json" set:html={safeJson(collectionSchema)} />
+    {faqSchema && <script type="application/ld+json" set:html={safeJson(faqSchema)} />}
+  </Fragment>
+
+  <!-- Hero oscuro consistente con MundoTrading -->
+  <section class="bg-slate-900 text-white py-10 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-4">
+        <a href="/" class="hover:text-emerald-400 transition-colors">Portada</a>
+        <span aria-hidden="true">/</span>
+        <span>Mercados</span>
+        <span aria-hidden="true">/</span>
+        <span class="text-slate-200 font-medium" aria-current="page">{config.shortName}</span>
+      </nav>
+
+      <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-3">
+        <span>{config.exchange}</span>
+        <span aria-hidden="true">·</span>
+        <span>
+          Actualizado:{" "}
+          {generatedAt ? <time datetime={generatedAt}>{updatedLabel}</time> : updatedLabel}
+        </span>
+      </div>
+
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+        {config.h1}
+      </h1>
+      <p class="text-slate-300 mt-2 max-w-3xl text-sm sm:text-base leading-relaxed">
+        {config.subtitle}
+      </p>
+
+      <!-- Tarjetas resumen rápidas -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Valores listados</div>
+          <div class="text-xl font-extrabold text-white mt-1">{assets.length}</div>
+          <div class="text-xs text-slate-300 mt-0.5">{gainersCount} suben · {losersCount} bajan</div>
+        </div>
+
+        <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Media 12 meses</div>
+          <div class:list={["text-xl font-extrabold font-mono mt-1", avg12m !== null && avg12m >= 0 ? "text-emerald-400" : "text-rose-400"]}>
+            {avg12m !== null ? fmtPct(avg12m, true) : "—"}
+          </div>
+          <div class="text-xs text-slate-300 mt-0.5">Promedio simple</div>
+        </div>
+
+        {leaderToday && (
+          <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Mayor subida hoy</div>
+            <a href={`/activo/${leaderToday.slug}/`} class="block text-sm font-bold text-white hover:text-emerald-400 truncate mt-1">
+              {leaderToday.name}
+            </a>
+            <div class:list={["text-xs font-mono font-bold mt-0.5", leaderToday.changePercent >= 0 ? "text-emerald-400" : "text-rose-400"]}>
+              {fmtPct(leaderToday.changePercent, true)} ({fmtPrice(leaderToday.price, leaderToday.currency)})
+            </div>
+          </div>
+        )}
+
+        {leaderDividend && (
+          <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4">
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Mayor dividendo</div>
+            <a href={`/activo/${leaderDividend.slug}/`} class="block text-sm font-bold text-white hover:text-emerald-400 truncate mt-1">
+              {leaderDividend.name}
+            </a>
+            <div class="text-xs font-mono font-bold text-emerald-400 mt-0.5">
+              {fmtPct(leaderDividend.dividendYield, false)}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <!-- Tabla principal -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <StockTable
+      assets={assets}
+      tableId={`market-${config.slug}`}
+      showIndexBadge={config.slug === "mercado-continuo"}
+      caption={`${config.name}: cotizaciones, variación diaria, rentabilidad a 12 meses, PER, P/Valor Contable y dividendo`}
+    />
+
+    <!-- Rankings estáticos SEO (long-tail: dividendo, subidas, rentabilidad 12M, PER bajo) -->
+    <section class="mt-10" aria-labelledby={`resumen-${config.slug}`}>
+      <h2 id={`resumen-${config.slug}`} class="text-xl sm:text-2xl font-bold text-slate-900 mb-4">
+        Valores destacados del {config.shortName}
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Mayores subidas hoy</h3>
+          <ol class="space-y-2 text-xs">
+            {topGainers.map((a) => (
+              <li class="flex items-center justify-between gap-2">
+                <a href={`/activo/${a.slug}/`} class="text-slate-700 hover:text-emerald-700 font-medium truncate">
+                  {a.name}
+                </a>
+                <span class:list={["font-mono font-bold shrink-0", a.changePercent >= 0 ? "text-emerald-600" : "text-rose-600"]}>
+                  {fmtPct(a.changePercent, true)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Mayor dividendo</h3>
+          <ol class="space-y-2 text-xs">
+            {topDividend.map((a) => (
+              <li class="flex items-center justify-between gap-2">
+                <a href={`/activo/${a.slug}/`} class="text-slate-700 hover:text-emerald-700 font-medium truncate">
+                  {a.name}
+                </a>
+                <span class="font-mono font-bold text-emerald-700 shrink-0">
+                  {fmtPct(a.dividendYield, false)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Mejor rentabilidad 12M</h3>
+          <ol class="space-y-2 text-xs">
+            {topReturn12m.map((a) => (
+              <li class="flex items-center justify-between gap-2">
+                <a href={`/activo/${a.slug}/`} class="text-slate-700 hover:text-emerald-700 font-medium truncate">
+                  {a.name}
+                </a>
+                <span class:list={["font-mono font-bold shrink-0", (a.return12m ?? 0) >= 0 ? "text-emerald-600" : "text-rose-600"]}>
+                  {fmtPct(a.return12m ?? 0, true)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">PER más bajo (positivo)</h3>
+          <ol class="space-y-2 text-xs">
+            {lowPe.map((a) => (
+              <li class="flex items-center justify-between gap-2">
+                <a href={`/activo/${a.slug}/`} class="text-slate-700 hover:text-emerald-700 font-medium truncate">
+                  {a.name}
+                </a>
+                <span class="font-mono font-bold text-slate-800 shrink-0">
+                  {(a.peRatio ?? 0).toFixed(2).replace(".", ",")}x
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bloque editorial único por mercado -->
+    <section class="mt-10 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm">
+      <h2 class="text-xl font-bold text-slate-900 mb-3">{config.introTitulo}</h2>
+      <div class="space-y-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+        {config.introParrafos.map((p) => (
+          <p>{p}</p>
+        ))}
+      </div>
+    </section>
+
+    <!-- Preguntas frecuentes -->
+    {config.faqs.length > 0 && (
+      <section class="mt-10" aria-labelledby={`faq-${config.slug}`}>
+        <h2 id={`faq-${config.slug}`} class="text-xl sm:text-2xl font-bold text-slate-900 mb-4">
+          Preguntas frecuentes sobre el {config.shortName}
+        </h2>
+        <div class="space-y-3">
+          {config.faqs.map((faq) => (
+            <details class="group bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+              <summary class="font-semibold text-slate-900 cursor-pointer list-none flex items-center justify-between gap-4">
+                <span>{faq.pregunta}</span>
+                <span class="text-emerald-600 font-bold text-lg group-open:rotate-45 transition-transform" aria-hidden="true">+</span>
+              </summary>
+              <p class="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+                {faq.respuesta}
+              </p>
+            </details>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <!-- Enlazado interno a otros mercados, ETFs y calculadoras -->
+    <aside class="mt-12 pt-8 border-t border-slate-200" aria-labelledby="otros-mercados-heading">
+      <h2 id="otros-mercados-heading" class="text-xl font-bold text-slate-900 mb-4">
+        Explora otros índices y herramientas de MundoTrading
+      </h2>
+      <div class="flex flex-wrap gap-2.5">
+        {otherMarkets.map((m) => (
+          <a
+            href={`/mercados/${m.slug}/`}
+            class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-500 hover:text-emerald-700 text-xs sm:text-sm font-semibold text-slate-800 shadow-sm transition-colors"
+          >
+            {m.shortName} →
+          </a>
+        ))}
+        <a
+          href="/etfs/"
+          class="px-3.5 py-2 rounded-xl bg-amber-100 border border-amber-200 hover:bg-amber-200 text-xs sm:text-sm font-semibold text-amber-900 transition-colors"
+        >
+          ETFs →
+        </a>
+        <a
+          href="/calculadoras-financieras/interes-compuesto/"
+          class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-xs sm:text-sm font-semibold text-emerald-800 transition-colors"
+        >
+          Calculadora de Interés Compuesto →
+        </a>
+      </div>
+    </aside>
+  </section>
+</BaseLayout>
