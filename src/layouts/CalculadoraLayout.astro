@@ -58,20 +58,15 @@ const faqSchema =
         }))
       }
     : null;
+
+const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, '\\u003c');
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} canonicalPath={currentPath}>
   <Fragment slot="head">
-    <link rel="canonical" href={canonicalUrl} />
-    <meta name="robots" content="index, follow" />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:site_name" content="MundoTrading.net" />
-    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
-    {appSchema && <script type="application/ld+json" set:html={JSON.stringify(appSchema)} />}
-    {faqSchema && <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />}
+    <script type="application/ld+json" set:html={safeJson(breadcrumbSchema)} />
+    {appSchema && <script type="application/ld+json" set:html={safeJson(appSchema)} />}
+    {faqSchema && <script type="application/ld+json" set:html={safeJson(faqSchema)} />}
   </Fragment>
 
   <!-- Cabecera Hero estilo MundoTrading -->
