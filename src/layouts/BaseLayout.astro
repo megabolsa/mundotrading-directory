@@ -2,14 +2,28 @@
 interface Props {
   title: string;
   description?: string;
+  canonicalPath?: string;
+  noindex?: boolean;
+  ogType?: string;
 }
 
 const {
   title,
-  description = "Cotizaciones, PER, dividendos y gráficos de velas de bolsas globales y ETFs en MundoTrading."
+  description = "Cotizaciones, PER, dividendos y gráficos de velas de bolsas globales, ETFs y calculadoras financieras en MundoTrading.",
+  canonicalPath,
+  noindex = false,
+  ogType = "website"
 } = Astro.props;
 
 const currentPath = Astro.url.pathname;
+const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https://mundotrading.net";
+
+let normalizedPath = canonicalPath ?? currentPath;
+if (!normalizedPath.startsWith("/")) normalizedPath = `/${normalizedPath}`;
+if (normalizedPath !== "/" && !normalizedPath.endsWith("/") && !normalizedPath.includes(".")) {
+  normalizedPath = `${normalizedPath}/`;
+}
+const canonicalUrl = `${siteUrl}${normalizedPath}`;
 ---
 
 <!doctype html>
@@ -19,8 +33,23 @@ const currentPath = Astro.url.pathname;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="robots" content={noindex ? "noindex, follow" : "index, follow, max-image-preview:large"} />
+    {!noindex && <link rel="canonical" href={canonicalUrl} />}
+
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {!noindex && <meta property="og:url" content={canonicalUrl} />}
+    <meta property="og:site_name" content="MundoTrading" />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <slot name="head" />
+
     <!-- Google Analytics 4 (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-HT23L48X0T"></script>
     <script is:inline>
@@ -40,7 +69,7 @@ const currentPath = Astro.url.pathname;
           <span>Mundo<span class="text-emerald-400">Trading</span></span>
         </a>
 
-        <nav class="flex items-center gap-4 sm:gap-6 text-sm font-medium">
+        <nav aria-label="Navegación principal" class="flex items-center gap-4 sm:gap-6 text-sm font-medium">
           <a
             href="/"
             class:list={[
@@ -80,7 +109,7 @@ const currentPath = Astro.url.pathname;
               ]}
             >
               <span>Mercados</span>
-              <svg class="w-4 h-4 text-slate-400 group-hover:text-emerald-400 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-4 h-4 text-slate-400 group-hover:text-emerald-400 transition-transform group-hover:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
               </svg>
             </button>
