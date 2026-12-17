@@ -9,7 +9,7 @@ interface Asset {
   benchmark?: string | null;
   distribution?: string | null;
   sector: string;
-  currency: string;
+  currency?: string;
   price: number;
   changePercent: number;
   return12m?: number | null;
@@ -22,9 +22,10 @@ interface Props {
   assets: Asset[];
   tableId: string;
   showIndexBadge?: boolean;
+  caption?: string;
 }
 
-const { assets, tableId, showIndexBadge = false } = Astro.props;
+const { assets, tableId, showIndexBadge = false, caption } = Astro.props;
 
 const isEtfTable = assets.length > 0 && assets.every((a) => Boolean(a.isEtf));
 const unitLabelPlural = isEtfTable ? "ETFs" : "acciones";
@@ -42,6 +43,38 @@ const avg12m =
   valid12m.length > 0
     ? valid12m.reduce((acc, v) => acc + v, 0) / valid12m.length
     : null;
+
+const tableCaption =
+  caption ||
+  (isEtfTable
+    ? `Tabla de ${sortedInitial.length} ETFs con cotización, variación diaria, rentabilidad a 12 meses y dividendo`
+    : `Tabla de ${sortedInitial.length} acciones con cotización, variación diaria, rentabilidad a 12 meses, PER, P/Valor Contable y dividendo`);
+
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  EUR: "€",
+  USD: "$",
+  GBP: "£",
+  CHF: "CHF",
+  GBX: "p"
+};
+
+function formatPrice(price: number, currency?: string): string {
+  const code = (currency || "EUR").toUpperCase();
+  const num = price.toLocaleString("es-ES", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+  const sym = CURRENCY_SYMBOLS[code] || code;
+  return `${num} ${sym}`;
+}
+
+function formatPct(val: number, withSign = false): string {
+  const prefix = withSign && val > 0 ? "+" : "";
+  return `${prefix}${val.toLocaleString("es-ES", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })}%`;
+}
 ---
 
 <div class="bg-white rounded-2xl shadow-md border border-slate-200/90 overflow-hidden" data-stock-table={tableId}>
@@ -49,7 +82,7 @@ const avg12m =
   <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 border-b border-slate-700/80">
     <div class="flex flex-wrap items-center gap-4 sm:gap-6 text-xs">
       <div class="flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true"></span>
         <span class="text-slate-300">{isEtfTable ? "Listado:" : "Cotizadas:"}</span>
         <span class="font-bold text-white">{sortedInitial.length} {unitLabelPlural}</span>
       </div>
@@ -67,7 +100,7 @@ const avg12m =
         <div class="hidden sm:flex items-center gap-1.5">
           <span class="text-slate-400">Media 12 meses:</span>
           <span class:list={["font-mono font-bold", avg12m >= 0 ? "text-emerald-400" : "text-rose-400"]}>
-            {avg12m >= 0 ? "+" : ""}{avg12m.toFixed(2)}%
+            {formatPct(avg12m, true)}
           </span>
         </div>
       )}
@@ -84,11 +117,12 @@ const avg12m =
       <div class="relative flex-1 max-w-md">
         <input
           type="search"
+          aria-label={isEtfTable ? "Buscar ETF por nombre, ticker o índice" : "Buscar empresa por nombre, ticker o sector"}
           placeholder={isEtfTable ? "Buscar ETF, ticker (ej. VOO, IWDA) o índice..." : "Buscar empresa, ticker (ej. SAN, ITX) o sector..."}
-          class="w-full pl-9 pr-4 py-2 text-sm bg-white border border-slate-300 rounded-xl shadow-2xs focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+          class="w-full pl-9 pr-4 py-2 text-sm bg-white border border-slate-300 rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
           data-search-input
         />
-        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
         </svg>
       </div>
@@ -99,7 +133,7 @@ const avg12m =
         <button
           type="button"
           data-filter-btn="all"
-          class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold shadow-2xs transition-colors"
+          class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold shadow-sm transition-colors"
         >
           {isEtfTable ? "Todos" : "Todas"}
         </button>
@@ -177,52 +211,53 @@ const avg12m =
   <!-- Tabla principal -->
   <div class="overflow-x-auto">
     <table class="w-full text-left border-collapse">
+      <caption class="sr-only">{tableCaption}</caption>
       <thead>
         <tr class="border-b border-slate-200 bg-slate-100/80 text-[11px] font-bold uppercase tracking-wider text-slate-600 select-none">
-          <th class="py-3.5 px-4 sm:px-6">
+          <th scope="col" aria-sort="ascending" data-sort-th="name" class="py-3.5 px-4 sm:px-6">
             <button type="button" data-sort-btn="name" class="inline-flex items-center gap-1 hover:text-slate-950 font-bold uppercase">
               <span>{isEtfTable ? "ETF" : "Empresa"}</span>
-              <span data-sort-indicator="name" class="text-emerald-600">↑</span>
+              <span data-sort-indicator="name" class="text-emerald-600" aria-hidden="true">↑</span>
             </button>
           </th>
-          <th class="py-3.5 px-3 text-right">
+          <th scope="col" aria-sort="none" data-sort-th="price" class="py-3.5 px-3 text-right">
             <button type="button" data-sort-btn="price" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto">
               <span>Cotización</span>
-              <span data-sort-indicator="price" class="text-slate-400">↕</span>
+              <span data-sort-indicator="price" class="text-slate-400" aria-hidden="true">↕</span>
             </button>
           </th>
-          <th class="py-3.5 px-3 text-right">
+          <th scope="col" aria-sort="none" data-sort-th="day" class="py-3.5 px-3 text-right">
             <button type="button" data-sort-btn="day" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto">
               <span>Var. Día</span>
-              <span data-sort-indicator="day" class="text-slate-400">↕</span>
+              <span data-sort-indicator="day" class="text-slate-400" aria-hidden="true">↕</span>
             </button>
           </th>
-          <th class="py-3.5 px-3 text-right">
+          <th scope="col" aria-sort="none" data-sort-th="ret12m" class="py-3.5 px-3 text-right">
             <button type="button" data-sort-btn="ret12m" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto">
               <span>Rent. 12M</span>
-              <span data-sort-indicator="ret12m" class="text-slate-400">↕</span>
+              <span data-sort-indicator="ret12m" class="text-slate-400" aria-hidden="true">↕</span>
             </button>
           </th>
           {!isEtfTable && (
             <>
-              <th class="py-3.5 px-3 text-right">
+              <th scope="col" aria-sort="none" data-sort-th="pe" class="py-3.5 px-3 text-right">
                 <button type="button" data-sort-btn="pe" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto">
                   <span>PER</span>
-                  <span data-sort-indicator="pe" class="text-slate-400">↕</span>
+                  <span data-sort-indicator="pe" class="text-slate-400" aria-hidden="true">↕</span>
                 </button>
               </th>
-              <th class="py-3.5 px-3 text-right">
+              <th scope="col" aria-sort="none" data-sort-th="pb" class="py-3.5 px-3 text-right">
                 <button type="button" data-sort-btn="pb" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto" title="Ratio Precio sobre Patrimonio Neto (Valor Contable)">
                   <span>P/Patr. Neto</span>
-                  <span data-sort-indicator="pb" class="text-slate-400">↕</span>
+                  <span data-sort-indicator="pb" class="text-slate-400" aria-hidden="true">↕</span>
                 </button>
               </th>
             </>
           )}
-          <th class="py-3.5 px-4 sm:px-6 text-right">
+          <th scope="col" aria-sort="none" data-sort-th="yield" class="py-3.5 px-4 sm:px-6 text-right">
             <button type="button" data-sort-btn="yield" class="inline-flex items-center justify-end gap-1 hover:text-slate-950 font-bold uppercase ml-auto">
               <span>Dividendo</span>
-              <span data-sort-indicator="yield" class="text-slate-400">↕</span>
+              <span data-sort-indicator="yield" class="text-slate-400" aria-hidden="true">↕</span>
             </button>
           </th>
         </tr>
@@ -234,14 +269,16 @@ const avg12m =
           const hasRet12m = ret12m !== null && ret12m !== undefined;
           const pb = asset.priceToBook;
           const hasPb = pb !== null && pb !== undefined && pb > 0;
-          const shortTicker = asset.ticker.replace(".MC", "");
+          const shortTicker = asset.ticker.replace(/\.(MC|L|DE|PA|MI|AS|BR|VI|LS|SW|F)$/i, "");
           const subLabel = isEtfTable
             ? (asset.benchmark || asset.distribution || asset.sector)
             : asset.sector;
+          const href = `/activo/${asset.slug}/`;
 
           return (
             <tr
-              class="odd:bg-white even:bg-slate-50/45 hover:bg-emerald-50/55 transition-colors group"
+              class="odd:bg-white even:bg-slate-50/45 hover:bg-emerald-50/55 transition-colors group cursor-pointer"
+              data-href={href}
               data-name={asset.name.toLowerCase()}
               data-ticker={asset.ticker.toLowerCase()}
               data-sector={`${asset.sector || ""} ${asset.benchmark || ""} ${asset.distribution || ""}`.toLowerCase()}
@@ -252,9 +289,12 @@ const avg12m =
               data-pb={hasPb ? pb : ""}
               data-yield={asset.dividendYield !== null && asset.dividendYield !== undefined ? asset.dividendYield : 0}
             >
-              <td class="py-3.5 px-4 sm:px-6">
-                <a href={`/activo/${asset.slug}/`} class="flex items-center gap-3 group-hover:text-emerald-700">
-                  <span class="w-9 h-9 rounded-xl bg-slate-900 group-hover:bg-emerald-600 text-white font-mono text-[11px] font-bold flex items-center justify-center shrink-0 transition-colors shadow-2xs">
+              <th scope="row" class="py-3.5 px-4 sm:px-6 font-normal text-left">
+                <a href={href} class="flex items-center gap-3 group-hover:text-emerald-700">
+                  <span
+                    class="w-9 h-9 rounded-xl bg-slate-900 group-hover:bg-emerald-600 text-white font-mono text-[11px] font-bold flex items-center justify-center shrink-0 transition-colors shadow-sm"
+                    aria-hidden="true"
+                  >
                     {shortTicker.slice(0, 4)}
                   </span>
                   <div class="min-w-0">
@@ -264,12 +304,12 @@ const avg12m =
                     <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
                       <span class="text-[11px] font-mono text-slate-500">{asset.ticker}</span>
                       {showIndexBadge && asset.isIbex35 && (
-                        <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
                           IBEX 35
                         </span>
                       )}
                       {isEtfTable && asset.distribution && (
-                        <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                        <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
                           {asset.distribution}
                         </span>
                       )}
@@ -281,96 +321,84 @@ const avg12m =
                     </div>
                   </div>
                 </a>
-              </td>
+              </th>
 
               <td class="py-3.5 px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">
-                <a href={`/activo/${asset.slug}/`} class="block">
-                  {asset.price.toFixed(2)} €
-                </a>
+                {formatPrice(asset.price, asset.currency)}
               </td>
 
               <td class="py-3.5 px-3 text-right font-mono whitespace-nowrap">
-                <a href={`/activo/${asset.slug}/`} class="block">
+                <span
+                  class:list={[
+                    "inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold",
+                    isPositive
+                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70"
+                      : "bg-rose-50 text-rose-700 border border-rose-200/70"
+                  ]}
+                >
+                  {formatPct(asset.changePercent, true)}
+                </span>
+              </td>
+
+              <td class="py-3.5 px-3 text-right font-mono whitespace-nowrap">
+                {hasRet12m ? (
                   <span
                     class:list={[
-                      "inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold",
-                      isPositive
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70"
-                        : "bg-rose-50 text-rose-700 border border-rose-200/70"
+                      "font-bold text-xs px-2 py-0.5 rounded-md",
+                      ret12m >= 0 ? "text-emerald-700 bg-emerald-50/70" : "text-rose-700 bg-rose-50/70"
                     ]}
                   >
-                    {isPositive ? "+" : ""}{asset.changePercent.toFixed(2)}%
+                    {formatPct(ret12m, true)}
                   </span>
-                </a>
-              </td>
-
-              <td class="py-3.5 px-3 text-right font-mono whitespace-nowrap">
-                <a href={`/activo/${asset.slug}/`} class="block">
-                  {hasRet12m ? (
-                    <span
-                      class:list={[
-                        "font-bold text-xs px-2 py-0.5 rounded-md",
-                        ret12m >= 0 ? "text-emerald-700 bg-emerald-50/70" : "text-rose-700 bg-rose-50/70"
-                      ]}
-                    >
-                      {ret12m >= 0 ? "+" : ""}{ret12m.toFixed(2)}%
-                    </span>
-                  ) : (
-                    <span class="text-slate-400">—</span>
-                  )}
-                </a>
+                ) : (
+                  <span class="text-slate-400">—</span>
+                )}
               </td>
 
               {!isEtfTable && (
                 <>
                   <td class="py-3.5 px-3 text-right font-mono text-slate-700 whitespace-nowrap">
-                    <a href={`/activo/${asset.slug}/`} class="block">
-                      {asset.peRatio !== null && asset.peRatio !== undefined ? (
-                        <span class="font-medium">{asset.peRatio.toFixed(2)}x</span>
-                      ) : (
-                        <span class="text-slate-400">—</span>
-                      )}
-                    </a>
+                    {asset.peRatio !== null && asset.peRatio !== undefined ? (
+                      <span class="font-medium">{asset.peRatio.toFixed(2).replace(".", ",")}x</span>
+                    ) : (
+                      <span class="text-slate-400">—</span>
+                    )}
                   </td>
 
                   <td class="py-3.5 px-3 text-right font-mono whitespace-nowrap">
-                    <a href={`/activo/${asset.slug}/`} class="block">
-                      {hasPb ? (
-                        <span
-                          class:list={[
-                            "px-2 py-0.5 rounded-md text-xs font-semibold",
-                            pb < 1
-                              ? "bg-sky-50 text-sky-700 border border-sky-200/80"
-                              : "text-slate-700"
-                          ]}
-                        >
-                          {pb.toFixed(2)}x
-                        </span>
-                      ) : (
-                        <span class="text-slate-400">—</span>
-                      )}
-                    </a>
+                    {hasPb ? (
+                      <span
+                        class:list={[
+                          "px-2 py-0.5 rounded-md text-xs font-semibold",
+                          pb < 1
+                            ? "bg-sky-50 text-sky-700 border border-sky-200/80"
+                            : "text-slate-700"
+                        ]}
+                      >
+                        {pb.toFixed(2).replace(".", ",")}x
+                      </span>
+                    ) : (
+                      <span class="text-slate-400">—</span>
+                    )}
                   </td>
                 </>
               )}
 
               <td class="py-3.5 px-4 sm:px-6 text-right font-mono whitespace-nowrap">
-                <a href={`/activo/${asset.slug}/`} class="block">
-                  {asset.dividendYield > 0 ? (
-                    <span
-                      class:list={[
-                        "inline-block px-2 py-0.5 rounded-md text-xs font-bold",
-                        asset.dividendYield >= 4
-                          ? "bg-emerald-600 text-white shadow-2xs"
-                          : "text-emerald-700 bg-emerald-50"
-                      ]}
-                    >
-                      {asset.dividendYield.toFixed(2)}%
-                    </span>
-                  ) : (
-                    <span class="text-slate-400 text-xs">0,00%</span>
-                  )}
-                </a>
+                {asset.dividendYield > 0 ? (
+                  <span
+                    class:list={[
+                      "inline-block px-2 py-0.5 rounded-md text-xs font-bold",
+                      asset.dividendYield >= 4
+                        ? "bg-emerald-600 text-white shadow-sm"
+                        : "text-emerald-700 bg-emerald-50"
+                    ]}
+                  >
+                    {formatPct(asset.dividendYield, false)}
+                  </span>
+                ) : (
+                  <span class="text-slate-400 text-xs">0,00%</span>
+                )}
               </td>
             </tr>
           );
@@ -397,6 +425,7 @@ const avg12m =
     const searchInput = container.querySelector("[data-search-input]");
     const rowCount = container.querySelector("[data-row-count]");
     const sortButtons = container.querySelectorAll("[data-sort-btn]");
+    const sortHeaders = container.querySelectorAll("[data-sort-th]");
     const quickButtons = container.querySelectorAll("[data-quick-sort]");
     const filterButtons = container.querySelectorAll("[data-filter-btn]");
     const indicators = container.querySelectorAll("[data-sort-indicator]");
@@ -406,6 +435,14 @@ const avg12m =
     let currentFilter = "all";
 
     function updateVisualState() {
+      sortHeaders.forEach((th) => {
+        const key = th.getAttribute("data-sort-th");
+        th.setAttribute(
+          "aria-sort",
+          key === currentSort ? (currentDir === "asc" ? "ascending" : "descending") : "none"
+        );
+      });
+
       indicators.forEach((el) => {
         const key = el.getAttribute("data-sort-indicator");
         if (key === currentSort) {
@@ -429,7 +466,7 @@ const avg12m =
         const fKey = btn.getAttribute("data-filter-btn");
         btn.className =
           fKey === currentFilter
-            ? "px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold shadow-2xs transition-colors"
+            ? "px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold shadow-sm transition-colors"
             : "px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium transition-colors";
       });
     }
@@ -520,6 +557,23 @@ const avg12m =
         currentFilter = btn.getAttribute("data-filter-btn") || "all";
         applySortAndFilter();
       });
+    });
+
+    tbody?.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest("a, button")) return;
+      const selection = window.getSelection();
+      if (selection && selection.toString().length > 0) return;
+      const row = target.closest("tr[data-href]");
+      if (!row) return;
+      const href = row.getAttribute("data-href");
+      if (!href) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey) {
+        window.open(href, "_blank", "noopener");
+      } else {
+        window.location.href = href;
+      }
     });
 
     searchInput?.addEventListener("input", applySortAndFilter);
