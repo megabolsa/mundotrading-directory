@@ -2,30 +2,311 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import StockTable from "../components/StockTable.astro";
 import rawData from "../data/assets.json";
+import { CALCULADORAS } from "../data/calculadoras";
 
-const etfAssets = (rawData.assets || []).filter((a) => a.isEtf);
+interface AssetItem {
+  ticker: string;
+  slug: string;
+  name: string;
+  isEtf?: boolean;
+  price?: number;
+  changePercent?: number;
+  return12m?: number | null;
+  dividendYield?: number | null;
+  benchmark?: string | null;
+  distribution?: string | null;
+}
+
+const allAssets = (rawData.assets || []) as AssetItem[];
+const etfAssets = allAssets.filter((a) => Boolean(a.isEtf));
+
+const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https://mundotrading.net";
+const canonicalPath = "/etfs/";
+const canonicalUrl = siteUrl + canonicalPath;
+
+// Estadísticas rápidas para las tarjetas KPI
+const etfCount = etfAssets.length;
+const etfsWithReturn = etfAssets.filter(
+  (a) => typeof a.return12m === "number" && Number.isFinite(a.return12m)
+);
+const avgReturn12m =
+  etfsWithReturn.length > 0
+    ? etfsWithReturn.reduce((acc, a) => acc + Number(a.return12m || 0), 0) / etfsWithReturn.length
+    : null;
+
+const etfsWithDiv = etfAssets.filter(
+  (a) => typeof a.dividendYield === "number" && Number.isFinite(a.dividendYield) && a.dividendYield > 0
+);
+const avgDivYield =
+  etfsWithDiv.length > 0
+    ? etfsWithDiv.reduce((acc, a) => acc + Number(a.dividendYield || 0), 0) / etfsWithDiv.length
+    : null;
+
+const distCount = etfAssets.filter(
+  (a) => (a.distribution || "").toLowerCase().includes("distribu")
+).length;
+const accCount = etfAssets.filter(
+  (a) => (a.distribution || "").toLowerCase().includes("acumula")
+).length;
+
+function fmtPct(val: number, withSign = false): string {
+  const prefix = withSign && val > 0 ? "+" : "";
+  return (
+    prefix +
+    val.toLocaleString("es-ES", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }) +
+    "%"
+  );
+}
+
+const avgReturnText = avgReturn12m !== null ? fmtPct(avgReturn12m, true) : "—";
+const avgReturnClass =
+  avgReturn12m !== null
+    ? avgReturn12m >= 0
+      ? "text-xl font-extrabold font-mono tabular-nums mt-1 text-emerald-700"
+      : "text-xl font-extrabold font-mono tabular-nums mt-1 text-rose-700"
+    : "text-xl font-extrabold font-mono tabular-nums mt-1 text-slate-400";
+
+const avgDivText = avgDivYield !== null ? fmtPct(avgDivYield) : "—";
+
+const updatedDateObj = rawData.generatedAt ? new Date(rawData.generatedAt) : null;
+const updatedLabel = updatedDateObj
+  ? updatedDateObj.toLocaleString("es-ES", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Europe/Madrid"
+    })
+  : "Hoy";
+
+// SEO
+const pageTitle = "Mejores ETFs (" + etfCount + "): Cotización, Rentabilidad y Dividendos | MundoTrading";
+const metaDescription =
+  "Compara " +
+  etfCount +
+  " ETFs de referencia globales, de EE. UU., Europa, dividendos, renta fija y oro. Gráficos de velas, evolución histórica y rentabilidades en MundoTrading.";
+
+// Calculadoras destacadas para enlazado interno
+const calcKeywords = ["interes", "inflacion", "jubilacion"];
+const featuredCalcs: typeof CALCULADORAS = [];
+for (const kw of calcKeywords) {
+  const found = CALCULADORAS.find((c) => {
+    if (featuredCalcs.includes(c)) return false;
+    const norm = (c.slug + " " + c.titulo)
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    return norm.includes(kw);
+  });
+  if (found) featuredCalcs.push(found);
+}
+if (featuredCalcs.length < 3) {
+  for (const c of CALCULADORAS) {
+    if (!featuredCalcs.includes(c)) featuredCalcs.push(c);
+    if (featuredCalcs.length >= 3) break;
+  }
+}
+
+// Preguntas frecuentes (FAQPage)
+const faqs = [
+  {
+    pregunta: "¿Qué es un ETF y en qué se diferencia de un fondo de inversión tradicional?",
+    respuesta:
+      "Un ETF (Exchange-Traded Fund) o fondo cotizado replica el comportamiento de un índice, sector o materia prima y cotiza en bolsa en tiempo real igual que una acción. Suele tener comisiones (TER) más bajas que la gestión activa tradicional."
+  },
+  {
+    pregunta: "¿Qué diferencia hay entre un ETF de acumulación y uno de distribución?",
+    respuesta:
+      "Los ETFs de acumulación reinvierten automáticamente los dividendos dentro del propio fondo, potenciando el interés compuesto. Los de distribución reparten periódicamente esos dividendos en efectivo a los inversores."
+  },
+  {
+    pregunta: "¿Qué es el TER en un fondo cotizado?",
+    respuesta:
+      "El TER (Total Expense Ratio) es el coste anual total de gestión y gastos corrientes del ETF expresado en porcentaje. Cuanto menor sea el TER, mayor parte de la rentabilidad del índice queda en manos del inversor."
+  },
+  {
+    pregunta: "¿Cómo tributan los ETFs en España?",
+    respuesta:
+      "Con carácter general, en España los ETFs tributan como las acciones al venderse (ganancia o pérdida patrimonial en la base del ahorro) y no cuentan con la exención fiscal por traspaso entre fondos tradicionales."
+  }
+];
+
+// Datos estructurados JSON-LD
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Portada", item: siteUrl + "/" },
+    { "@type": "ListItem", position: 2, name: "ETFs", item: canonicalUrl }
+  ]
+};
+
+const collectionSchema = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: pageTitle,
+  description: metaDescription,
+  url: canonicalUrl,
+  inLanguage: "es",
+  ...(rawData.generatedAt ? { dateModified: rawData.generatedAt } : {}),
+  mainEntity: {
+    "@type": "ItemList",
+    numberOfItems: etfCount,
+    itemListElement: etfAssets.slice(0, 50).map((etf, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: etf.name + " (" + etf.ticker + ")",
+      url: siteUrl + "/activo/" + etf.slug + "/"
+    }))
+  }
+};
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((f) => ({
+    "@type": "Question",
+    name: f.pregunta,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: f.respuesta
+    }
+  }))
+};
+
+const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
 ---
 
-<BaseLayout
-  title="Mejores ETFs: Cotización, Rentabilidad y Dividendos | MundoTrading"
-  description="Selección de ETFs populares globales, de EE. UU., Europa, dividendos, sectores, renta fija y oro con gráficos y evolución histórica."
->
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-    <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-      <div>
-        <nav class="text-xs text-slate-500 mb-2">
-          <a href="/" class="hover:text-emerald-600">Portada</a> / <span class="text-slate-800 font-medium">ETFs</span>
-        </nav>
-        <h1 class="text-3xl font-extrabold text-slate-900">Fondos Cotizados (ETFs)</h1>
-        <p class="text-slate-600 text-sm mt-1">
-          Selección de {etfAssets.length} ETFs de referencia en índices globales, EE. UU., Europa, dividendos, renta fija y materias primas.
-        </p>
+<BaseLayout title={pageTitle} description={metaDescription} canonicalPath={canonicalPath}>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={safeJson(breadcrumbSchema)} />
+    <script type="application/ld+json" set:html={safeJson(collectionSchema)} />
+    <script type="application/ld+json" set:html={safeJson(faqSchema)} />
+  </Fragment>
+
+  <!-- Hero oscuro alineado con las fichas -->
+  <section class="bg-slate-900 text-white py-8 sm:py-10 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-4">
+        <a href="/" class="hover:text-emerald-400 transition-colors">Portada</a>
+        <span aria-hidden="true">/</span>
+        <span class="text-slate-200 font-medium" aria-current="page">ETFs</span>
+      </nav>
+
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+            Fondos Cotizados (ETFs)
+          </h1>
+          <p class="text-slate-300 text-sm sm:text-base mt-2 max-w-3xl leading-relaxed">
+            Selección de {etfCount} ETFs de referencia en índices globales, EE. UU., Europa, dividendos, renta fija y materias primas con gráficos de velas y rentabilidades actualizadas.
+          </p>
+          <p class="text-xs text-slate-400 mt-2">
+            Actualizado: {rawData.generatedAt ? <time datetime={rawData.generatedAt}>{updatedLabel}</time> : updatedLabel}
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <a
+            href="/mercados/nasdaq-100/"
+            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-emerald-300 transition-colors"
+          >
+            Ver Nasdaq 100 →
+          </a>
+          <a
+            href="/mercados/"
+            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-semibold text-white transition-colors"
+          >
+            Todos los Mercados
+          </a>
+        </div>
       </div>
-      <a href="/mercados/nasdaq-100/" class="text-sm font-semibold text-emerald-700 hover:text-emerald-800">
-        Ver Nasdaq 100 →
-      </a>
+    </div>
+  </section>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <!-- 4 KPIs resumen -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs text-slate-500 font-medium">ETFs en seguimiento</div>
+        <div class="text-xl font-extrabold font-mono tabular-nums text-slate-900 mt-1">{etfCount}</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs text-slate-500 font-medium">Rentabilidad media 12M</div>
+        <div class={avgReturnClass}>{avgReturnText}</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs text-slate-500 font-medium">Dividendo medio (distrib.)</div>
+        <div class="text-xl font-extrabold font-mono tabular-nums text-emerald-700 mt-1">{avgDivText}</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="text-xs text-slate-500 font-medium">Acumulación / Distribución</div>
+        <div class="text-xl font-extrabold font-mono tabular-nums text-slate-900 mt-1">
+          {accCount} / {distCount}
+        </div>
+      </div>
     </div>
 
-    <StockTable assets={etfAssets} tableId="market-etfs" />
-  </section>
+    <!-- Tabla principal de ETFs -->
+    <section aria-labelledby="etfs-table-heading">
+      <h2 id="etfs-table-heading" class="sr-only">Tabla comparativa de ETFs</h2>
+      <StockTable assets={etfAssets} tableId="market-etfs" />
+    </section>
+
+    <!-- Preguntas frecuentes -->
+    <section aria-labelledby="faq-etfs-heading">
+      <h2 id="faq-etfs-heading" class="text-xl sm:text-2xl font-bold text-slate-900 mb-4">
+        Preguntas frecuentes sobre ETFs
+      </h2>
+      <div class="space-y-3">
+        {faqs.map((faq) => (
+          <details class="group bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+            <summary class="font-semibold text-slate-900 cursor-pointer list-none flex items-center justify-between gap-4 text-sm sm:text-base">
+              <span>{faq.pregunta}</span>
+              <span class="text-emerald-600 font-bold text-lg group-open:rotate-45 transition-transform shrink-0" aria-hidden="true">+</span>
+            </summary>
+            <p class="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+              {faq.respuesta}
+            </p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <!-- Enlazado interno a calculadoras -->
+    <aside class="pt-6 border-t border-slate-200" aria-labelledby="etfs-tools-heading">
+      <div class="flex flex-wrap items-baseline justify-between gap-4 mb-4">
+        <h2 id="etfs-tools-heading" class="text-lg font-bold text-slate-900">
+          Calculadoras para planificar tu cartera de ETFs
+        </h2>
+        <a href="/calculadoras-financieras/" class="text-xs sm:text-sm font-semibold text-emerald-700 hover:text-emerald-800">
+          Ver las {CALCULADORAS.length} calculadoras →
+        </a>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {featuredCalcs.map((calc) => (
+          <a
+            href={"/calculadoras-financieras/" + calc.slug + "/"}
+            class="bg-emerald-50/70 border border-emerald-200/80 hover:border-emerald-500 rounded-xl p-4 transition-colors flex flex-col justify-between"
+          >
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                {calc.categoria}
+              </span>
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base mt-1">{calc.titulo}</h3>
+              <p class="text-xs text-slate-600 mt-1">{calc.descripcion}</p>
+            </div>
+            <span class="text-xs font-semibold text-emerald-700 mt-3">Abrir calculadora →</span>
+          </a>
+        ))}
+      </div>
+    </aside>
+  </div>
 </BaseLayout>
