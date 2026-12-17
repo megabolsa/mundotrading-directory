@@ -2,105 +2,138 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import StockTable from "../components/StockTable.astro";
 import rawData from "../data/assets.json";
+import { MERCADOS_SEO, MERCADOS_ORDER } from "../data/mercados";
 
 const allAssets = rawData.assets || [];
 const ibexAssets = allAssets.filter((a) => a.isIbex35);
-const continuoAssets = allAssets.filter((a) => a.inContinuo);
-const eurostoxxAssets = allAssets.filter((a) => a.isEuroStoxx50);
-const cacAssets = allAssets.filter((a) => a.isCac40);
-const daxAssets = allAssets.filter((a) => a.isDax40);
-const mibAssets = allAssets.filter((a) => a.isFtseMib);
-const ftseAssets = allAssets.filter((a) => a.isFtse100);
-const nasdaqAssets = allAssets.filter((a) => a.isNasdaq100);
-const dowAssets = allAssets.filter((a) => a.isDowJones30);
 const etfAssets = allAssets.filter((a) => a.isEtf);
-const updatedDate = rawData.generatedAt
-  ? new Date(rawData.generatedAt).toLocaleDateString("es-ES", {
+
+const updatedDateObj = rawData.generatedAt ? new Date(rawData.generatedAt) : null;
+const updatedLabel = updatedDateObj
+  ? updatedDateObj.toLocaleString("es-ES", {
       day: "2-digit",
       month: "short",
       year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Europe/Madrid"
     })
   : "Hoy";
+
+const marketCards = MERCADOS_ORDER.map((slug) => {
+  const cfg = MERCADOS_SEO[slug];
+  const list = allAssets.filter((a) => Boolean(a[cfg.filterKey]));
+  const gainers = list.filter((a) => a.changePercent > 0).length;
+  const losers = list.filter((a) => a.changePercent < 0).length;
+  const valid12 = list
+    .map((a) => a.return12m)
+    .filter((v): v is number => v !== null && v !== undefined);
+  const avg12m = valid12.length > 0 ? valid12.reduce((s, v) => s + v, 0) / valid12.length : null;
+  return { cfg, count: list.length, gainers, losers, avg12m };
+});
+
+const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https://mundotrading.net";
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "MundoTrading",
+  url: `${siteUrl}/`,
+  inLanguage: "es",
+  description:
+    "Directorio de cotizaciones de bolsas globales, ratios PER, dividendos, ETFs y calculadoras financieras gratuitas."
+};
+const orgSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "MundoTrading",
+  url: `${siteUrl}/`
+};
 ---
 
 <BaseLayout
-  title="IBEX 35 hoy: Cotizaciones, PER, Dividendos y Gráficos | MundoTrading"
-  description="Tabla completa con todas las acciones del IBEX 35 ordenables por nombre, PER y rentabilidad por dividendo. Gráficos de velas y análisis actualizado."
+  title="Cotizaciones de Bolsa Hoy: Mercados Globales, ETFs y PER | MundoTrading"
+  description="Consulta cotizaciones actualizadas, ratios PER, valor contable y dividendos del IBEX 35, Mercado Continuo, Euro Stoxx 50, DAX 40, CAC 40, FTSE MIB, FTSE 100, Nasdaq 100, Dow Jones y ETFs."
+  canonicalPath="/"
 >
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />
+    <script type="application/ld+json" set:html={JSON.stringify(orgSchema)} />
+  </Fragment>
+
   <section class="bg-slate-900 text-white py-10 border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
       <div>
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-3">
-          Mercados Globales y ETFs · Actualizado: {updatedDate}
+          <span>{allAssets.length} activos monitorizados</span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Actualizado:{" "}
+            {rawData.generatedAt ? <time datetime={rawData.generatedAt}>{updatedLabel}</time> : updatedLabel}
+          </span>
         </div>
         <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">
-          Cotizaciones del <span class="text-emerald-400">IBEX 35</span>
+          Cotizaciones de <span class="text-emerald-400">Bolsa Global</span> y ETFs
         </h1>
         <p class="text-slate-300 mt-2 max-w-2xl text-sm sm:text-base">
-          Consulta las {ibexAssets.length} compañías del principal índice español. Ordena al instante por orden alfabético, PER o rentabilidad por dividendo y accede al gráfico de velas de cada valor.
+          Compara acciones de España, Europa y Estados Unidos por variación diaria, rentabilidad a 12 meses, PER, valor contable y dividendo, con gráficos históricos y calculadoras financieras gratuitas.
         </p>
       </div>
 
-      <div class="flex flex-wrap gap-2.5">
-        <a
-          href="/mercados/mercado-continuo/"
-          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
-        >
-          Mercado Continuo ({continuoAssets.length}) →
-        </a>
-        <a
-          href="/mercados/euro-stoxx-50/"
-          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
-        >
-          Euro Stoxx 50 ({eurostoxxAssets.length}) →
-        </a>
-        <a
-          href="/mercados/cac-40/"
-          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
-        >
-          CAC 40 ({cacAssets.length}) →
-        </a>
-        <a
-          href="/mercados/dax-40/"
-          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
-        >
-          DAX 40 ({daxAssets.length}) →
-        </a>
-        <a
-          href="/mercados/ftse-mib/"
-          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
-        >
-          FTSE MIB ({mibAssets.length}) →
-        </a>
-        <a
-          href="/mercados/ftse-100/"
-          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition-colors"
-        >
-          FTSE 100 ({ftseAssets.length}) →
-        </a>
-        <a
-          href="/mercados/nasdaq-100/"
-          class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs sm:text-sm font-semibold text-slate-950 transition-colors"
-        >
-          Nasdaq 100 ({nasdaqAssets.length}) →
-        </a>
-        <a
-          href="/mercados/dow-jones/"
-          class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs sm:text-sm font-semibold text-slate-950 transition-colors"
-        >
-          Dow Jones 30 ({dowAssets.length}) →
-        </a>
+      <!-- Tarjetas de acceso directo a los 9 mercados + ETFs -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {marketCards.map(({ cfg, count, gainers, losers, avg12m }) => (
+          <a
+            href={`/mercados/${cfg.slug}/`}
+            class="bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-emerald-500 rounded-xl p-3.5 transition-colors flex flex-col"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-white truncate">{cfg.shortName}</span>
+              <span class="text-[11px] font-mono text-slate-400 shrink-0">{count}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 mt-2 text-[11px] font-mono">
+              <span class="text-slate-400">▲{gainers} ▼{losers}</span>
+              <span class:list={["font-bold", avg12m !== null && avg12m >= 0 ? "text-emerald-400" : "text-rose-400"]}>
+                {avg12m !== null ? `${avg12m >= 0 ? "+" : ""}${avg12m.toFixed(1).replace(".", ",")}%` : "—"}
+              </span>
+            </div>
+          </a>
+        ))}
+
         <a
           href="/etfs/"
-          class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-xs sm:text-sm font-semibold text-slate-950 transition-colors"
+          class="bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 rounded-xl p-3.5 transition-colors flex flex-col justify-between"
         >
-          ETFs ({etfAssets.length}) →
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-sm text-amber-300">ETFs Globales</span>
+            <span class="text-[11px] font-mono text-amber-200">{etfAssets.length}</span>
+          </div>
+          <span class="text-[11px] font-semibold text-amber-300 mt-2">Explorar selección →</span>
         </a>
       </div>
     </div>
   </section>
 
+  <!-- Selección destacada: IBEX 35 -->
   <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <StockTable assets={ibexAssets} tableId="home-ibex35" />
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
+      <div>
+        <h2 class="text-2xl font-extrabold text-slate-900">Vista rápida: IBEX 35</h2>
+        <p class="text-sm text-slate-600 mt-1">
+          Resumen de los valores del principal selectivo español.
+        </p>
+      </div>
+      <a
+        href="/mercados/ibex-35/"
+        class="text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+      >
+        Ver análisis completo, rankings y FAQ del IBEX 35 →
+      </a>
+    </div>
+
+    <StockTable
+      assets={ibexAssets}
+      tableId="home-ibex35"
+      caption="Vista rápida de cotizaciones, PER y dividendos del IBEX 35"
+    />
   </section>
 </BaseLayout>
