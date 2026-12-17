@@ -190,7 +190,6 @@ const dividendHistory = Array.isArray(asset.dividendHistory)
       .sort((a, b) => Number(b.year) - Number(a.year))
   : [];
 
-// Moneda y formateadores españoles
 const CURRENCY_SYMBOLS: Record<string, string> = {
   EUR: "€",
   USD: "$",
@@ -251,7 +250,6 @@ const updatedLabel = updatedDateObj
     })
   : "Hoy";
 
-// Traducción de sectores y países
 const SECTOR_ES: Record<string, string> = {
   "Financial Services": "Servicios Financieros",
   Technology: "Tecnología",
@@ -293,7 +291,6 @@ const COUNTRY_ES: Record<string, string> = {
 const sectorLabel = asset.sector ? SECTOR_ES[asset.sector] || asset.sector : "";
 const countryLabel = asset.country ? COUNTRY_ES[asset.country.toUpperCase()] || asset.country : "";
 
-// Resolución de todos los índices a los que pertenece la acción
 const memberMarkets: MarketConfig[] = !isEtf
   ? MERCADOS_ORDER.filter((slug) => {
       const key = MERCADOS_SEO[slug].filterKey as MarketFilterKey;
@@ -323,7 +320,6 @@ const memberMarketBadges = memberMarkets.map((m) => ({
 const safeWebsite =
   asset.website && /^https?:\/\//i.test(asset.website.trim()) ? asset.website.trim() : null;
 
-// Flags numéricos y variables limpias para el cliente (define:vars)
 const hasPe = !isEtf && typeof asset.peRatio === "number" && Number.isFinite(asset.peRatio) && asset.peRatio > 0;
 const hasReturn12m = typeof asset.return12m === "number" && Number.isFinite(asset.return12m);
 const hasDivRate = typeof asset.dividendRate === "number" && Number.isFinite(asset.dividendRate) && asset.dividendRate > 0;
@@ -331,7 +327,6 @@ const stockPrice = price;
 const divRate = hasDivRate ? Number(asset.dividendRate) : null;
 const divYield = dividendYield;
 
-// Textos precalculados para mantener la plantilla limpia
 const shortTickerBadge = asset.ticker.replace(/\.(MC|L|DE|PA|MI|AS|BR|VI|LS|SW|F)$/i, "").slice(0, 4);
 const etfDistSuffix = asset.distribution ? " · " + asset.distribution : "";
 const industrySuffix = asset.industry ? " · " + asset.industry : "";
@@ -371,7 +366,6 @@ const returnsCaption =
   ") en 7 días, 1 mes, 3 meses, 6 meses, año en curso, 1 año y 3 años expresada en " +
   currencyCode;
 
-// Rentabilidades por plazos
 const returnsObj = asset.returns || {};
 const periodDefs = [
   { label: "7 días", data: returnsObj["7d"] },
@@ -411,7 +405,6 @@ const periodDisplayRows = periodDefs.map((row) => {
   };
 });
 
-// Historial de dividendos formateado
 const dividendDisplayRows = dividendHistory.map((d) => ({
   yearLabel: "Año " + d.year,
   amountText: fmtPrice3(d.amount)
@@ -421,7 +414,6 @@ const dividendFootnote = isForeignCurrency
   ? "Importes brutos por acción en " + currencyCode + " antes de retenciones en origen y tributación en destino."
   : "Importes brutos por acción antes de la retención fiscal vigente (19% en España).";
 
-// Consenso de analistas
 const consensus = asset.analystConsensus || {};
 const hasConsensus =
   !isEtf && typeof consensus.targetMean === "number" && Number.isFinite(consensus.targetMean);
@@ -458,7 +450,6 @@ const targetRangeAriaLabel = hasTargetRange
   : "";
 const currentPriceTitle = "Cotización actual: " + priceText;
 
-// Ficha corporativa y fundamentales formateados
 const exDividendDateEs = asset.exDividendDate ? formatDateEs(asset.exDividendDate) : "Pendiente de anuncio";
 const dividendDateEs = asset.dividendDate ? formatDateEs(asset.dividendDate) : "";
 const divRateText = hasDivRate ? fmtPrice3(Number(asset.dividendRate)) : "—";
@@ -479,13 +470,11 @@ const marginText = typeof asset.profitMargin === "number" ? fmtNum(asset.profitM
 const evEbitdaText =
   typeof asset.evToEbitda === "number" && asset.evToEbitda > 0 ? fmtNum(asset.evToEbitda, 2) + "x" : "—";
 
-// Etiquetas rápidas para botones de divisa
 const preset1000Label = "1.000 " + currencySymbol;
 const preset5000Label = "5.000 " + currencySymbol;
 const preset10000Label = "10.000 " + currencySymbol;
 const preset25000Label = "25.000 " + currencySymbol;
 
-// Resumen editorial
 const fallbackEtfSummary =
   asset.name +
   " (" +
@@ -522,7 +511,6 @@ const summaryText =
       ? fallbackEtfSummary
       : fallbackStockSummary;
 
-// Título y Meta Description orientados a CTR
 const pageTitle = isEtf
   ? asset.name + " (" + asset.ticker + "): Cotización y Rentabilidad | MundoTrading"
   : asset.name + " (" + asset.ticker + "): Cotización, PER y Dividendo | MundoTrading";
@@ -553,7 +541,6 @@ if (isEtf) {
 }
 const metaDescription = descParts.join(" ").slice(0, 165);
 
-// Preguntas frecuentes dinámicas
 interface FAQItem {
   pregunta: string;
   respuesta: string;
@@ -676,7 +663,6 @@ if (isEtf) {
   }
 }
 
-// Comparables precalculados
 const peerDisplayList = relatedAssets.map((peer) => {
   const peerMeta = peer.isEtf
     ? peer.benchmark
@@ -696,7 +682,6 @@ const peerDisplayList = relatedAssets.map((peer) => {
   };
 });
 
-// Calculadoras contextuales
 const calcKeywords = isEtf
   ? ["interes", "inflacion", "jubilacion"]
   : ["interes", "dividendo", "inflacion", "jubilacion"];
@@ -725,7 +710,6 @@ const calcDisplayList = featuredCalcs.slice(0, 2).map((calc) => ({
   descripcion: calc.descripcion
 }));
 
-// Datos estructurados (JSON-LD)
 const breadcrumbItems = isEtf
   ? [
       { "@type": "ListItem", position: 1, name: "Portada", item: siteUrl + "/" },
@@ -1355,4 +1339,428 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
       </section>
     )}
 
-    <!--
+    <!-- Activos comparables -->
+    {peerDisplayList.length > 0 && (
+      <section class="pt-4 border-t border-slate-200" aria-labelledby="peers-heading">
+        <div class="flex flex-wrap items-baseline justify-between gap-4 mb-5">
+          <div>
+            <h2 id="peers-heading" class="text-xl font-bold text-slate-900">
+              {isEtf ? "Otros ETFs similares" : "Otros valores relacionados con " + asset.name}
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              {isEtf
+                ? "Alternativas del catálogo de fondos cotizados de MundoTrading."
+                : "Compañías del mismo índice o sector para comparar ratios."}
+            </p>
+          </div>
+          <a href={marketLink} class="text-sm font-semibold text-emerald-700 hover:text-emerald-800 whitespace-nowrap">
+            Ver tabla completa de {marketLabel} →
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {peerDisplayList.map((peer) => (
+            <a
+              href={peer.href}
+              class="bg-white border border-slate-200 hover:border-emerald-500 rounded-xl p-4 shadow-sm hover:shadow-md transition-all flex items-center justify-between gap-3 group"
+            >
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-slate-900 group-hover:text-emerald-700 truncate">
+                  {peer.name}
+                </div>
+                <div class="text-[11px] font-mono text-slate-500 truncate mt-0.5">
+                  {peer.subtext}
+                </div>
+              </div>
+              <div class="text-right shrink-0 font-mono tabular-nums">
+                <div class="text-sm font-bold text-slate-900">{peer.priceText}</div>
+                <div class={peer.changeClass}>{peer.changeText}</div>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <!-- Calculadoras y navegación cruzada -->
+    <aside class="pt-6 border-t border-slate-200" aria-labelledby="tools-heading">
+      <div class="flex flex-wrap items-baseline justify-between gap-4 mb-4">
+        <h2 id="tools-heading" class="text-lg font-bold text-slate-900">
+          Herramientas útiles para planificar tu inversión
+        </h2>
+        <a href="/calculadoras-financieras/" class="text-xs sm:text-sm font-semibold text-emerald-700 hover:text-emerald-800">
+          Ver las {CALCULADORAS.length} calculadoras →
+        </a>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {calcDisplayList.map((calc) => (
+          <a
+            href={calc.href}
+            class="bg-emerald-50/70 border border-emerald-200/80 hover:border-emerald-500 rounded-xl p-4 transition-colors flex flex-col justify-between"
+          >
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                {calc.categoria}
+              </span>
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base mt-1">{calc.titulo}</h3>
+              <p class="text-xs text-slate-600 mt-1">{calc.descripcion}</p>
+            </div>
+            <span class="text-xs font-semibold text-emerald-700 mt-3">Abrir calculadora →</span>
+          </a>
+        ))}
+      </div>
+    </aside>
+  </div>
+
+  <script
+    id="asset-chart-data"
+    type="application/json"
+    set:html={safeJson({ candles, stockPrice, divRate, divYield, isEtf, currencySymbol })}
+  ></script>
+
+  <script>
+    function fmtEs(val, dec) {
+      var d = typeof dec === "number" ? dec : 2;
+      return Number(val).toLocaleString("es-ES", {
+        minimumFractionDigits: d,
+        maximumFractionDigits: d
+      });
+    }
+
+    function formatCandleDate(raw, shortYear) {
+      if (typeof raw !== "string") return "";
+      var p = raw.split("-");
+      if (p.length !== 3) return raw;
+      return p[2] + "/" + p[1] + "/" + (shortYear ? p[0].slice(-2) : p[0]);
+    }
+
+    function initAssetPage() {
+      var dataEl = document.getElementById("asset-chart-data");
+      if (!dataEl || dataEl.getAttribute("data-init") === "1") return;
+      dataEl.setAttribute("data-init", "1");
+
+      var payload;
+      try {
+        payload = JSON.parse(dataEl.textContent || "{}");
+      } catch (err) {
+        console.error("Error leyendo los datos del gráfico:", err);
+        return;
+      }
+
+      var rawCandles = Array.isArray(payload.candles) ? payload.candles : [];
+      var stockPrice = Number(payload.stockPrice || 0);
+      var divRate = payload.divRate !== null && payload.divRate !== undefined ? Number(payload.divRate) : null;
+      var divYield = Number(payload.divYield || 0);
+      var isEtf = Boolean(payload.isEtf);
+      var currencySymbol = String(payload.currencySymbol || "€");
+
+      if (!isEtf) {
+        var investInput = document.getElementById("div-invest-input");
+        var presetButtons = document.querySelectorAll("[data-preset-amount]");
+        var sharesEl = document.getElementById("calc-shares");
+        var grossEl = document.getElementById("calc-gross");
+        var netEl = document.getElementById("calc-net");
+        var monthlyEl = document.getElementById("calc-monthly");
+
+        function recalculateDividend() {
+          var rawAmount = investInput instanceof HTMLInputElement ? investInput.value : "0";
+          var amount = Math.max(0, Number(rawAmount) || 0);
+          var shares = stockPrice > 0 ? Math.floor(amount / stockPrice) : 0;
+          var annualPerShare =
+            divRate && divRate > 0 ? divRate : stockPrice * (divYield / 100);
+          var grossAnnual = shares * annualPerShare;
+          var netAnnual = grossAnnual * 0.81;
+          var netMonthly = netAnnual / 12;
+
+          if (sharesEl) sharesEl.textContent = shares.toLocaleString("es-ES") + " acc.";
+          if (grossEl) grossEl.textContent = fmtEs(grossAnnual) + " " + currencySymbol;
+          if (netEl) netEl.textContent = fmtEs(netAnnual) + " " + currencySymbol;
+          if (monthlyEl) monthlyEl.textContent = fmtEs(netMonthly) + " " + currencySymbol + "/mes";
+        }
+
+        presetButtons.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var val = btn.getAttribute("data-preset-amount");
+            if (investInput instanceof HTMLInputElement && val) {
+              investInput.value = val;
+              presetButtons.forEach(function (b) {
+                var active = b === btn;
+                b.setAttribute("aria-pressed", active ? "true" : "false");
+                b.className = active
+                  ? "px-2.5 py-1 text-xs rounded-lg bg-emerald-600 text-white font-mono font-semibold transition-colors"
+                  : "px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-mono font-semibold text-slate-700 transition-colors";
+              });
+              recalculateDividend();
+            }
+          });
+        });
+
+        if (investInput) investInput.addEventListener("input", recalculateDividend);
+        recalculateDividend();
+      }
+
+      var canvas = document.getElementById("candlestick-canvas");
+      if (!(canvas instanceof HTMLCanvasElement)) return;
+
+      var readout = document.getElementById("ohlc-readout");
+      var tfButtons = document.querySelectorAll("#timeframe-buttons button");
+
+      var cleanCandles = rawCandles
+        .filter(function (c) {
+          if (!Array.isArray(c) || c.length < 5) return false;
+          var o = Number(c[1]);
+          var h = Number(c[2]);
+          var l = Number(c[3]);
+          var cl = Number(c[4]);
+          return (
+            Number.isFinite(o) &&
+            Number.isFinite(h) &&
+            Number.isFinite(l) &&
+            Number.isFinite(cl) &&
+            o > 0 &&
+            h > 0 &&
+            l > 0 &&
+            cl > 0
+          );
+        })
+        .map(function (c) {
+          return [String(c[0]), Number(c[1]), Number(c[2]), Number(c[3]), Number(c[4])];
+        });
+
+      var activeTf = "65";
+      var visibleCandles = [];
+      var hoverIndex = -1;
+      var currentPadLeft = 12;
+      var currentPadRight = 72;
+
+      function getFilteredCandles(tf) {
+        if (cleanCandles.length === 0) return [];
+        if (tf === "all") return cleanCandles;
+        var count = parseInt(tf, 10);
+        return cleanCandles.slice(-count);
+      }
+
+      function updateReadout(c) {
+        if (!readout || !c) return;
+        var date = c[0];
+        var o = c[1];
+        var h = c[2];
+        var l = c[3];
+        var cl = c[4];
+        var diff = o > 0 ? ((cl - o) / o) * 100 : 0;
+        var sign = diff > 0 ? "+" : "";
+
+        var dateEl = document.createElement("span");
+        dateEl.className = "font-bold text-slate-800";
+        dateEl.textContent = formatCandleDate(date, false);
+
+        var oEl = document.createElement("b");
+        oEl.textContent = fmtEs(o) + " " + currencySymbol;
+        var hEl = document.createElement("b");
+        hEl.textContent = fmtEs(h) + " " + currencySymbol;
+        var lEl = document.createElement("b");
+        lEl.textContent = fmtEs(l) + " " + currencySymbol;
+
+        var closeEl = document.createElement("b");
+        closeEl.className = cl >= o ? "text-emerald-600" : "text-rose-600";
+        closeEl.textContent = fmtEs(cl) + " " + currencySymbol + " (" + sign + fmtEs(diff) + "%)";
+
+        readout.replaceChildren(
+          dateEl,
+          " · Ap: ",
+          oEl,
+          " · Máx: ",
+          hEl,
+          " · Mín: ",
+          lEl,
+          " · Cierre: ",
+          closeEl
+        );
+      }
+
+      function drawChart() {
+        try {
+          var rect = canvas.getBoundingClientRect();
+          var parentRect = canvas.parentElement ? canvas.parentElement.getBoundingClientRect() : rect;
+          var width = Math.floor(rect.width > 0 ? rect.width : parentRect.width);
+          var height = Math.floor(rect.height > 0 ? rect.height : parentRect.height);
+          if (width <= 0 || height <= 0) return;
+
+          var dpr = window.devicePixelRatio || 1;
+          canvas.width = Math.round(width * dpr);
+          canvas.height = Math.round(height * dpr);
+
+          var ctx = canvas.getContext("2d");
+          if (!ctx) return;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, width, height);
+
+          visibleCandles = getFilteredCandles(activeTf);
+          if (visibleCandles.length === 0) {
+            ctx.fillStyle = "#64748b";
+            ctx.font = "14px sans-serif";
+            ctx.fillText("Sin datos históricos suficientes para este periodo.", 20, 40);
+            if (readout) readout.textContent = "Sin datos históricos suficientes para este periodo.";
+            return;
+          }
+
+          var minPrice = Infinity;
+          var maxPrice = -Infinity;
+          for (var i = 0; i < visibleCandles.length; i++) {
+            if (visibleCandles[i][3] < minPrice) minPrice = visibleCandles[i][3];
+            if (visibleCandles[i][2] > maxPrice) maxPrice = visibleCandles[i][2];
+          }
+          var range = maxPrice - minPrice || Math.max(0.01, maxPrice * 0.02);
+          minPrice -= range * 0.06;
+          maxPrice += range * 0.06;
+          var totalRange = maxPrice - minPrice || 1;
+
+          ctx.font = "11px monospace";
+          var sampleLabel = fmtEs(maxPrice) + " " + currencySymbol;
+          currentPadLeft = 12;
+          currentPadRight = Math.max(70, Math.ceil(ctx.measureText(sampleLabel).width) + 16);
+
+          var padTop = 18;
+          var padBottom = 28;
+          var plotW = Math.max(20, width - currentPadLeft - currentPadRight);
+          var plotH = Math.max(20, height - padTop - padBottom);
+
+          function priceToY(p) {
+            return padTop + ((maxPrice - p) / totalRange) * plotH;
+          }
+
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.lineWidth = 1;
+          ctx.fillStyle = "#64748b";
+          ctx.textAlign = "left";
+
+          var gridSteps = 5;
+          for (var g = 0; g <= gridSteps; g++) {
+            var p = minPrice + (totalRange * g) / gridSteps;
+            var y = Math.round(priceToY(p)) + 0.5;
+            ctx.beginPath();
+            ctx.moveTo(currentPadLeft, y);
+            ctx.lineTo(currentPadLeft + plotW, y);
+            ctx.stroke();
+            ctx.fillText(fmtEs(p) + " " + currencySymbol, currentPadLeft + plotW + 8, y + 4);
+          }
+
+          var step = plotW / visibleCandles.length;
+          var maxLabels = width < 480 ? 4 : 6;
+          var labelStep = Math.max(1, Math.floor(visibleCandles.length / maxLabels));
+          ctx.textAlign = "center";
+          for (var d = 0; d < visibleCandles.length; d += labelStep) {
+            var xl = currentPadLeft + d * step + step / 2;
+            ctx.fillText(formatCandleDate(visibleCandles[d][0], true), xl, height - 8);
+          }
+
+          var bodyW = Math.max(1.5, Math.min(18, step * 0.68));
+          for (var idx = 0; idx < visibleCandles.length; idx++) {
+            var c = visibleCandles[idx];
+            var o = c[1];
+            var h = c[2];
+            var l = c[3];
+            var cl = c[4];
+            var xCenter = currentPadLeft + idx * step + step / 2;
+            var bullish = cl >= o;
+            var color = bullish ? "#10b981" : "#ef4444";
+
+            ctx.strokeStyle = color;
+            ctx.lineWidth = step < 3 ? 1 : 1.5;
+            ctx.beginPath();
+            ctx.moveTo(xCenter, priceToY(h));
+            ctx.lineTo(xCenter, priceToY(l));
+            ctx.stroke();
+
+            var yOpen = priceToY(o);
+            var yClose = priceToY(cl);
+            var top = Math.min(yOpen, yClose);
+            var bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
+            ctx.fillStyle = color;
+            ctx.fillRect(xCenter - bodyW / 2, top, bodyW, bodyH);
+          }
+
+          if (hoverIndex >= 0 && hoverIndex < visibleCandles.length) {
+            var xHover = currentPadLeft + hoverIndex * step + step / 2;
+            ctx.strokeStyle = "#94a3b8";
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(xHover, padTop);
+            ctx.lineTo(xHover, padTop + plotH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            updateReadout(visibleCandles[hoverIndex]);
+          } else {
+            updateReadout(visibleCandles[visibleCandles.length - 1]);
+          }
+        } catch (err) {
+          console.error("Error renderizando el gráfico de velas:", err);
+          if (readout) readout.textContent = "No se pudo dibujar el gráfico en este navegador.";
+        }
+      }
+
+      function updateHoverFromClientX(clientX) {
+        if (!visibleCandles.length) return;
+        var rect = canvas.getBoundingClientRect();
+        var plotW = rect.width - currentPadLeft - currentPadRight;
+        if (plotW <= 0) return;
+        var relX = clientX - rect.left - currentPadLeft;
+        var idx = Math.floor((relX / plotW) * visibleCandles.length);
+        if (idx >= 0 && idx < visibleCandles.length && idx !== hoverIndex) {
+          hoverIndex = idx;
+          drawChart();
+        }
+      }
+
+      tfButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeTf = btn.getAttribute("data-tf") || "65";
+          hoverIndex = -1;
+          tfButtons.forEach(function (b) {
+            var active = b === btn;
+            b.setAttribute("aria-pressed", active ? "true" : "false");
+            b.className = active
+              ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white shadow-sm transition-colors"
+              : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors";
+          });
+          drawChart();
+        });
+      });
+
+      canvas.addEventListener("mousemove", function (e) {
+        updateHoverFromClientX(e.clientX);
+      });
+      canvas.addEventListener(
+        "touchmove",
+        function (e) {
+          if (e.touches && e.touches.length > 0) {
+            updateHoverFromClientX(e.touches[0].clientX);
+          }
+        },
+        { passive: true }
+      );
+      canvas.addEventListener("mouseleave", function () {
+        hoverIndex = -1;
+        drawChart();
+      });
+
+      if (typeof ResizeObserver !== "undefined" && canvas.parentElement) {
+        var ro = new ResizeObserver(function () {
+          drawChart();
+        });
+        ro.observe(canvas.parentElement);
+      }
+      window.addEventListener("resize", drawChart);
+      window.addEventListener("load", drawChart);
+      requestAnimationFrame(drawChart);
+      drawChart();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initAssetPage);
+    } else {
+      initAssetPage();
+    }
+    document.addEventListener("astro:page-load", initAssetPage);
+  </script>
+</BaseLayout>
