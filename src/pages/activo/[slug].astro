@@ -95,7 +95,6 @@ interface PeerAsset {
 export async function getStaticPaths() {
   const assets = (rawData.assets || []) as Asset[];
 
-  // Índice ligero sin velas para generar comparables rápidos en build
   const liteList: PeerAsset[] = assets.map((a) => ({
     ticker: a.ticker,
     slug: a.slug,
@@ -173,8 +172,8 @@ interface Props {
 
 const { asset, relatedAssets = [], generatedAt } = Astro.props;
 const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https://mundotrading.net";
-const canonicalPath = `/activo/${asset.slug}/`;
-const canonicalUrl = `${siteUrl}${canonicalPath}`;
+const canonicalPath = "/activo/" + asset.slug + "/";
+const canonicalUrl = siteUrl + canonicalPath;
 
 const isEtf = Boolean(asset.isEtf);
 const price = typeof asset.price === "number" && Number.isFinite(asset.price) ? asset.price : 0;
@@ -202,6 +201,7 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 
 const currencyCode = (asset.currency || "EUR").toUpperCase();
 const currencySymbol = CURRENCY_SYMBOLS[currencyCode] || currencyCode;
+const isForeignCurrency = currencyCode !== "EUR";
 
 function fmtNum(val: number, decimals = 2): string {
   return val.toLocaleString("es-ES", {
@@ -213,30 +213,30 @@ function fmtNum(val: number, decimals = 2): string {
 function fmtPrice(val: number, cur?: string): string {
   const code = (cur || currencyCode).toUpperCase();
   const sym = CURRENCY_SYMBOLS[code] || code;
-  return `${fmtNum(val, 2)} ${sym}`;
+  return fmtNum(val, 2) + " " + sym;
 }
 
 function fmtPrice3(val: number): string {
-  return `${fmtNum(val, 3)} ${currencySymbol}`;
+  return fmtNum(val, 3) + " " + currencySymbol;
 }
 
 function fmtPct(val: number, withSign = false): string {
   const prefix = withSign && val > 0 ? "+" : "";
-  return `${prefix}${fmtNum(val, 2)}%`;
+  return prefix + fmtNum(val, 2) + "%";
 }
 
 function formatMarketCap(cap: number | null | undefined): string {
   if (!cap || !Number.isFinite(cap) || cap <= 0) return "—";
-  if (cap >= 1_000_000_000_000) return `${fmtNum(cap / 1_000_000_000, 0)} mil M${currencySymbol}`;
-  if (cap >= 1_000_000_000) return `${fmtNum(cap / 1_000_000_000, 2)} mil M${currencySymbol}`;
-  return `${fmtNum(cap / 1_000_000, 0)} M${currencySymbol}`;
+  if (cap >= 1_000_000_000_000) return fmtNum(cap / 1_000_000_000, 0) + " mil M" + currencySymbol;
+  if (cap >= 1_000_000_000) return fmtNum(cap / 1_000_000_000, 2) + " mil M" + currencySymbol;
+  return fmtNum(cap / 1_000_000, 0) + " M" + currencySymbol;
 }
 
 function formatDateEs(dateStr: string | null | undefined): string {
   if (!dateStr) return "Pendiente de anuncio";
   const parts = dateStr.split("-");
   if (parts.length !== 3) return dateStr;
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  return parts[2] + "/" + parts[1] + "/" + parts[0];
 }
 
 const updatedDateObj = generatedAt ? new Date(generatedAt) : null;
@@ -251,7 +251,7 @@ const updatedLabel = updatedDateObj
     })
   : "Hoy";
 
-// Traducción de sectores y países más habituales
+// Traducción de sectores y países
 const SECTOR_ES: Record<string, string> = {
   "Financial Services": "Servicios Financieros",
   Technology: "Tecnología",
@@ -293,7 +293,7 @@ const COUNTRY_ES: Record<string, string> = {
 const sectorLabel = asset.sector ? SECTOR_ES[asset.sector] || asset.sector : "";
 const countryLabel = asset.country ? COUNTRY_ES[asset.country.toUpperCase()] || asset.country : "";
 
-// Resolución precisa de TODOS los índices a los que pertenece la acción
+// Resolución de todos los índices a los que pertenece la acción
 const memberMarkets: MarketConfig[] = !isEtf
   ? MERCADOS_ORDER.filter((slug) => {
       const key = MERCADOS_SEO[slug].filterKey as MarketFilterKey;
@@ -310,16 +310,70 @@ const primaryMarket: MarketConfig | null = !isEtf
     null
   : null;
 
-const marketLink = isEtf ? "/etfs/" : primaryMarket ? `/mercados/${primaryMarket.slug}/` : "/mercados/";
+const marketLink = isEtf ? "/etfs/" : primaryMarket ? "/mercados/" + primaryMarket.slug + "/" : "/mercados/";
 const marketLabel = isEtf ? "ETFs" : primaryMarket ? primaryMarket.shortName : asset.index || "Mercados";
-const exchangeText = asset.market || primaryMarket?.exchange || (countryLabel ? `${countryLabel} · ${currencyCode}` : currencyCode);
+const exchangeText =
+  asset.market || primaryMarket?.exchange || (countryLabel ? countryLabel + " · " + currencyCode : currencyCode);
+
+const memberMarketBadges = memberMarkets.map((m) => ({
+  href: "/mercados/" + m.slug + "/",
+  label: m.shortName
+}));
 
 const safeWebsite =
   asset.website && /^https?:\/\//i.test(asset.website.trim()) ? asset.website.trim() : null;
 
+// Flags numéricos y variables limpias para el cliente (define:vars)
+const hasPe = !isEtf && typeof asset.peRatio === "number" && Number.isFinite(asset.peRatio) && asset.peRatio > 0;
+const hasReturn12m = typeof asset.return12m === "number" && Number.isFinite(asset.return12m);
+const hasDivRate = typeof asset.dividendRate === "number" && Number.isFinite(asset.dividendRate) && asset.dividendRate > 0;
+const stockPrice = price;
+const divRate = hasDivRate ? Number(asset.dividendRate) : null;
+const divYield = dividendYield;
+
+// Textos precalculados para mantener la plantilla limpia
+const shortTickerBadge = asset.ticker.replace(/\.(MC|L|DE|PA|MI|AS|BR|VI|LS|SW|F)$/i, "").slice(0, 4);
+const etfDistSuffix = asset.distribution ? " · " + asset.distribution : "";
+const industrySuffix = asset.industry ? " · " + asset.industry : "";
+const subtitleText = isEtf
+  ? (asset.benchmark || "Fondo cotizado") + etfDistSuffix
+  : (sectorLabel || "Renta variable") + industrySuffix;
+
+const priceText = fmtPrice(price);
+const changeText = fmtPct(changePercent, true) + " hoy";
+const changeBadgeClass = isPositive
+  ? "inline-block px-2.5 py-0.5 rounded-md text-xs font-bold font-mono tabular-nums bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+  : "inline-block px-2.5 py-0.5 rounded-md text-xs font-bold font-mono tabular-nums bg-rose-500/20 text-rose-300 border border-rose-500/30";
+
+const peText = hasPe ? fmtNum(Number(asset.peRatio), 2) + "x" : "N/D";
+const dividendYieldText = dividendYield > 0 ? fmtPct(dividendYield) : "0,00%";
+const return12mVal = hasReturn12m ? Number(asset.return12m) : null;
+const return12mText = return12mVal !== null ? fmtPct(return12mVal, true) : "—";
+const return12mClass =
+  return12mVal !== null
+    ? return12mVal >= 0
+      ? "text-xl font-extrabold font-mono tabular-nums mt-1 text-emerald-700"
+      : "text-xl font-extrabold font-mono tabular-nums mt-1 text-rose-700"
+    : "text-xl font-extrabold font-mono tabular-nums mt-1 text-slate-400";
+
+const marketCapText = formatMarketCap(asset.marketCap);
+const expenseRatioSuffix =
+  typeof asset.expenseRatio === "number" ? " · " + fmtNum(asset.expenseRatio, 2) + "%" : "";
+const etfPolicyText = (asset.distribution || "ETF") + expenseRatioSuffix;
+
+const chartAriaLabel =
+  "Gráfico histórico de velas japonesas de " + asset.name + " (" + asset.ticker + ") en " + currencyCode;
+const returnsCaption =
+  "Rentabilidad acumulada de " +
+  asset.name +
+  " (" +
+  asset.ticker +
+  ") en 7 días, 1 mes, 3 meses, 6 meses, año en curso, 1 año y 3 años expresada en " +
+  currencyCode;
+
 // Rentabilidades por plazos
 const returnsObj = asset.returns || {};
-const periodRows = [
+const periodDefs = [
   { label: "7 días", data: returnsObj["7d"] },
   { label: "1 mes", data: returnsObj["1m"] },
   { label: "3 meses", data: returnsObj["3m"] },
@@ -328,6 +382,44 @@ const periodRows = [
   { label: "1 año (12 meses)", data: returnsObj["1y"] },
   { label: "3 años", data: returnsObj["3y"] }
 ];
+
+const periodDisplayRows = periodDefs.map((row) => {
+  const item = row.data;
+  const valid =
+    Boolean(item) &&
+    typeof item?.basePrice === "number" &&
+    typeof item?.diffEur === "number" &&
+    typeof item?.pct === "number";
+  const pos = valid && Number(item?.pct) >= 0;
+  const diffVal = valid ? Number(item?.diffEur) : 0;
+  return {
+    label: row.label,
+    valid,
+    baseDate: valid ? String(item?.baseDate || "") : "",
+    baseDateEs: valid ? formatDateEs(item?.baseDate) : "—",
+    basePriceText: valid ? fmtPrice(Number(item?.basePrice)) : "—",
+    diffText: valid ? (pos && diffVal > 0 ? "+" : "") + fmtPrice(diffVal) : "—",
+    diffClass: valid
+      ? pos
+        ? "py-3 px-4 text-right font-semibold whitespace-nowrap text-emerald-700"
+        : "py-3 px-4 text-right font-semibold whitespace-nowrap text-rose-700"
+      : "py-3 px-4 text-right font-semibold whitespace-nowrap text-slate-400",
+    pctText: valid ? fmtPct(Number(item?.pct), true) : "—",
+    pctBadgeClass: pos
+      ? "inline-block px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70"
+      : "inline-block px-2.5 py-0.5 rounded-md text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/70"
+  };
+});
+
+// Historial de dividendos formateado
+const dividendDisplayRows = dividendHistory.map((d) => ({
+  yearLabel: "Año " + d.year,
+  amountText: fmtPrice3(d.amount)
+}));
+
+const dividendFootnote = isForeignCurrency
+  ? "Importes brutos por acción en " + currencyCode + " antes de retenciones en origen y tributación en destino."
+  : "Importes brutos por acción antes de la retención fiscal vigente (19% en España).";
 
 // Consenso de analistas
 const consensus = asset.analystConsensus || {};
@@ -342,49 +434,126 @@ const hasTargetRange =
 let targetBarPct = 50;
 if (hasTargetRange) {
   const rawPos =
-    ((price - (consensus.targetLow as number)) /
-      ((consensus.targetHigh as number) - (consensus.targetLow as number))) *
-    100;
+    ((price - Number(consensus.targetLow)) / (Number(consensus.targetHigh) - Number(consensus.targetLow))) * 100;
   targetBarPct = Math.max(3, Math.min(97, rawPos));
 }
 
-const hasPe = !isEtf && typeof asset.peRatio === "number" && Number.isFinite(asset.peRatio) && asset.peRatio > 0;
-const hasReturn12m = typeof asset.return12m === "number" && Number.isFinite(asset.return12m);
-const hasDivRate = typeof asset.dividendRate === "number" && Number.isFinite(asset.dividendRate) && asset.dividendRate > 0;
+const targetMeanText = hasConsensus ? fmtPrice(Number(consensus.targetMean)) : "—";
+const targetUpsideVal = typeof consensus.upsidePercent === "number" ? consensus.upsidePercent : null;
+const targetUpsideText = targetUpsideVal !== null ? fmtPct(targetUpsideVal, true) : "—";
+const targetUpsideClass =
+  targetUpsideVal !== null && targetUpsideVal >= 0
+    ? "text-sm sm:text-base font-extrabold font-mono tabular-nums mt-1 text-emerald-700"
+    : "text-sm sm:text-base font-extrabold font-mono tabular-nums mt-1 text-rose-700";
+const targetLowText = hasTargetRange ? fmtPrice(Number(consensus.targetLow)) : "";
+const targetHighText = hasTargetRange ? fmtPrice(Number(consensus.targetHigh)) : "";
+const targetBarStyle = "left: calc(" + targetBarPct + "% - 10px);";
+const targetRangeAriaLabel = hasTargetRange
+  ? "Precio actual de " +
+    priceText +
+    " frente a un rango de precios objetivo de " +
+    targetLowText +
+    " a " +
+    targetHighText
+  : "";
+const currentPriceTitle = "Cotización actual: " + priceText;
 
-// Resumen editorial (usa summaryEs si existe o genera respaldo factual)
-const fallbackSummary = isEtf
-  ? `${asset.name} (${asset.ticker}) es un fondo cotizado (ETF) que cotiza en ${currencyCode}${asset.benchmark ? ` y replica ${asset.benchmark}` : ""}${asset.distribution ? ` con política de ${asset.distribution.toLowerCase()}` : ""}. Su último precio registrado es de ${fmtPrice(price)}${hasReturn12m ? `, con una rentabilidad acumulada a 12 meses de ${fmtPct(asset.return12m as number, true)}` : ""}.`
-  : `${asset.name} (${asset.ticker}) es una compañía${sectorLabel ? ` del sector ${sectorLabel}` : ""}${countryLabel ? ` domiciliada en ${countryLabel}` : ""} que cotiza en ${currencyCode}${primaryMarket ? ` dentro del índice ${primaryMarket.name}` : ""}. Su cotización actual es de ${fmtPrice(price)}${hasPe ? `, con un PER de ${fmtNum(asset.peRatio as number, 2)}x` : ""}${dividendYield > 0 ? ` y una rentabilidad por dividendo de ${fmtPct(dividendYield)}` : ""}.`;
+// Ficha corporativa y fundamentales formateados
+const exDividendDateEs = asset.exDividendDate ? formatDateEs(asset.exDividendDate) : "Pendiente de anuncio";
+const dividendDateEs = asset.dividendDate ? formatDateEs(asset.dividendDate) : "";
+const divRateText = hasDivRate ? fmtPrice3(Number(asset.dividendRate)) : "—";
+const sectorIndustryText = [sectorLabel, asset.industry].filter(Boolean).join(" · ") || "—";
+const employeesSuffix =
+  typeof asset.employees === "number" && asset.employees > 0
+    ? " (" + asset.employees.toLocaleString("es-ES") + " emp.)"
+    : "";
+const hqText = (asset.headquarters || countryLabel || "—") + employeesSuffix;
 
-const summaryText = asset.summaryEs && asset.summaryEs.trim().length > 0 ? asset.summaryEs.trim() : fallbackSummary;
+const epsText = typeof asset.trailingEps === "number" ? fmtPrice(asset.trailingEps) : "—";
+const pbText =
+  typeof asset.priceToBook === "number" && asset.priceToBook > 0 ? fmtNum(asset.priceToBook, 2) + "x" : "—";
+const payoutText = typeof asset.payoutRatio === "number" ? fmtNum(asset.payoutRatio, 1) + "%" : "—";
+const roeText = typeof asset.roe === "number" ? fmtNum(asset.roe, 2) + "%" : "—";
+const debtText = typeof asset.debtToEquity === "number" ? fmtNum(asset.debtToEquity, 1) + "%" : "—";
+const marginText = typeof asset.profitMargin === "number" ? fmtNum(asset.profitMargin, 2) + "%" : "—";
+const evEbitdaText =
+  typeof asset.evToEbitda === "number" && asset.evToEbitda > 0 ? fmtNum(asset.evToEbitda, 2) + "x" : "—";
 
-// Título y Meta Description orientados a CTR con datos reales
+// Etiquetas rápidas para botones de divisa
+const preset1000Label = "1.000 " + currencySymbol;
+const preset5000Label = "5.000 " + currencySymbol;
+const preset10000Label = "10.000 " + currencySymbol;
+const preset25000Label = "25.000 " + currencySymbol;
+
+// Resumen editorial
+const fallbackEtfSummary =
+  asset.name +
+  " (" +
+  asset.ticker +
+  ") es un fondo cotizado (ETF) que cotiza en " +
+  currencyCode +
+  (asset.benchmark ? " y replica " + asset.benchmark : "") +
+  (asset.distribution ? " con política de " + asset.distribution.toLowerCase() : "") +
+  ". Su último precio registrado es de " +
+  priceText +
+  (return12mVal !== null ? ", con una rentabilidad acumulada a 12 meses de " + return12mText : "") +
+  ".";
+
+const fallbackStockSummary =
+  asset.name +
+  " (" +
+  asset.ticker +
+  ") es una compañía" +
+  (sectorLabel ? " del sector " + sectorLabel : "") +
+  (countryLabel ? " domiciliada en " + countryLabel : "") +
+  " que cotiza en " +
+  currencyCode +
+  (primaryMarket ? " dentro del índice " + primaryMarket.name : "") +
+  ". Su cotización actual es de " +
+  priceText +
+  (hasPe ? ", con un PER de " + peText : "") +
+  (dividendYield > 0 ? " y una rentabilidad por dividendo de " + dividendYieldText : "") +
+  ".";
+
+const summaryText =
+  asset.summaryEs && asset.summaryEs.trim().length > 0
+    ? asset.summaryEs.trim()
+    : isEtf
+      ? fallbackEtfSummary
+      : fallbackStockSummary;
+
+// Título y Meta Description orientados a CTR
 const pageTitle = isEtf
-  ? `${asset.name} (${asset.ticker}): Cotización y Rentabilidad | MundoTrading`
-  : `${asset.name} (${asset.ticker}): Cotización, PER y Dividendo | MundoTrading`;
+  ? asset.name + " (" + asset.ticker + "): Cotización y Rentabilidad | MundoTrading"
+  : asset.name + " (" + asset.ticker + "): Cotización, PER y Dividendo | MundoTrading";
 
 const descParts: string[] = [];
 if (isEtf) {
-  descParts.push(`${asset.name} (${asset.ticker}) cotiza a ${fmtPrice(price)}.`);
-  if (asset.benchmark) descParts.push(`Replica ${asset.benchmark}.`);
-  if (hasReturn12m) descParts.push(`12M ${fmtPct(asset.return12m as number, true)}.`);
-  if (dividendYield > 0) descParts.push(`Div. ${fmtPct(dividendYield)}.`);
+  descParts.push(asset.name + " (" + asset.ticker + ") cotiza a " + priceText + ".");
+  if (asset.benchmark) descParts.push("Replica " + asset.benchmark + ".");
+  if (return12mVal !== null) descParts.push("12M " + return12mText + ".");
+  if (dividendYield > 0) descParts.push("Div. " + dividendYieldText + ".");
   descParts.push("Gráfico de velas y rentabilidades en MundoTrading.");
 } else {
   descParts.push(
-    `${asset.name} (${asset.ticker}) cotiza a ${fmtPrice(price)}${primaryMarket ? ` en el ${primaryMarket.shortName}` : ""}.`
+    asset.name +
+      " (" +
+      asset.ticker +
+      ") cotiza a " +
+      priceText +
+      (primaryMarket ? " en el " + primaryMarket.shortName : "") +
+      "."
   );
   const metrics: string[] = [];
-  if (hasPe) metrics.push(`PER ${fmtNum(asset.peRatio as number, 2)}x`);
-  if (dividendYield > 0) metrics.push(`div. ${fmtPct(dividendYield)}`);
-  if (hasReturn12m) metrics.push(`12M ${fmtPct(asset.return12m as number, true)}`);
-  if (metrics.length > 0) descParts.push(`${metrics.join(", ")}.`);
+  if (hasPe) metrics.push("PER " + peText);
+  if (dividendYield > 0) metrics.push("div. " + dividendYieldText);
+  if (return12mVal !== null) metrics.push("12M " + return12mText);
+  if (metrics.length > 0) descParts.push(metrics.join(", ") + ".");
   descParts.push("Gráfico de velas, ratios y análisis en MundoTrading.");
 }
 const metaDescription = descParts.join(" ").slice(0, 165);
 
-// Preguntas frecuentes dinámicas basadas en los datos reales del activo
+// Preguntas frecuentes dinámicas
 interface FAQItem {
   pregunta: string;
   respuesta: string;
@@ -393,53 +562,141 @@ interface FAQItem {
 const faqs: FAQItem[] = [];
 if (isEtf) {
   faqs.push({
-    pregunta: `¿A qué precio cotiza ${asset.name} (${asset.ticker}) y en qué divisa?`,
-    respuesta: `La última cotización registrada de ${asset.name} (${asset.ticker}) es de ${fmtPrice(price)} (${currencyCode}), con una variación diaria de ${fmtPct(changePercent, true)}.`
+    pregunta: "¿A qué precio cotiza " + asset.name + " (" + asset.ticker + ") y en qué divisa?",
+    respuesta:
+      "La última cotización registrada de " +
+      asset.name +
+      " (" +
+      asset.ticker +
+      ") es de " +
+      priceText +
+      " (" +
+      currencyCode +
+      "), con una variación diaria de " +
+      fmtPct(changePercent, true) +
+      "."
   });
   if (asset.benchmark || asset.distribution) {
     faqs.push({
-      pregunta: `¿Qué índice replica ${asset.name} y cuál es su política de dividendos?`,
-      respuesta: `${asset.name}${asset.benchmark ? ` sigue el índice o enfoque ${asset.benchmark}` : " es un fondo cotizado (ETF)"}${asset.distribution ? ` bajo una política de ${asset.distribution.toLowerCase()}` : ""}${typeof asset.expenseRatio === "number" ? `, con un TER estimado del ${fmtNum(asset.expenseRatio, 2)}%` : ""}.`
+      pregunta: "¿Qué índice replica " + asset.name + " y cuál es su política de dividendos?",
+      respuesta:
+        asset.name +
+        (asset.benchmark ? " sigue el índice o enfoque " + asset.benchmark : " es un fondo cotizado (ETF)") +
+        (asset.distribution ? " bajo una política de " + asset.distribution.toLowerCase() : "") +
+        (typeof asset.expenseRatio === "number"
+          ? ", con un TER estimado del " + fmtNum(asset.expenseRatio, 2) + "%"
+          : "") +
+        "."
     });
   }
   faqs.push({
-    pregunta: `¿Qué rentabilidad acumula ${asset.name} en los últimos 12 meses?`,
-    respuesta: hasReturn12m
-      ? `En el último año, ${asset.name} acumula una variación de ${fmtPct(asset.return12m as number, true)}${dividendYield > 0 ? ` y presenta una rentabilidad por dividendo de ${fmtPct(dividendYield)}` : ""}.`
-      : `Actualmente no hay datos históricos completos de 12 meses para ${asset.name}. Puedes consultar los plazos disponibles en la tabla de rentabilidad acumulada superior.`
+    pregunta: "¿Qué rentabilidad acumula " + asset.name + " en los últimos 12 meses?",
+    respuesta:
+      return12mVal !== null
+        ? "En el último año, " +
+          asset.name +
+          " acumula una variación de " +
+          return12mText +
+          (dividendYield > 0 ? " y presenta una rentabilidad por dividendo de " + dividendYieldText : "") +
+          "."
+        : "Actualmente no hay datos históricos completos de 12 meses para " +
+          asset.name +
+          ". Puedes consultar los plazos disponibles en la tabla de rentabilidad acumulada superior."
   });
 } else {
   faqs.push({
-    pregunta: `¿En qué bolsa, índice y divisa cotiza ${asset.name} (${asset.ticker})?`,
-    respuesta: `${asset.name} negocia con el ticker ${asset.ticker} en ${currencyCode} (${exchangeText})${memberMarkets.length > 0 ? ` y forma parte de: ${memberMarkets.map((m) => m.name).join(", ")}` : ""}.`
+    pregunta: "¿En qué bolsa, índice y divisa cotiza " + asset.name + " (" + asset.ticker + ")?",
+    respuesta:
+      asset.name +
+      " negocia con el ticker " +
+      asset.ticker +
+      " en " +
+      currencyCode +
+      " (" +
+      exchangeText +
+      ")" +
+      (memberMarkets.length > 0 ? " y forma parte de: " + memberMarkets.map((m) => m.name).join(", ") : "") +
+      "."
   });
   faqs.push({
-    pregunta: `¿Cuánto dividendo paga ${asset.name} (${asset.ticker})?`,
+    pregunta: "¿Cuánto dividendo paga " + asset.name + " (" + asset.ticker + ")?",
     respuesta:
       dividendYield > 0
-        ? `${asset.name} ofrece una rentabilidad por dividendo del ${fmtPct(dividendYield)}${hasDivRate ? ` (${fmtPrice3(asset.dividendRate as number)} anuales por acción)` : ""}${typeof asset.payoutRatio === "number" ? `, con un payout ratio del ${fmtNum(asset.payoutRatio, 1)}%` : ""}.`
-        : `${asset.name} actualmente no registra reparto de dividendos recurrentes (rentabilidad por dividendo del 0,00%).`
+        ? asset.name +
+          " ofrece una rentabilidad por dividendo del " +
+          dividendYieldText +
+          (hasDivRate ? " (" + divRateText + " anuales por acción)" : "") +
+          (typeof asset.payoutRatio === "number"
+            ? ", con un payout ratio del " + fmtNum(asset.payoutRatio, 1) + "%"
+            : "") +
+          "."
+        : asset.name +
+          " actualmente no registra reparto de dividendos recurrentes (rentabilidad por dividendo del 0,00%)."
   });
   faqs.push({
-    pregunta: `¿Qué ratio PER tiene ${asset.name} y cómo se valora?`,
+    pregunta: "¿Qué ratio PER tiene " + asset.name + " y cómo se valora?",
     respuesta: hasPe
-      ? `Con los datos actuales, ${asset.name} cotiza a un PER de ${fmtNum(asset.peRatio as number, 2)}x${typeof asset.priceToBook === "number" && asset.priceToBook > 0 ? ` y un ratio Precio/Patrimonio Neto de ${fmtNum(asset.priceToBook, 2)}x` : ""}. Conviene comparar ambos múltiplos frente a otras empresas del sector ${sectorLabel || "similar"}.`
-      : `El ratio PER de ${asset.name} figura como no disponible actualmente, algo habitual cuando una empresa no registra beneficio positivo en los últimos doce meses o está pendiente de actualización contable.`
+      ? "Con los datos actuales, " +
+        asset.name +
+        " cotiza a un PER de " +
+        peText +
+        (typeof asset.priceToBook === "number" && asset.priceToBook > 0
+          ? " y un ratio Precio/Patrimonio Neto de " + pbText
+          : "") +
+        ". Conviene comparar ambos múltiplos frente a otras empresas del sector " +
+        (sectorLabel || "similar") +
+        "."
+      : "El ratio PER de " +
+        asset.name +
+        " figura como no disponible actualmente, algo habitual cuando una empresa no registra beneficio positivo en los últimos doce meses o está pendiente de actualización contable."
   });
   if (hasConsensus) {
     faqs.push({
-      pregunta: `¿Cuál es el precio objetivo de ${asset.name} según el consenso de analistas?`,
-      respuesta: `El consenso recopilado${consensus.count ? ` de ${consensus.count} analistas` : ""} fija un precio objetivo medio de ${fmtPrice(consensus.targetMean as number)} a 12 meses${typeof consensus.upsidePercent === "number" ? ` (potencial de ${fmtPct(consensus.upsidePercent, true)})` : ""}${consensus.recommendation ? `, con recomendación mayoritaria de «${consensus.recommendation}»` : ""}.`
+      pregunta: "¿Cuál es el precio objetivo de " + asset.name + " según el consenso de analistas?",
+      respuesta:
+        "El consenso recopilado" +
+        (consensus.count ? " de " + consensus.count + " analistas" : "") +
+        " fija un precio objetivo medio de " +
+        targetMeanText +
+        " a 12 meses" +
+        (targetUpsideVal !== null ? " (potencial de " + targetUpsideText + ")" : "") +
+        (consensus.recommendation ? ", con recomendación mayoritaria de «" + consensus.recommendation + "»" : "") +
+        "."
     });
-  } else if (hasReturn12m) {
+  } else if (return12mVal !== null) {
     faqs.push({
-      pregunta: `¿Qué rentabilidad ha obtenido ${asset.name} en los últimos 12 meses?`,
-      respuesta: `En los últimos doce meses, las acciones de ${asset.name} registran una variación de ${fmtPct(asset.return12m as number, true)} calculada a cierre diario.`
+      pregunta: "¿Qué rentabilidad ha obtenido " + asset.name + " en los últimos 12 meses?",
+      respuesta:
+        "En los últimos doce meses, las acciones de " +
+        asset.name +
+        " registran una variación de " +
+        return12mText +
+        " calculada a cierre diario."
     });
   }
 }
 
-// Calculadoras contextuales desde src/data/calculadoras.ts
+// Comparables precalculados
+const peerDisplayList = relatedAssets.map((peer) => {
+  const peerMeta = peer.isEtf
+    ? peer.benchmark
+      ? " · " + peer.benchmark
+      : ""
+    : peer.index
+      ? " · " + peer.index
+      : "";
+  const peerPos = peer.changePercent >= 0;
+  return {
+    href: "/activo/" + peer.slug + "/",
+    name: peer.name,
+    subtext: peer.ticker + peerMeta,
+    priceText: fmtPrice(peer.price, peer.currency),
+    changeText: fmtPct(peer.changePercent, true),
+    changeClass: peerPos ? "text-[11px] font-bold text-emerald-600" : "text-[11px] font-bold text-rose-600"
+  };
+});
+
+// Calculadoras contextuales
 const calcKeywords = isEtf
   ? ["interes", "inflacion", "jubilacion"]
   : ["interes", "dividendo", "inflacion", "jubilacion"];
@@ -447,7 +704,7 @@ const featuredCalcs: typeof CALCULADORAS = [];
 for (const kw of calcKeywords) {
   const found = CALCULADORAS.find((c) => {
     if (featuredCalcs.includes(c)) return false;
-    const norm = `${c.slug} ${c.titulo}`
+    const norm = (c.slug + " " + c.titulo)
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "");
@@ -461,25 +718,30 @@ if (featuredCalcs.length < 2) {
     if (featuredCalcs.length >= 2) break;
   }
 }
-const contextualCalcs = featuredCalcs.slice(0, 2);
+const calcDisplayList = featuredCalcs.slice(0, 2).map((calc) => ({
+  href: "/calculadoras-financieras/" + calc.slug + "/",
+  categoria: calc.categoria,
+  titulo: calc.titulo,
+  descripcion: calc.descripcion
+}));
 
 // Datos estructurados (JSON-LD)
 const breadcrumbItems = isEtf
   ? [
-      { "@type": "ListItem", position: 1, name: "Portada", item: `${siteUrl}/` },
-      { "@type": "ListItem", position: 2, name: "ETFs", item: `${siteUrl}/etfs/` },
+      { "@type": "ListItem", position: 1, name: "Portada", item: siteUrl + "/" },
+      { "@type": "ListItem", position: 2, name: "ETFs", item: siteUrl + "/etfs/" },
       { "@type": "ListItem", position: 3, name: asset.name, item: canonicalUrl }
     ]
   : [
-      { "@type": "ListItem", position: 1, name: "Portada", item: `${siteUrl}/` },
-      { "@type": "ListItem", position: 2, name: "Mercados", item: `${siteUrl}/mercados/` },
+      { "@type": "ListItem", position: 1, name: "Portada", item: siteUrl + "/" },
+      { "@type": "ListItem", position: 2, name: "Mercados", item: siteUrl + "/mercados/" },
       ...(primaryMarket
         ? [
             {
               "@type": "ListItem",
               position: 3,
               name: primaryMarket.name,
-              item: `${siteUrl}/mercados/${primaryMarket.slug}/`
+              item: siteUrl + "/mercados/" + primaryMarket.slug + "/"
             },
             { "@type": "ListItem", position: 4, name: asset.name, item: canonicalUrl }
           ]
@@ -495,7 +757,7 @@ const breadcrumbSchema = {
 const entitySchema = isEtf
   ? {
       "@type": "FinancialProduct",
-      name: `${asset.name} (${asset.ticker})`,
+      name: asset.name + " (" + asset.ticker + ")",
       description: summaryText,
       url: canonicalUrl,
       category: "Exchange-Traded Fund (ETF)",
@@ -547,8 +809,6 @@ const faqSchema =
     : null;
 
 const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
-const shortTickerBadge = asset.ticker.replace(/\.(MC|L|DE|PA|MI|AS|BR|VI|LS|SW|F)$/i, "").slice(0, 4);
-const isForeignCurrency = currencyCode !== "EUR";
 ---
 
 <BaseLayout title={pageTitle} description={metaDescription} canonicalPath={canonicalPath}>
@@ -558,7 +818,7 @@ const isForeignCurrency = currencyCode !== "EUR";
     {faqSchema && <script type="application/ld+json" set:html={safeJson(faqSchema)} />}
   </Fragment>
 
-  <!-- Hero oscuro alineado con el diseño de MundoTrading -->
+  <!-- Hero oscuro alineado con MundoTrading -->
   <section class="bg-slate-900 text-white py-8 sm:py-10 border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-5">
@@ -575,7 +835,7 @@ const isForeignCurrency = currencyCode !== "EUR";
             <span aria-hidden="true">/</span>
             {primaryMarket && (
               <>
-                <a href={`/mercados/${primaryMarket.slug}/`} class="hover:text-emerald-400 transition-colors">
+                <a href={marketLink} class="hover:text-emerald-400 transition-colors">
                   {primaryMarket.shortName}
                 </a>
                 <span aria-hidden="true">/</span>
@@ -613,20 +873,16 @@ const isForeignCurrency = currencyCode !== "EUR";
                   ETF
                 </a>
               ) : (
-                memberMarkets.map((m) => (
+                memberMarketBadges.map((m) => (
                   <a
-                    href={`/mercados/${m.slug}/`}
+                    href={m.href}
                     class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold hover:bg-emerald-500/25 transition-colors"
                   >
-                    {m.shortName}
+                    {m.label}
                   </a>
                 ))
               )}
-              <span class="text-xs text-slate-300">
-                {isEtf
-                  ? `${asset.benchmark || "Fondo cotizado"}${asset.distribution ? ` · ${asset.distribution}` : ""}`
-                  : `${sectorLabel || "Renta variable"}${asset.industry ? ` · ${asset.industry}` : ""}`}
-              </span>
+              <span class="text-xs text-slate-300">{subtitleText}</span>
             </div>
 
             <div class="text-xs text-slate-400 mt-2 flex flex-wrap items-center gap-2">
@@ -645,19 +901,10 @@ const isForeignCurrency = currencyCode !== "EUR";
             Última cotización ({currencyCode})
           </div>
           <div class="text-3xl sm:text-4xl font-extrabold font-mono text-white mt-0.5 tabular-nums">
-            {fmtPrice(price)}
+            {priceText}
           </div>
           <div class="mt-1.5">
-            <span
-              class:list={[
-                "inline-block px-2.5 py-0.5 rounded-md text-xs font-bold font-mono tabular-nums",
-                isPositive
-                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                  : "bg-rose-500/20 text-rose-300 border border-rose-500/30"
-              ]}
-            >
-              {fmtPct(changePercent, true)} hoy
-            </span>
+            <span class={changeBadgeClass}>{changeText}</span>
           </div>
         </div>
       </div>
@@ -674,9 +921,7 @@ const isForeignCurrency = currencyCode !== "EUR";
       {!isEtf ? (
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <div class="text-xs text-slate-500 font-medium">Ratio PER</div>
-          <div class="text-xl font-extrabold font-mono tabular-nums text-slate-900 mt-1">
-            {hasPe ? `${fmtNum(asset.peRatio as number, 2)}x` : "N/D"}
-          </div>
+          <div class="text-xl font-extrabold font-mono tabular-nums text-slate-900 mt-1">{peText}</div>
         </div>
       ) : (
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
@@ -689,41 +934,23 @@ const isForeignCurrency = currencyCode !== "EUR";
 
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
         <div class="text-xs text-slate-500 font-medium">Rentabilidad Dividendo</div>
-        <div class="text-xl font-extrabold font-mono tabular-nums text-emerald-700 mt-1">
-          {dividendYield > 0 ? fmtPct(dividendYield) : "0,00%"}
-        </div>
+        <div class="text-xl font-extrabold font-mono tabular-nums text-emerald-700 mt-1">{dividendYieldText}</div>
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
         <div class="text-xs text-slate-500 font-medium">Rentabilidad 12 Meses</div>
-        <div
-          class:list={[
-            "text-xl font-extrabold font-mono tabular-nums mt-1",
-            hasReturn12m
-              ? (asset.return12m as number) >= 0
-                ? "text-emerald-700"
-                : "text-rose-700"
-              : "text-slate-400"
-          ]}
-        >
-          {hasReturn12m ? fmtPct(asset.return12m as number, true) : "—"}
-        </div>
+        <div class={return12mClass}>{return12mText}</div>
       </div>
 
       {!isEtf ? (
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <div class="text-xs text-slate-500 font-medium">Capitalización Bursátil</div>
-          <div class="text-xl font-extrabold font-mono tabular-nums text-slate-900 mt-1">
-            {formatMarketCap(asset.marketCap)}
-          </div>
+          <div class="text-xl font-extrabold font-mono tabular-nums text-slate-900 mt-1">{marketCapText}</div>
         </div>
       ) : (
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <div class="text-xs text-slate-500 font-medium">Política / TER</div>
-          <div class="text-base sm:text-lg font-extrabold text-slate-900 mt-1 truncate">
-            {asset.distribution || "ETF"}
-            {typeof asset.expenseRatio === "number" ? ` · ${fmtNum(asset.expenseRatio, 2)}%` : ""}
-          </div>
+          <div class="text-base sm:text-lg font-extrabold text-slate-900 mt-1 truncate">{etfPolicyText}</div>
         </div>
       )}
     </div>
@@ -763,7 +990,7 @@ const isForeignCurrency = currencyCode !== "EUR";
         <canvas
           id="candlestick-canvas"
           role="img"
-          aria-label={`Gráfico histórico de velas japonesas de ${asset.name} (${asset.ticker}) en ${currencyCode}`}
+          aria-label={chartAriaLabel}
           class="w-full h-full block cursor-crosshair touch-none"
         ></canvas>
       </div>
@@ -779,9 +1006,7 @@ const isForeignCurrency = currencyCode !== "EUR";
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-sm">
-          <caption class="sr-only">
-            Rentabilidad acumulada de {asset.name} ({asset.ticker}) en 7 días, 1 mes, 3 meses, 6 meses, año en curso, 1 año y 3 años expresada en {currencyCode}
-          </caption>
+          <caption class="sr-only">{returnsCaption}</caption>
           <thead>
             <tr class="border-b border-slate-200 bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
               <th scope="col" class="py-3 px-6">Plazo</th>
@@ -792,56 +1017,31 @@ const isForeignCurrency = currencyCode !== "EUR";
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 font-mono tabular-nums">
-            {periodRows.map((row) => {
-              const item = row.data;
-              const valid =
-                item &&
-                typeof item.basePrice === "number" &&
-                typeof item.diffEur === "number" &&
-                typeof item.pct === "number";
-              const pos = valid && (item.pct as number) >= 0;
-              return (
-                <tr class="hover:bg-slate-50/80">
-                  <th scope="row" class="py-3 px-6 font-sans font-semibold text-slate-800 text-left">
-                    {row.label}
-                  </th>
-                  <td class="py-3 px-4 text-right text-slate-500 text-xs whitespace-nowrap">
-                    {valid ? (
-                      <time datetime={item.baseDate}>{formatDateEs(item.baseDate)}</time>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td class="py-3 px-4 text-right text-slate-700 whitespace-nowrap">
-                    {valid ? fmtPrice(item.basePrice) : "—"}
-                  </td>
-                  <td
-                    class:list={[
-                      "py-3 px-4 text-right font-semibold whitespace-nowrap",
-                      valid ? (pos ? "text-emerald-700" : "text-rose-700") : "text-slate-400"
-                    ]}
-                  >
-                    {valid ? `${pos && item.diffEur > 0 ? "+" : ""}${fmtPrice(item.diffEur)}` : "—"}
-                  </td>
-                  <td class="py-3 px-6 text-right whitespace-nowrap">
-                    {valid ? (
-                      <span
-                        class:list={[
-                          "inline-block px-2.5 py-0.5 rounded-md text-xs font-bold",
-                          pos
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70"
-                            : "bg-rose-50 text-rose-700 border border-rose-200/70"
-                        ]}
-                      >
-                        {fmtPct(item.pct, true)}
-                      </span>
-                    ) : (
-                      <span class="text-slate-400">—</span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
+            {periodDisplayRows.map((row) => (
+              <tr class="hover:bg-slate-50/80">
+                <th scope="row" class="py-3 px-6 font-sans font-semibold text-slate-800 text-left">
+                  {row.label}
+                </th>
+                <td class="py-3 px-4 text-right text-slate-500 text-xs whitespace-nowrap">
+                  {row.valid ? (
+                    <time datetime={row.baseDate}>{row.baseDateEs}</time>
+                  ) : (
+                    <span>—</span>
+                  )}
+                </td>
+                <td class="py-3 px-4 text-right text-slate-700 whitespace-nowrap">
+                  {row.basePriceText}
+                </td>
+                <td class={row.diffClass}>{row.diffText}</td>
+                <td class="py-3 px-6 text-right whitespace-nowrap">
+                  {row.valid ? (
+                    <span class={row.pctBadgeClass}>{row.pctText}</span>
+                  ) : (
+                    <span class="text-slate-400">—</span>
+                  )}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
@@ -860,7 +1060,7 @@ const isForeignCurrency = currencyCode !== "EUR";
                 </p>
               </div>
 
-              {dividendHistory.length > 0 ? (
+              {dividendDisplayRows.length > 0 ? (
                 <div class="overflow-x-auto border border-slate-200 rounded-xl">
                   <table class="w-full text-sm text-left border-collapse">
                     <caption class="sr-only">
@@ -873,13 +1073,13 @@ const isForeignCurrency = currencyCode !== "EUR";
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 font-mono tabular-nums">
-                      {dividendHistory.map((d) => (
+                      {dividendDisplayRows.map((d) => (
                         <tr class="hover:bg-emerald-50/40">
                           <th scope="row" class="py-2.5 px-4 font-sans font-bold text-slate-800 text-left">
-                            Año {d.year}
+                            {d.yearLabel}
                           </th>
                           <td class="py-2.5 px-4 text-right font-extrabold text-emerald-700 whitespace-nowrap">
-                            {fmtPrice3(d.amount)} <span class="text-xs font-normal text-slate-500">/ acción</span>
+                            {d.amountText} <span class="text-xs font-normal text-slate-500">/ acción</span>
                           </td>
                         </tr>
                       ))}
@@ -893,11 +1093,7 @@ const isForeignCurrency = currencyCode !== "EUR";
               )}
             </div>
 
-            <p class="text-[11px] text-slate-400 mt-4">
-              {isForeignCurrency
-                ? `Importes brutos por acción en ${currencyCode} antes de retenciones en origen y tributación en destino.`
-                : "Importes brutos por acción antes de la retención fiscal vigente (19% en España)."}
-            </p>
+            <p class="text-[11px] text-slate-400 mt-4">{dividendFootnote}</p>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
@@ -922,10 +1118,10 @@ const isForeignCurrency = currencyCode !== "EUR";
                   class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                 />
                 <div class="flex flex-wrap gap-1.5 mt-2">
-                  <button type="button" data-preset-amount="1000" aria-pressed="false" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-mono font-semibold text-slate-700 transition-colors">1.000 {currencySymbol}</button>
-                  <button type="button" data-preset-amount="5000" aria-pressed="false" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-mono font-semibold text-slate-700 transition-colors">5.000 {currencySymbol}</button>
-                  <button type="button" data-preset-amount="10000" aria-pressed="true" class="px-2.5 py-1 text-xs rounded-lg bg-emerald-600 text-white font-mono font-semibold transition-colors">10.000 {currencySymbol}</button>
-                  <button type="button" data-preset-amount="25000" aria-pressed="false" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-mono font-semibold text-slate-700 transition-colors">25.000 {currencySymbol}</button>
+                  <button type="button" data-preset-amount="1000" aria-pressed="false" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-mono font-semibold text-slate-700 transition-colors">{preset1000Label}</button>
+                  <button type="button" data-preset-amount="5000" aria-pressed="false" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-mono font-semibold text-slate-700 transition-colors">{preset5000Label}</button>
+                  <button type="button" data-preset-amount="10000" aria-pressed="true" class="px-2.5 py-1 text-xs rounded-lg bg-emerald-600 text-white font-mono font-semibold transition-colors">{preset10000Label}</button>
+                  <button type="button" data-preset-amount="25000" aria-pressed="false" class="px-2.5 py-1 text-xs rounded-lg bg-slate-100 hover:bg-slate-200 font-mono font-semibold text-slate-700 transition-colors">{preset25000Label}</button>
                 </div>
               </div>
 
@@ -982,7 +1178,181 @@ const isForeignCurrency = currencyCode !== "EUR";
                     <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
                       <div class="text-[11px] text-slate-500">Objetivo Medio</div>
                       <div class="text-sm sm:text-base font-extrabold font-mono tabular-nums text-slate-900 mt-1">
-                        {fmtPrice(consensus.targetMean as number)}
+                        {targetMeanText}
                       </div>
                     </div>
-                    <div class="rounded-xl
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                      <div class="text-[11px] text-slate-500">Potencial</div>
+                      <div class={targetUpsideClass}>{targetUpsideText}</div>
+                    </div>
+                  </div>
+
+                  {hasTargetRange && (
+                    <div class="pt-2">
+                      <div class="flex justify-between text-xs font-mono tabular-nums text-slate-500 mb-1.5">
+                        <span>Mín: {targetLowText}</span>
+                        <span class="font-bold text-slate-800">Actual: {priceText}</span>
+                        <span>Máx: {targetHighText}</span>
+                      </div>
+                      <div
+                        class="relative h-3 rounded-full bg-slate-200 overflow-visible"
+                        role="img"
+                        aria-label={targetRangeAriaLabel}
+                      >
+                        <div class="h-full rounded-full bg-gradient-to-r from-amber-400 via-emerald-400 to-emerald-600"></div>
+                        <div
+                          class="absolute -top-1 w-5 h-5 rounded-full bg-slate-900 border-2 border-white shadow"
+                          style={targetBarStyle}
+                          title={currentPriceTitle}
+                        ></div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-600">
+                  Actualmente no hay suficientes estimaciones públicas de consenso institucional recopiladas para {asset.name}.
+                </div>
+              )}
+            </div>
+
+            <p class="text-[11px] text-slate-400 mt-4">
+              Precios objetivo a 12 meses recopilados del consenso de casas de análisis ({currencyCode}).
+            </p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h2 class="text-lg font-bold text-slate-900 mb-3">Próximo Dividendo y Ficha Corporativa</h2>
+            <dl class="divide-y divide-slate-100 text-sm">
+              <div class="py-2.5 flex justify-between gap-4">
+                <dt class="text-slate-500">Fecha Ex-Dividendo (última/próxima)</dt>
+                <dd class="font-mono font-semibold text-slate-900 text-right">
+                  {asset.exDividendDate ? (
+                    <time datetime={asset.exDividendDate}>{exDividendDateEs}</time>
+                  ) : (
+                    <span>Pendiente de anuncio</span>
+                  )}
+                </dd>
+              </div>
+              {asset.dividendDate && (
+                <div class="py-2.5 flex justify-between gap-4">
+                  <dt class="text-slate-500">Fecha de Pago</dt>
+                  <dd class="font-mono font-semibold text-slate-900 text-right">
+                    <time datetime={asset.dividendDate}>{dividendDateEs}</time>
+                  </dd>
+                </div>
+              )}
+              <div class="py-2.5 flex justify-between gap-4">
+                <dt class="text-slate-500">Dividendo Anual por Acción</dt>
+                <dd class="font-mono font-semibold text-emerald-700 text-right">{divRateText}</dd>
+              </div>
+              <div class="py-2.5 flex justify-between gap-4">
+                <dt class="text-slate-500">Bolsa y Divisa</dt>
+                <dd class="font-medium text-slate-900 text-right">{exchangeText}</dd>
+              </div>
+              <div class="py-2.5 flex justify-between gap-4">
+                <dt class="text-slate-500">Sector / Industria</dt>
+                <dd class="font-medium text-slate-900 text-right">{sectorIndustryText}</dd>
+              </div>
+              <div class="py-2.5 flex justify-between gap-4">
+                <dt class="text-slate-500">Sede y Plantilla</dt>
+                <dd class="font-medium text-slate-900 text-right">{hqText}</dd>
+              </div>
+              {safeWebsite && (
+                <div class="py-2.5 flex justify-between gap-4">
+                  <dt class="text-slate-500">Web Corporativa</dt>
+                  <dd>
+                    <a
+                      href={safeWebsite}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      class="font-semibold text-emerald-700 hover:underline"
+                    >
+                      Visitar sitio oficial ↗
+                    </a>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </div>
+        </div>
+
+        <!-- Fundamentales y Solvencia -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm" aria-labelledby="fundamentals-heading">
+          <div class="mb-4">
+            <h2 id="fundamentals-heading" class="text-lg font-bold text-slate-900">
+              Fundamentales y Solvencia de {asset.name}
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Ratios de valoración, rentabilidad sobre capital y estructura financiera ({currencyCode})
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+              <div class="text-xs text-slate-500">Capitalización</div>
+              <div class="text-base sm:text-lg font-extrabold font-mono tabular-nums text-slate-900 mt-1">{marketCapText}</div>
+            </div>
+
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+              <div class="text-xs text-slate-500">Beneficio por Acción (BPA)</div>
+              <div class="text-base sm:text-lg font-extrabold font-mono tabular-nums text-slate-900 mt-1">{epsText}</div>
+            </div>
+
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+              <div class="text-xs text-slate-500">Precio / Patrimonio Neto</div>
+              <div class="text-base sm:text-lg font-extrabold font-mono tabular-nums text-slate-900 mt-1">{pbText}</div>
+            </div>
+
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+              <div class="text-xs text-slate-500">Payout Ratio</div>
+              <div class="text-base sm:text-lg font-extrabold font-mono tabular-nums text-slate-900 mt-1">{payoutText}</div>
+            </div>
+
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+              <div class="text-xs text-slate-500">ROE (Rent. Fondos Propios)</div>
+              <div class="text-base sm:text-lg font-extrabold font-mono tabular-nums text-slate-900 mt-1">{roeText}</div>
+            </div>
+
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+              <div class="text-xs text-slate-500">Deuda / Patrimonio Neto</div>
+              <div class="text-base sm:text-lg font-extrabold font-mono tabular-nums text-slate-900 mt-1">{debtText}</div>
+            </div>
+
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+              <div class="text-xs text-slate-500">Margen Neto</div>
+              <div class="text-base sm:text-lg font-extrabold font-mono tabular-nums text-slate-900 mt-1">{marginText}</div>
+            </div>
+
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+              <div class="text-xs text-slate-500">EV / EBITDA</div>
+              <div class="text-base sm:text-lg font-extrabold font-mono tabular-nums text-slate-900 mt-1">{evEbitdaText}</div>
+            </div>
+          </div>
+        </section>
+      </>
+    )}
+
+    <!-- Preguntas frecuentes dinámicas -->
+    {faqs.length > 0 && (
+      <section aria-labelledby="faq-asset-heading">
+        <h2 id="faq-asset-heading" class="text-xl sm:text-2xl font-bold text-slate-900 mb-4">
+          Preguntas frecuentes sobre {asset.name} ({asset.ticker})
+        </h2>
+        <div class="space-y-3">
+          {faqs.map((faq) => (
+            <details class="group bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+              <summary class="font-semibold text-slate-900 cursor-pointer list-none flex items-center justify-between gap-4 text-sm sm:text-base">
+                <span>{faq.pregunta}</span>
+                <span class="text-emerald-600 font-bold text-lg group-open:rotate-45 transition-transform shrink-0" aria-hidden="true">+</span>
+              </summary>
+              <p class="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+                {faq.respuesta}
+              </p>
+            </details>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <!--
