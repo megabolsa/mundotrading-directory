@@ -20,6 +20,7 @@ interface Asset {
   dividendYield: number;
   peRatio: number | null;
   priceToBook?: number | null;
+  candles?: Array<[string, number, number, number, number]>;
 }
 
 interface Props {
@@ -63,6 +64,34 @@ function fmtPct(val: number, withSign = false): string {
   return `${prefix}${val.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 }
 
+// Variación semanal de lunes a viernes (apertura del primer día de la semana -> último cierre disponible)
+function getWeekToDateChange(asset: Asset): number | null {
+  const candles = Array.isArray(asset.candles) ? asset.candles : [];
+  if (candles.length === 0) return null;
+
+  const lastCandle = candles[candles.length - 1];
+  const lastDateStr = String(lastCandle[0]);
+  const lastClose = Number(lastCandle[4]);
+  if (!Number.isFinite(lastClose) || lastClose <= 0) return null;
+
+  const parts = lastDateStr.split("-").map(Number);
+  if (parts.length !== 3) return null;
+  const lastDate = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  const day = lastDate.getUTCDay(); // 0=Dom, 1=Lun, ..., 6=Sáb
+  const diffToMonday = day === 0 ? 6 : day - 1;
+  const monday = new Date(lastDate);
+  monday.setUTCDate(lastDate.getUTCDate() - diffToMonday);
+  const mondayStr = monday.toISOString().slice(0, 10);
+
+  const firstOfWeek = candles.find((c) => String(c[0]) >= mondayStr);
+  if (!firstOfWeek) return null;
+
+  const mondayOpen = Number(firstOfWeek[1]);
+  if (!Number.isFinite(mondayOpen) || mondayOpen <= 0) return null;
+
+  return ((lastClose - mondayOpen) / mondayOpen) * 100;
+}
+
 // Rankings y métricas reales calculadas desde assets.json
 const gainersCount = assets.filter((a) => a.changePercent > 0).length;
 const losersCount = assets.filter((a) => a.changePercent < 0).length;
@@ -71,19 +100,25 @@ const topGainers = [...assets]
   .sort((a, b) => b.changePercent - a.changePercent)
   .slice(0, 5);
 
+const topLosers = [...assets]
+  .sort((a, b) => a.changePercent - b.changePercent)
+  .slice(0, 5);
+
+const assetsWithWeekly = assets
+  .map((a) => ({ asset: a, weeklyPct: getWeekToDateChange(a) }))
+  .filter((item): item is { asset: Asset; weeklyPct: number } => item.weeklyPct !== null);
+
+const topWeeklyGainers = [...assetsWithWeekly]
+  .sort((a, b) => b.weeklyPct - a.weeklyPct)
+  .slice(0, 5);
+
+const topWeeklyLosers = [...assetsWithWeekly]
+  .sort((a, b) => a.weeklyPct - b.weeklyPct)
+  .slice(0, 5);
+
 const topDividend = [...assets]
   .filter((a) => a.dividendYield !== null && a.dividendYield !== undefined && a.dividendYield > 0)
   .sort((a, b) => b.dividendYield - a.dividendYield)
-  .slice(0, 5);
-
-const topReturn12m = [...assets]
-  .filter((a) => a.return12m !== null && a.return12m !== undefined)
-  .sort((a, b) => (b.return12m ?? -999) - (a.return12m ?? -999))
-  .slice(0, 5);
-
-const lowPe = [...assets]
-  .filter((a) => a.peRatio !== null && a.peRatio !== undefined && a.peRatio > 0)
-  .sort((a, b) => (a.peRatio ?? 9999) - (b.peRatio ?? 9999))
   .slice(0, 5);
 
 const valid12m = assets
@@ -241,7 +276,7 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
       caption={`${config.name}: cotizaciones, variación diaria, rentabilidad a 12 meses, PER, P/Valor Contable y dividendo`}
     />
 
-    <!-- Rankings estáticos SEO (long-tail: dividendo, subidas, rentabilidad 12M, PER bajo) -->
+    <!-- Rankings estáticos SEO (Subidas y bajadas diarias y semanales L-V) -->
     <section class="mt-10" aria-labelledby={`resumen-${config.slug}`}>
       <h2 id={`resumen-${config.slug}`} class="text-xl sm:text-2xl font-bold text-slate-900 mb-4">
         Valores destacados del {config.shortName}
@@ -264,15 +299,15 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
         </div>
 
         <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-          <h3 class="text-sm font-bold text-slate-900 mb-3">Mayor dividendo</h3>
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Mayores bajadas hoy</h3>
           <ol class="space-y-2 text-xs">
-            {topDividend.map((a) => (
+            {topLosers.map((a) => (
               <li class="flex items-center justify-between gap-2">
-                <a href={`/activo/${a.slug}/`} class="text-slate-700 hover:text-emerald-700 font-medium truncate">
+                <a href={`/activo/${a.slug}/`} class="text-slate-700 hover:text-rose-700 font-medium truncate">
                   {a.name}
                 </a>
-                <span class="font-mono font-bold text-emerald-700 shrink-0">
-                  {fmtPct(a.dividendYield, false)}
+                <span class:list={["font-mono font-bold shrink-0", a.changePercent >= 0 ? "text-emerald-600" : "text-rose-600"]}>
+                  {fmtPct(a.changePercent, true)}
                 </span>
               </li>
             ))}
@@ -280,15 +315,15 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
         </div>
 
         <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-          <h3 class="text-sm font-bold text-slate-900 mb-3">Mejor rentabilidad 12M</h3>
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Mayores subidas semanales</h3>
           <ol class="space-y-2 text-xs">
-            {topReturn12m.map((a) => (
+            {topWeeklyGainers.map((item) => (
               <li class="flex items-center justify-between gap-2">
-                <a href={`/activo/${a.slug}/`} class="text-slate-700 hover:text-emerald-700 font-medium truncate">
-                  {a.name}
+                <a href={`/activo/${item.asset.slug}/`} class="text-slate-700 hover:text-emerald-700 font-medium truncate">
+                  {item.asset.name}
                 </a>
-                <span class:list={["font-mono font-bold shrink-0", (a.return12m ?? 0) >= 0 ? "text-emerald-600" : "text-rose-600"]}>
-                  {fmtPct(a.return12m ?? 0, true)}
+                <span class:list={["font-mono font-bold shrink-0", item.weeklyPct >= 0 ? "text-emerald-600" : "text-rose-600"]}>
+                  {fmtPct(item.weeklyPct, true)}
                 </span>
               </li>
             ))}
@@ -296,15 +331,15 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
         </div>
 
         <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-          <h3 class="text-sm font-bold text-slate-900 mb-3">PER más bajo (positivo)</h3>
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Mayores bajadas semanales</h3>
           <ol class="space-y-2 text-xs">
-            {lowPe.map((a) => (
+            {topWeeklyLosers.map((item) => (
               <li class="flex items-center justify-between gap-2">
-                <a href={`/activo/${a.slug}/`} class="text-slate-700 hover:text-emerald-700 font-medium truncate">
-                  {a.name}
+                <a href={`/activo/${item.asset.slug}/`} class="text-slate-700 hover:text-rose-700 font-medium truncate">
+                  {item.asset.name}
                 </a>
-                <span class="font-mono font-bold text-slate-800 shrink-0">
-                  {(a.peRatio ?? 0).toFixed(2).replace(".", ",")}x
+                <span class:list={["font-mono font-bold shrink-0", item.weeklyPct >= 0 ? "text-emerald-600" : "text-rose-600"]}>
+                  {fmtPct(item.weeklyPct, true)}
                 </span>
               </li>
             ))}
