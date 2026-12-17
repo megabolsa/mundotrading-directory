@@ -1,12 +1,40 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import StockTable from "../components/StockTable.astro";
 import rawData from "../data/assets.json";
-import { MERCADOS_SEO, MERCADOS_ORDER } from "../data/mercados";
+import { MERCADOS_SEO, MERCADOS_ORDER, type MarketFilterKey } from "../data/mercados";
+import { CALCULADORAS } from "../data/calculadoras";
 
-const allAssets = rawData.assets || [];
-const ibexAssets = allAssets.filter((a) => a.isIbex35);
-const etfAssets = allAssets.filter((a) => a.isEtf);
+interface Asset {
+  ticker: string;
+  slug: string;
+  name: string;
+  index?: string;
+  sector?: string;
+  currency?: string;
+  price: number;
+  changePercent: number;
+  return12m?: number | null;
+  dividendYield?: number | null;
+  peRatio?: number | null;
+  isEtf?: boolean;
+  benchmark?: string | null;
+  distribution?: string | null;
+  isIbex35?: boolean;
+  inContinuo?: boolean;
+  isEuroStoxx50?: boolean;
+  isCac40?: boolean;
+  isDax40?: boolean;
+  isFtseMib?: boolean;
+  isFtse100?: boolean;
+  isNasdaq100?: boolean;
+  isDowJones30?: boolean;
+}
+
+const allAssets = (rawData.assets || []) as Asset[];
+const stockAssets = allAssets.filter((a) => !a.isEtf);
+const etfAssets = allAssets.filter((a) => Boolean(a.isEtf));
+
+const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https://mundotrading.net";
 
 const updatedDateObj = rawData.generatedAt ? new Date(rawData.generatedAt) : null;
 const updatedLabel = updatedDateObj
@@ -20,19 +48,169 @@ const updatedLabel = updatedDateObj
     })
   : "Hoy";
 
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  EUR: "€",
+  USD: "$",
+  GBP: "£",
+  CHF: "CHF",
+  GBX: "p"
+};
+
+function fmtPrice(price: number, currency?: string): string {
+  const code = (currency || "EUR").toUpperCase();
+  const num = price.toLocaleString("es-ES", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+  return `${num} ${CURRENCY_SYMBOLS[code] || code}`;
+}
+
+function fmtPct(val: number, withSign = false, decimals = 2): string {
+  const prefix = withSign && val > 0 ? "+" : "";
+  return `${prefix}${val.toLocaleString("es-ES", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  })}%`;
+}
+
+function getMedian(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+}
+
+function getShortTicker(ticker: string): string {
+  return ticker.replace(/\.(MC|L|DE|PA|MI|AS|BR|VI|LS|SW|F)$/i, "").slice(0, 4);
+}
+
+// Métricas globales de acciones (sin ETFs)
+const globalGainers = stockAssets.filter((a) => a.changePercent > 0).length;
+const globalLosers = stockAssets.filter((a) => a.changePercent < 0).length;
+const globalMoved = globalGainers + globalLosers;
+const globalGainBar = globalMoved > 0 ? Math.round((globalGainers / globalMoved) * 100) : 50;
+
+const globalValid12m = stockAssets
+  .map((a) => a.return12m)
+  .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+const globalAvg12m =
+  globalValid12m.length > 0
+    ? globalValid12m.reduce((acc, v) => acc + v, 0) / globalValid12m.length
+    : null;
+
+// Pulso diario global (Top 5 en HTML estático para SEO)
+const topGainers = [...stockAssets]
+  .sort((a, b) => b.changePercent - a.changePercent)
+  .slice(0, 5);
+
+const topDividend = [...stockAssets]
+  .filter((a) => typeof a.dividendYield === "number" && Number.isFinite(a.dividendYield) && a.dividendYield > 0)
+  .sort((a, b) => (b.dividendYield ?? 0) - (a.dividendYield ?? 0))
+  .slice(0, 5);
+
+const topReturn12m = [...stockAssets]
+  .filter((a) => typeof a.return12m === "number" && Number.isFinite(a.return12m))
+  .sort((a, b) => (b.return12m ?? -999) - (a.return12m ?? -999))
+  .slice(0, 5);
+
+const globalLeader = topGainers[0] || null;
+
+// Resumen de los 9 mercados (grid 3x3 perfecto)
+const REGION_SHORT: Record<string, string> = {
+  "Bolsa Española (BME)": "España",
+  "Bolsa Europea": "Europa",
+  "Bolsa Estadounidense (Wall Street)": "EE. UU."
+};
+
 const marketCards = MERCADOS_ORDER.map((slug) => {
   const cfg = MERCADOS_SEO[slug];
-  const list = allAssets.filter((a) => Boolean(a[cfg.filterKey]));
+  const list = allAssets.filter((a) => Boolean(a[cfg.filterKey as MarketFilterKey]));
   const gainers = list.filter((a) => a.changePercent > 0).length;
   const losers = list.filter((a) => a.changePercent < 0).length;
+  const moved = gainers + losers;
+  const gainBarPct = moved > 0 ? Math.round((gainers / moved) * 100) : 50;
+
   const valid12 = list
     .map((a) => a.return12m)
-    .filter((v): v is number => v !== null && v !== undefined);
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
   const avg12m = valid12.length > 0 ? valid12.reduce((s, v) => s + v, 0) / valid12.length : null;
-  return { cfg, count: list.length, gainers, losers, avg12m };
+
+  const validPe = list
+    .map((a) => a.peRatio)
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0);
+  const medianPe = getMedian(validPe);
+
+  const currencies = Array.from(new Set(list.map((a) => (a.currency || "EUR").toUpperCase()))).join(" / ");
+
+  return {
+    cfg,
+    regionBadge: REGION_SHORT[cfg.region] || cfg.region,
+    currencies: currencies || "EUR",
+    count: list.length,
+    gainers,
+    losers,
+    moved,
+    gainBarPct,
+    avg12m,
+    medianPe
+  };
 });
 
-const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https://mundotrading.net";
+// Top 5 ETFs destacados
+const topEtfs = [...etfAssets]
+  .sort((a, b) => {
+    const aVal = typeof a.return12m === "number" && Number.isFinite(a.return12m) ? a.return12m : a.changePercent;
+    const bVal = typeof b.return12m === "number" && Number.isFinite(b.return12m) ? b.return12m : b.changePercent;
+    return bVal - aVal;
+  })
+  .slice(0, 5);
+
+// Selección variada de 6 calculadoras usando únicamente rutas reales de calculadoras.ts
+const priorityKeywords = ["sueldo", "irpf", "interes", "hipoteca", "jubilacion", "alquiler", "inflacion"];
+const prioritizedCalcs: typeof CALCULADORAS = [];
+for (const kw of priorityKeywords) {
+  const match = CALCULADORAS.find((item) => {
+    if (prioritizedCalcs.includes(item)) return false;
+    const normalized = `${item.slug} ${item.titulo}`
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    return normalized.includes(kw);
+  });
+  if (match) prioritizedCalcs.push(match);
+}
+const remainingCalcs = CALCULADORAS.filter((item) => !prioritizedCalcs.includes(item));
+const featuredCalcs = [...prioritizedCalcs, ...remainingCalcs].slice(0, 6);
+
+// Índice ultraligero para el buscador instantáneo (sin velas ni datos pesados)
+const searchIndex = allAssets.map((a) => ({
+  n: a.name,
+  t: a.ticker,
+  s: a.slug,
+  i: a.isEtf ? "ETF" : (a.index || ""),
+  e: Boolean(a.isEtf)
+}));
+
+// Preguntas frecuentes alineadas con JSON-LD
+const faqs = [
+  {
+    pregunta: "¿Qué información financiera reúne MundoTrading?",
+    respuesta:
+      "MundoTrading agrupa las cotizaciones, múltiplos fundamentales (PER y Precio/Valor Contable), dividendos y gráficos históricos de 9 índices bursátiles de España, Europa y Estados Unidos, un catálogo de ETFs y una colección de calculadoras financieras gratuitas."
+  },
+  {
+    pregunta: "¿En qué divisa se muestran las cotizaciones de cada bolsa?",
+    respuesta:
+      "Cada acción mantiene su divisa real de negociación: euros (EUR) en la bolsa española y europea de la zona euro, libras esterlinas (GBP) en el FTSE 100 de Londres y dólares estadounidenses (USD) en el Nasdaq 100 y el Dow Jones 30."
+  },
+  {
+    pregunta: "¿Hay que registrarse o pagar para usar las tablas y calculadoras?",
+    respuesta:
+      "No. Todas las tablas de cotizaciones, las fichas individuales de acciones y ETFs y las calculadoras financieras de MundoTrading son de acceso abierto, gratuitas y sin registro."
+  }
+];
+
+// Datos estructurados (JSON-LD)
 const websiteSchema = {
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -40,100 +218,759 @@ const websiteSchema = {
   url: `${siteUrl}/`,
   inLanguage: "es",
   description:
-    "Directorio de cotizaciones de bolsas globales, ratios PER, dividendos, ETFs y calculadoras financieras gratuitas."
+    "Portal de cotizaciones de bolsa global, comparativa de índices, ETFs y calculadoras financieras gratuitas en español."
 };
+
 const orgSchema = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "MundoTrading",
   url: `${siteUrl}/`
 };
+
+const directoryListSchema = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: "Principales secciones e índices de MundoTrading",
+  itemListElement: [
+    ...MERCADOS_ORDER.map((slug, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: MERCADOS_SEO[slug].name,
+      url: `${siteUrl}/mercados/${slug}/`
+    })),
+    {
+      "@type": "ListItem",
+      position: MERCADOS_ORDER.length + 1,
+      name: "Comparativa de Mercados e Índices",
+      url: `${siteUrl}/mercados/`
+    },
+    {
+      "@type": "ListItem",
+      position: MERCADOS_ORDER.length + 2,
+      name: "ETFs Globales",
+      url: `${siteUrl}/etfs/`
+    },
+    {
+      "@type": "ListItem",
+      position: MERCADOS_ORDER.length + 3,
+      name: "Calculadoras Financieras",
+      url: `${siteUrl}/calculadoras-financieras/`
+    }
+  ]
+};
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((faq) => ({
+    "@type": "Question",
+    name: faq.pregunta,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: faq.respuesta
+    }
+  }))
+};
+
+const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
 ---
 
 <BaseLayout
-  title="Cotizaciones de Bolsa Hoy: Mercados Globales, ETFs y PER | MundoTrading"
-  description="Consulta cotizaciones actualizadas, ratios PER, valor contable y dividendos del IBEX 35, Mercado Continuo, Euro Stoxx 50, DAX 40, CAC 40, FTSE MIB, FTSE 100, Nasdaq 100, Dow Jones y ETFs."
+  title="Bolsa Global, ETFs y Calculadoras Financieras | MundoTrading"
+  description="Cotizaciones actualizadas de 9 índices bursátiles (IBEX 35, Mercado Continuo, Euro Stoxx 50, DAX 40, CAC 40, FTSE MIB, FTSE 100, Nasdaq 100 y Dow Jones), ETFs y calculadoras financieras gratuitas."
   canonicalPath="/"
 >
   <Fragment slot="head">
-    <script type="application/ld+json" set:html={JSON.stringify(websiteSchema)} />
-    <script type="application/ld+json" set:html={JSON.stringify(orgSchema)} />
+    <script type="application/ld+json" set:html={safeJson(websiteSchema)} />
+    <script type="application/ld+json" set:html={safeJson(orgSchema)} />
+    <script type="application/ld+json" set:html={safeJson(directoryListSchema)} />
+    <script type="application/ld+json" set:html={safeJson(faqSchema)} />
   </Fragment>
 
-  <section class="bg-slate-900 text-white py-10 border-b border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
-      <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-3">
-          <span>{allAssets.length} activos monitorizados</span>
-          <span aria-hidden="true">·</span>
-          <span>
-            Actualizado:{" "}
-            {rawData.generatedAt ? <time datetime={rawData.generatedAt}>{updatedLabel}</time> : updatedLabel}
-          </span>
+  <!-- HERO PRINCIPAL CON BUSCADOR Y RESUMEN GLOBAL -->
+  <section class="relative bg-gradient-to-br from-slate-950 via-slate-900 to-slate-900 text-white border-b border-slate-800">
+    <!-- Brillo decorativo contenido para no recortar el desplegable del buscador -->
+    <div class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+      <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-emerald-500/15 blur-3xl"></div>
+      <div class="absolute bottom-0 left-1/4 w-72 h-72 rounded-full bg-teal-500/10 blur-3xl"></div>
+    </div>
+
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <!-- Columna izquierda: propuesta de valor + buscador instantáneo + CTAs -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true"></span>
+            <span>{stockAssets.length} acciones · {etfAssets.length} ETFs · {CALCULADORAS.length} calculadoras</span>
+            <span class="text-emerald-500/60" aria-hidden="true">·</span>
+            <span class="text-slate-300 font-normal">
+              Actualizado:{" "}
+              {rawData.generatedAt ? <time datetime={rawData.generatedAt}>{updatedLabel}</time> : updatedLabel}
+            </span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight text-white">
+            Todo el pulso de la{" "}
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300">
+              Bolsa Global
+            </span>{" "}
+            en un solo lugar
+          </h1>
+
+          <p class="text-slate-300 text-base sm:text-lg max-w-2xl leading-relaxed">
+            Compara acciones de España, Europa y Wall Street por PER, valor contable y dividendo, analiza ETFs y planifica tus finanzas con herramientas gratuitas y sin registro.
+          </p>
+
+          <!-- Buscador instantáneo global -->
+          <div id="hero-search-wrap" class="relative max-w-xl z-30">
+            <div class="relative">
+              <svg
+                class="w-5 h-5 text-slate-400 absolute left-3.5 top-3.5 pointer-events-none"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"
+                />
+              </svg>
+              <input
+                id="hero-asset-search"
+                type="search"
+                autocomplete="off"
+                aria-label="Buscar acción o ETF por nombre, ticker o índice"
+                aria-controls="hero-search-results"
+                aria-expanded="false"
+                placeholder="Buscar empresa o ETF (ej. Santander, Apple, IWDA, SAN)..."
+                class="w-full pl-11 pr-14 py-3.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 text-sm sm:text-base shadow-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              />
+              <kbd class="hidden sm:inline-flex items-center px-2 py-0.5 rounded bg-slate-100 border border-slate-300 text-[11px] font-mono text-slate-500 absolute right-3 top-3.5" aria-hidden="true">
+                /
+              </kbd>
+            </div>
+            <div
+              id="hero-search-results"
+              role="listbox"
+              class="hidden absolute left-0 right-0 mt-2 bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden max-h-96 overflow-y-auto"
+            ></div>
+          </div>
+
+          <!-- Botones principales -->
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a
+              href="/mercados/"
+              class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-md transition-colors"
+            >
+              Comparar los 9 índices →
+            </a>
+            <a
+              href="/etfs/"
+              class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 font-semibold text-sm transition-colors"
+            >
+              Catálogo de ETFs
+            </a>
+            <a
+              href="/calculadoras-financieras/"
+              class="px-5 py-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-sm transition-colors"
+            >
+              Calculadoras gratuitas
+            </a>
+          </div>
         </div>
-        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">
-          Cotizaciones de <span class="text-emerald-400">Bolsa Global</span> y ETFs
-        </h1>
-        <p class="text-slate-300 mt-2 max-w-2xl text-sm sm:text-base">
-          Compara acciones de España, Europa y Estados Unidos por variación diaria, rentabilidad a 12 meses, PER, valor contable y dividendo, con gráficos históricos y calculadoras financieras gratuitas.
-        </p>
+
+        <!-- Columna derecha: tarjeta de termómetro global -->
+        <div class="lg:col-span-5">
+          <div class="bg-slate-800/70 backdrop-blur-sm border border-slate-700/80 rounded-2xl p-6 shadow-xl space-y-5">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-700/80 pb-3">
+              <div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Termómetro global</div>
+                <div class="text-sm text-slate-300 mt-0.5">Resumen de acciones monitorizadas</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono font-bold text-white">
+                {marketCards.length} índices
+              </span>
+            </div>
+
+            <!-- Barra de amplitud global -->
+            <div>
+              <div class="flex items-center justify-between text-xs mb-2 font-mono">
+                <span class="text-emerald-400 font-bold">▲ {globalGainers} suben</span>
+                <span class="text-slate-400">Sesión actual</span>
+                <span class="text-rose-400 font-bold">▼ {globalLosers} bajan</span>
+              </div>
+              <div class="h-2.5 w-full rounded-full bg-slate-900 overflow-hidden flex">
+                {globalMoved > 0 ? (
+                  <>
+                    <div class="bg-emerald-500 h-full transition-all" style={`width: ${globalGainBar}%`}></div>
+                    <div class="bg-rose-500 h-full flex-1"></div>
+                  </>
+                ) : (
+                  <div class="bg-slate-600 h-full w-full"></div>
+                )}
+              </div>
+            </div>
+
+            <!-- Mini KPIs -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-slate-900/75 border border-slate-700/70 rounded-xl p-3.5">
+                <div class="text-[11px] text-slate-400 font-medium">Media 12 meses</div>
+                <div class:list={["text-xl font-extrabold font-mono mt-1 tabular-nums", globalAvg12m !== null && globalAvg12m >= 0 ? "text-emerald-400" : "text-rose-400"]}>
+                  {globalAvg12m !== null ? fmtPct(globalAvg12m, true) : "—"}
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Promedio acciones</div>
+              </div>
+
+              <div class="bg-slate-900/75 border border-slate-700/70 rounded-xl p-3.5">
+                <div class="text-[11px] text-slate-400 font-medium">Cobertura total</div>
+                <div class="text-xl font-extrabold font-mono text-white mt-1 tabular-nums">
+                  {allAssets.length}
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Acciones y ETFs</div>
+              </div>
+            </div>
+
+            {globalLeader && (
+              <a
+                href={`/activo/${globalLeader.slug}/`}
+                class="flex items-center justify-between gap-3 bg-slate-900/80 hover:bg-slate-900 border border-slate-700/70 hover:border-emerald-500/60 rounded-xl p-3.5 transition-colors group"
+              >
+                <div class="min-w-0">
+                  <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Mayor subida hoy</div>
+                  <div class="text-sm font-bold text-white group-hover:text-emerald-400 truncate mt-0.5">
+                    {globalLeader.name}
+                  </div>
+                  <div class="text-[11px] font-mono text-slate-400">
+                    {globalLeader.ticker}{globalLeader.index ? ` · ${globalLeader.index}` : ""}
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class:list={["text-sm font-mono font-extrabold tabular-nums", globalLeader.changePercent >= 0 ? "text-emerald-400" : "text-rose-400"]}>
+                    {fmtPct(globalLeader.changePercent, true)}
+                  </div>
+                  <div class="text-[11px] font-mono text-slate-300 tabular-nums">
+                    {fmtPrice(globalLeader.price, globalLeader.currency)}
+                  </div>
+                </div>
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
+    <!-- 1. LOS 9 MERCADOS EN UN GRID 3x3 -->
+    <section aria-labelledby="mercados-heading">
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Directorio bursátil</span>
+          <h2 id="mercados-heading" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+            Mercados e índices principales
+          </h2>
+          <p class="text-sm sm:text-base text-slate-600 mt-1">
+            Elige una bolsa para consultar su tabla completa, rankings Top 5, ratios fundamentales y preguntas frecuentes.
+          </p>
+        </div>
+        <a
+          href="/mercados/"
+          class="text-sm font-bold text-emerald-700 hover:text-emerald-800 whitespace-nowrap"
+        >
+          Ver comparativa técnica →
+        </a>
       </div>
 
-      <!-- Tarjetas de acceso directo a los 9 mercados + ETFs -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {marketCards.map(({ cfg, count, gainers, losers, avg12m }) => (
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {marketCards.map((m) => (
           <a
-            href={`/mercados/${cfg.slug}/`}
-            class="bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-emerald-500 rounded-xl p-3.5 transition-colors flex flex-col"
+            href={`/mercados/${m.cfg.slug}/`}
+            class="group bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-4"
           >
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-sm text-white truncate">{cfg.shortName}</span>
-              <span class="text-[11px] font-mono text-slate-400 shrink-0">{count}</span>
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                    {m.regionBadge}
+                  </span>
+                  <span class="text-[11px] font-mono font-semibold text-slate-500">
+                    {m.currencies}
+                  </span>
+                </div>
+                <span class="text-xs font-mono text-slate-500 tabular-nums">{m.count} valores</span>
+              </div>
+
+              <h3 class="text-lg font-extrabold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                {m.cfg.name}
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">{m.cfg.exchange}</p>
             </div>
-            <div class="flex items-center justify-between gap-2 mt-2 text-[11px] font-mono">
-              <span class="text-slate-400">▲{gainers} ▼{losers}</span>
-              <span class:list={["font-bold", avg12m !== null && avg12m >= 0 ? "text-emerald-400" : "text-rose-400"]}>
-                {avg12m !== null ? `${avg12m >= 0 ? "+" : ""}${avg12m.toFixed(1).replace(".", ",")}%` : "—"}
-              </span>
+
+            <div class="space-y-3">
+              <!-- Barra proporcional suben / bajan -->
+              <div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden flex" aria-hidden="true">
+                {m.moved > 0 ? (
+                  <>
+                    <div class="bg-emerald-500 h-full" style={`width: ${m.gainBarPct}%`}></div>
+                    <div class="bg-rose-400 h-full flex-1"></div>
+                  </>
+                ) : (
+                  <div class="bg-slate-300 h-full w-full"></div>
+                )}
+              </div>
+
+              <div class="flex items-center justify-between gap-2 text-xs pt-1 border-t border-slate-100">
+                <span class="font-mono tabular-nums text-slate-600">
+                  <span class="text-emerald-700 font-semibold">▲{m.gainers}</span>
+                  <span class="text-slate-300 mx-1">/</span>
+                  <span class="text-rose-700 font-semibold">▼{m.losers}</span>
+                </span>
+                <span class="font-mono tabular-nums text-slate-600">
+                  PER med:{" "}
+                  <strong class="text-slate-900">
+                    {m.medianPe !== null ? `${m.medianPe.toFixed(1).replace(".", ",")}x` : "—"}
+                  </strong>
+                </span>
+                <span class="font-mono tabular-nums">
+                  12M:{" "}
+                  <strong class:list={[m.avg12m !== null && m.avg12m >= 0 ? "text-emerald-700" : "text-rose-700"]}>
+                    {m.avg12m !== null ? fmtPct(m.avg12m, true, 1) : "—"}
+                  </strong>
+                </span>
+              </div>
             </div>
           </a>
         ))}
+      </div>
+    </section>
 
-        <a
-          href="/etfs/"
-          class="bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 rounded-xl p-3.5 transition-colors flex flex-col justify-between"
-        >
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-sm text-amber-300">ETFs Globales</span>
-            <span class="text-[11px] font-mono text-amber-200">{etfAssets.length}</span>
+    <!-- 2. PULSO DEL DÍA GLOBAL (TOP 5 EN HTML ESTÁTICO) -->
+    <section aria-labelledby="pulso-heading">
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Selección automática</span>
+          <h2 id="pulso-heading" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+            Pulso diario del mercado global
+          </h2>
+          <p class="text-sm sm:text-base text-slate-600 mt-1">
+            Acciones más destacadas entre los {stockAssets.length} valores únicos monitorizados en España, Europa y EE. UU.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Mayores subidas hoy -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900">Mayores subidas hoy</h3>
+            <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+              Sesión
+            </span>
           </div>
-          <span class="text-[11px] font-semibold text-amber-300 mt-2">Explorar selección →</span>
-        </a>
-      </div>
-    </div>
-  </section>
+          <ol class="divide-y divide-slate-100">
+            {topGainers.map((a) => (
+              <li>
+                <a
+                  href={`/activo/${a.slug}/`}
+                  class="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-emerald-50/60 transition-colors group"
+                >
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-lg bg-slate-900 group-hover:bg-emerald-600 text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0 transition-colors" aria-hidden="true">
+                      {getShortTicker(a.ticker)}
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-sm font-bold text-slate-900 group-hover:text-emerald-700 truncate">
+                        {a.name}
+                      </div>
+                      <div class="text-[11px] text-slate-500 truncate">
+                        {a.index || a.ticker}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0 font-mono tabular-nums">
+                    <div class:list={["text-xs font-bold px-2 py-0.5 rounded-md", a.changePercent >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"]}>
+                      {fmtPct(a.changePercent, true)}
+                    </div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">{fmtPrice(a.price, a.currency)}</div>
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
 
-  <!-- Selección destacada: IBEX 35 -->
-  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
-      <div>
-        <h2 class="text-2xl font-extrabold text-slate-900">Vista rápida: IBEX 35</h2>
-        <p class="text-sm text-slate-600 mt-1">
-          Resumen de los valores del principal selectivo español.
+        <!-- Mayor dividendo -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900">Mayor dividendo</h3>
+            <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+              Rent. anual
+            </span>
+          </div>
+          <ol class="divide-y divide-slate-100">
+            {topDividend.map((a) => (
+              <li>
+                <a
+                  href={`/activo/${a.slug}/`}
+                  class="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-emerald-50/60 transition-colors group"
+                >
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-lg bg-slate-900 group-hover:bg-emerald-600 text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0 transition-colors" aria-hidden="true">
+                      {getShortTicker(a.ticker)}
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-sm font-bold text-slate-900 group-hover:text-emerald-700 truncate">
+                        {a.name}
+                      </div>
+                      <div class="text-[11px] text-slate-500 truncate">
+                        {a.index || a.ticker}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0 font-mono tabular-nums">
+                    <div class="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-600 text-white">
+                      {fmtPct(a.dividendYield ?? 0, false)}
+                    </div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">{fmtPrice(a.price, a.currency)}</div>
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <!-- Mejor rentabilidad 12M -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900">Mejor rentabilidad 12M</h3>
+            <span class="text-xs font-semibold text-sky-700 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full">
+              12 meses
+            </span>
+          </div>
+          <ol class="divide-y divide-slate-100">
+            {topReturn12m.map((a) => (
+              <li>
+                <a
+                  href={`/activo/${a.slug}/`}
+                  class="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-emerald-50/60 transition-colors group"
+                >
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-9 h-9 rounded-lg bg-slate-900 group-hover:bg-emerald-600 text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0 transition-colors" aria-hidden="true">
+                      {getShortTicker(a.ticker)}
+                    </span>
+                    <div class="min-w-0">
+                      <div class="text-sm font-bold text-slate-900 group-hover:text-emerald-700 truncate">
+                        {a.name}
+                      </div>
+                      <div class="text-[11px] text-slate-500 truncate">
+                        {a.index || a.ticker}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0 font-mono tabular-nums">
+                    <div class:list={["text-xs font-bold px-2 py-0.5 rounded-md", (a.return12m ?? 0) >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"]}>
+                      {fmtPct(a.return12m ?? 0, true)}
+                    </div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">{fmtPrice(a.price, a.currency)}</div>
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. BLOQUE DESTACADO DE ETFs -->
+    {etfAssets.length > 0 && (
+      <section aria-labelledby="etfs-heading" class="relative bg-slate-900 text-white rounded-2xl shadow-lg border border-slate-800 overflow-hidden">
+        <div class="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-amber-400/10 blur-3xl pointer-events-none" aria-hidden="true"></div>
+        <div class="relative p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-5 space-y-4">
+            <span class="inline-flex items-center px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-bold uppercase tracking-wider">
+              Inversión indexada · {etfAssets.length} fondos
+            </span>
+            <h2 id="etfs-heading" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+              ETFs Globales y sectoriales
+            </h2>
+            <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
+              Compara fondos cotizados por índice replicado, política de distribución, rentabilidad anual y dividendo, con acceso directo al gráfico histórico de cada ETF.
+            </p>
+            <div class="pt-1 flex flex-wrap gap-3">
+              <a
+                href="/etfs/"
+                class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition-colors shadow-sm"
+              >
+                Explorar los {etfAssets.length} ETFs →
+              </a>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 bg-slate-800/70 border border-slate-700/80 rounded-xl divide-y divide-slate-700/70 overflow-hidden">
+            {topEtfs.map((etf) => {
+              const has12m = typeof etf.return12m === "number" && Number.isFinite(etf.return12m);
+              const metric = has12m ? (etf.return12m as number) : etf.changePercent;
+              const metricLabel = has12m ? "12M" : "Hoy";
+              return (
+                <a
+                  href={`/activo/${etf.slug}/`}
+                  class="flex items-center justify-between gap-4 px-4 sm:px-5 py-3.5 hover:bg-slate-800 transition-colors group"
+                >
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span class="font-bold text-sm text-white group-hover:text-amber-300 transition-colors truncate">
+                        {etf.name}
+                      </span>
+                      {etf.distribution && (
+                        <span class="hidden sm:inline text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-700 text-slate-200 shrink-0">
+                          {etf.distribution}
+                        </span>
+                      )}
+                    </div>
+                    <div class="text-xs text-slate-400 font-mono truncate mt-0.5">
+                      {etf.ticker}{etf.benchmark ? ` · ${etf.benchmark}` : ""}
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0 font-mono tabular-nums">
+                    <div class:list={["text-xs font-bold", metric >= 0 ? "text-emerald-400" : "text-rose-400"]}>
+                      {metricLabel}: {fmtPct(metric, true)}
+                    </div>
+                    <div class="text-[11px] text-slate-300 mt-0.5">{fmtPrice(etf.price, etf.currency)}</div>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    )}
+
+    <!-- 4. CALCULADORAS FINANCIERAS GRATUITAS -->
+    {featuredCalcs.length > 0 && (
+      <section aria-labelledby="calculadoras-heading">
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Finanzas personales</span>
+            <h2 id="calculadoras-heading" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+              Calculadoras financieras gratuitas
+            </h2>
+            <p class="text-sm sm:text-base text-slate-600 mt-1">
+              Simuladores rápidos de impuestos, inversión, hipotecas y ahorro sin registros ni descargas.
+            </p>
+          </div>
+          <a
+            href="/calculadoras-financieras/"
+            class="text-sm font-bold text-emerald-700 hover:text-emerald-800 whitespace-nowrap"
+          >
+            Ver las {CALCULADORAS.length} calculadoras →
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {featuredCalcs.map((item) => (
+            <a
+              href={`/calculadoras-financieras/${item.slug}/`}
+              class="group bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between"
+            >
+              <div>
+                <span class="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                  {item.categoria}
+                </span>
+                <h3 class="font-extrabold text-slate-900 group-hover:text-emerald-700 transition-colors mt-3 mb-1.5 text-base">
+                  {item.titulo}
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  {item.descripcion}
+                </p>
+              </div>
+              <span class="mt-4 text-xs font-bold text-emerald-700 group-hover:translate-x-0.5 transition-transform inline-flex items-center">
+                Abrir calculadora →
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <!-- 5. CONFIANZA Y PREGUNTAS FRECUENTES -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-4 border-t border-slate-200" aria-labelledby="sobre-heading">
+      <div class="lg:col-span-5 space-y-4">
+        <h2 id="sobre-heading" class="text-2xl font-extrabold text-slate-900">
+          Información bursátil clara y directa
+        </h2>
+        <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+          MundoTrading está diseñado para consultar y comparar rápidamente acciones de distintas bolsas internacionales sin tablas saturadas ni registros previos.
         </p>
+        <ul class="space-y-3 text-sm text-slate-700">
+          <li class="flex items-start gap-2.5">
+            <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5" aria-hidden="true">✓</span>
+            <span><strong>Divisas reales por mercado:</strong> precios en EUR, GBP o USD según la bolsa de cotización.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5" aria-hidden="true">✓</span>
+            <span><strong>Ratios comparables:</strong> PER, P/Patrimonio Neto, variación diaria, rentabilidad a 12 meses y dividendo.</span>
+          </li>
+          <li class="flex items-start gap-2.5">
+            <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5" aria-hidden="true">✓</span>
+            <span><strong>Actualización automática:</strong> los datos se renuevan periódicamente con fecha y hora visibles en cada página.</span>
+          </li>
+        </ul>
       </div>
-      <a
-        href="/mercados/ibex-35/"
-        class="text-sm font-semibold text-emerald-700 hover:text-emerald-800"
-      >
-        Ver análisis completo, rankings y FAQ del IBEX 35 →
-      </a>
-    </div>
 
-    <StockTable
-      assets={ibexAssets}
-      tableId="home-ibex35"
-      caption="Vista rápida de cotizaciones, PER y dividendos del IBEX 35"
-    />
-  </section>
+      <div class="lg:col-span-7 space-y-3">
+        <h2 class="text-xl font-extrabold text-slate-900 mb-2">Preguntas frecuentes</h2>
+        {faqs.map((faq) => (
+          <details class="group bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+            <summary class="font-semibold text-slate-900 cursor-pointer list-none flex items-center justify-between gap-4 text-sm sm:text-base">
+              <span>{faq.pregunta}</span>
+              <span class="text-emerald-600 font-bold text-lg group-open:rotate-45 transition-transform shrink-0" aria-hidden="true">+</span>
+            </summary>
+            <p class="mt-3 text-sm text-slate-600 leading-relaxed">
+              {faq.respuesta}
+            </p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </div>
 </BaseLayout>
+
+<script define:vars={{ searchIndex }}>
+  const searchInput = document.getElementById("hero-asset-search");
+  const resultsBox = document.getElementById("hero-search-results");
+  const searchWrap = document.getElementById("hero-search-wrap");
+
+  if (searchInput && resultsBox && searchWrap && Array.isArray(searchIndex)) {
+    const MAX_RESULTS = 8;
+    let currentMatches = [];
+
+    function normalizeText(str) {
+      return (str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function closeResults() {
+      resultsBox.classList.add("hidden");
+      resultsBox.innerHTML = "";
+      searchInput.setAttribute("aria-expanded", "false");
+      currentMatches = [];
+    }
+
+    function renderResults(query) {
+      const q = normalizeText(query.trim());
+      if (!q) {
+        closeResults();
+        return;
+      }
+
+      const scored = [];
+      for (let i = 0; i < searchIndex.length; i++) {
+        const item = searchIndex[i];
+        const nameNorm = normalizeText(item.n);
+        const tickerNorm = normalizeText(item.t);
+        const idxNorm = normalizeText(item.i);
+
+        let score = 99;
+        if (tickerNorm === q) score = 0;
+        else if (tickerNorm.startsWith(q)) score = 1;
+        else if (nameNorm.startsWith(q)) score = 2;
+        else if (nameNorm.includes(q)) score = 3;
+        else if (tickerNorm.includes(q)) score = 4;
+        else if (idxNorm.includes(q)) score = 5;
+
+        if (score < 99) scored.push({ item, score });
+      }
+
+      scored.sort((a, b) => a.score - b.score || a.item.n.localeCompare(b.item.n, "es"));
+      currentMatches = scored.slice(0, MAX_RESULTS).map((s) => s.item);
+
+      resultsBox.innerHTML = "";
+
+      if (currentMatches.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "px-4 py-3 text-sm text-slate-500";
+        empty.textContent = "No se encontraron acciones ni ETFs para esa búsqueda.";
+        resultsBox.appendChild(empty);
+        resultsBox.classList.remove("hidden");
+        searchInput.setAttribute("aria-expanded", "true");
+        return;
+      }
+
+      currentMatches.forEach((item) => {
+        const link = document.createElement("a");
+        link.href = `/activo/${item.s}/`;
+        link.setAttribute("role", "option");
+        link.className =
+          "flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-emerald-50 transition-colors border-b border-slate-100 last:border-b-0";
+
+        const left = document.createElement("div");
+        left.className = "min-w-0";
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "text-sm font-bold text-slate-900 truncate";
+        nameEl.textContent = item.n;
+
+        const tickerEl = document.createElement("div");
+        tickerEl.className = "text-[11px] font-mono text-slate-500";
+        tickerEl.textContent = item.t;
+
+        left.appendChild(nameEl);
+        left.appendChild(tickerEl);
+
+        const badge = document.createElement("span");
+        badge.className = item.e
+          ? "shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200"
+          : "shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200";
+        badge.textContent = item.i || (item.e ? "ETF" : "Acción");
+
+        link.appendChild(left);
+        link.appendChild(badge);
+        resultsBox.appendChild(link);
+      });
+
+      resultsBox.classList.remove("hidden");
+      searchInput.setAttribute("aria-expanded", "true");
+    }
+
+    searchInput.addEventListener("input", () => renderResults(searchInput.value));
+    searchInput.addEventListener("focus", () => {
+      if (searchInput.value.trim()) renderResults(searchInput.value);
+    });
+
+    searchInput.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeResults();
+        searchInput.blur();
+      } else if (event.key === "Enter" && currentMatches.length > 0) {
+        event.preventDefault();
+        window.location.href = `/activo/${currentMatches[0].s}/`;
+      }
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!searchWrap.contains(event.target)) {
+        closeResults();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (
+        event.key === "/" &&
+        document.activeElement !== searchInput &&
+        !(document.activeElement instanceof HTMLInputElement) &&
+        !(document.activeElement instanceof HTMLTextAreaElement) &&
+        !(document.activeElement instanceof HTMLSelectElement)
+      ) {
+        event.preventDefault();
+        searchInput.focus();
+      }
+    });
+  }
+</script>
