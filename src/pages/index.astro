@@ -103,9 +103,8 @@ const topGainers = [...stockAssets]
   .sort((a, b) => b.changePercent - a.changePercent)
   .slice(0, 5);
 
-const topDividend = [...stockAssets]
-  .filter((a) => typeof a.dividendYield === "number" && Number.isFinite(a.dividendYield) && a.dividendYield > 0)
-  .sort((a, b) => (b.dividendYield ?? 0) - (a.dividendYield ?? 0))
+const topLosers = [...stockAssets]
+  .sort((a, b) => a.changePercent - b.changePercent)
   .slice(0, 5);
 
 const topReturn12m = [...stockAssets]
@@ -604,27 +603,27 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
           </ol>
         </div>
 
-        <!-- Mayor dividendo -->
+        <!-- Mayores caídas hoy -->
         <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
           <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
-            <h3 class="text-base font-extrabold text-slate-900">Mayor dividendo</h3>
-            <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
-              Rent. anual
+            <h3 class="text-base font-extrabold text-slate-900">Mayores caídas hoy</h3>
+            <span class="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">
+              Sesión
             </span>
           </div>
           <ol class="divide-y divide-slate-100">
-            {topDividend.map((a) => (
+            {topLosers.map((a) => (
               <li>
                 <a
                   href={`/activo/${a.slug}/`}
-                  class="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-emerald-50/60 transition-colors group"
+                  class="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-rose-50/60 transition-colors group"
                 >
                   <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-9 h-9 rounded-lg bg-slate-900 group-hover:bg-emerald-600 text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0 transition-colors" aria-hidden="true">
+                    <span class="w-9 h-9 rounded-lg bg-slate-900 group-hover:bg-rose-600 text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0 transition-colors" aria-hidden="true">
                       {getShortTicker(a.ticker)}
                     </span>
                     <div class="min-w-0">
-                      <div class="text-sm font-bold text-slate-900 group-hover:text-emerald-700 truncate">
+                      <div class="text-sm font-bold text-slate-900 group-hover:text-rose-700 truncate">
                         {a.name}
                       </div>
                       <div class="text-[11px] text-slate-500 truncate">
@@ -633,8 +632,8 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
                     </div>
                   </div>
                   <div class="text-right shrink-0 font-mono tabular-nums">
-                    <div class="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-600 text-white">
-                      {fmtPct(a.dividendYield ?? 0, false)}
+                    <div class:list={["text-xs font-bold px-2 py-0.5 rounded-md", a.changePercent >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"]}>
+                      {fmtPct(a.changePercent, true)}
                     </div>
                     <div class="text-[11px] text-slate-500 mt-0.5">{fmtPrice(a.price, a.currency)}</div>
                   </div>
