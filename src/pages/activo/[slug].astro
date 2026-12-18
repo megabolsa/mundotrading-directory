@@ -25,6 +25,11 @@ interface AnalystConsensus {
   upsidePercent?: number | null;
 }
 
+interface ExposureItem {
+  name: string;
+  weight: number;
+}
+
 interface Asset {
   ticker: string;
   slug: string;
@@ -54,6 +59,7 @@ interface Asset {
   return12m?: number | null;
   returns?: Record<string, ReturnPeriod | null | undefined>;
   marketCap?: number | null;
+  aum?: number | null;
   dividendYield?: number | null;
   dividendRate?: number | null;
   payoutRatio?: number | null;
@@ -71,6 +77,18 @@ interface Asset {
   benchmark?: string | null;
   distribution?: string | null;
   expenseRatio?: number | null;
+  morningstarRating?: number | string | null;
+  riskRating?: number | string | null;
+  sri?: number | string | null;
+  inceptionDate?: string | null;
+  trackingDifference?: number | null;
+  spread?: number | null;
+  volatility?: number | null;
+  maxDrawdown?: number | null;
+  sectorExposure?: ExposureItem[] | Record<string, number> | null;
+  countryExposure?: ExposureItem[] | Record<string, number> | null;
+  sectors?: ExposureItem[] | Record<string, number> | null;
+  countries?: ExposureItem[] | Record<string, number> | null;
   summaryEs?: string | null;
   candles?: Array<[string, number, number, number, number]>;
 }
@@ -238,6 +256,22 @@ function formatDateEs(dateStr: string | null | undefined): string {
   return parts[2] + "/" + parts[1] + "/" + parts[0];
 }
 
+function normalizeExposure(raw: ExposureItem[] | Record<string, number> | null | undefined): ExposureItem[] {
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return raw
+      .filter((item) => item && typeof item.name === "string" && typeof item.weight === "number" && Number.isFinite(item.weight) && item.weight > 0)
+      .sort((a, b) => b.weight - a.weight);
+  }
+  if (typeof raw === "object") {
+    return Object.entries(raw)
+      .map(([name, weight]) => ({ name, weight: Number(weight) }))
+      .filter((item) => Number.isFinite(item.weight) && item.weight > 0)
+      .sort((a, b) => b.weight - a.weight);
+  }
+  return [];
+}
+
 const updatedDateObj = generatedAt ? new Date(generatedAt) : null;
 const updatedLabel = updatedDateObj
   ? updatedDateObj.toLocaleString("es-ES", {
@@ -352,9 +386,103 @@ const return12mClass =
     : "text-xl font-extrabold font-mono tabular-nums mt-1 text-slate-400";
 
 const marketCapText = formatMarketCap(asset.marketCap);
-const expenseRatioSuffix =
-  typeof asset.expenseRatio === "number" ? " · " + fmtNum(asset.expenseRatio, 2) + "%" : "";
-const etfPolicyText = (asset.distribution || "ETF") + expenseRatioSuffix;
+
+// Tarjetas dinámicas solo para ETFs (omite las que no tengan dato)
+interface EtfKpiCard {
+  label: string;
+  value: string;
+  sub?: string;
+  valueClass?: string;
+}
+
+const etfKpiCards: EtfKpiCard[] = [];
+if (isEtf) {
+  if (asset.benchmark) {
+    etfKpiCards.push({
+      label: "Índice / Enfoque",
+      value: asset.benchmark,
+      valueClass: "text-base sm:text-lg font-extrabold text-slate-900 mt-1"
+    });
+  }
+  if (asset.morningstarRating !== null && asset.morningstarRating !== undefined && String(asset.morningstarRating).trim() !== "") {
+    const msNum = Number(asset.morningstarRating);
+    const msText = Number.isFinite(msNum) && msNum >= 1 && msNum <= 5
+      ? "★".repeat(Math.round(msNum)) + "☆".repeat(5 - Math.round(msNum))
+      : String(asset.morningstarRating);
+    etfKpiCards.push({
+      label: "Calificación Morningstar",
+      value: msText,
+      valueClass: "text-lg font-extrabold text-amber-500 mt-1 tracking-wider"
+    });
+  }
+  const rawRisk = asset.riskRating ?? asset.sri;
+  if (rawRisk !== null && rawRisk !== undefined && String(rawRisk).trim() !== "") {
+    etfKpiCards.push({
+      label: "Calificación de riesgo",
+      value: typeof rawRisk === "number" ? rawRisk + " / 7" : String(rawRisk),
+      valueClass: "text-xl font-extrabold font-mono tabular-nums text-slate-900 mt-1"
+    });
+  }
+  if (asset.inceptionDate) {
+    etfKpiCards.push({
+      label: "Fecha de inicio de cotización",
+      value: formatDateEs(asset.inceptionDate),
+      valueClass: "text-lg font-extrabold font-mono tabular-nums text-slate-900 mt-1"
+    });
+  }
+  if (dividendYield > 0) {
+    etfKpiCards.push({
+      label: "Rentabilidad Dividendo",
+      value: dividendYieldText,
+      sub: asset.distribution || undefined,
+      valueClass: "text-xl font-extrabold font-mono tabular-nums text-emerald-700 mt-1"
+    });
+  }
+  const hasTer = typeof asset.expenseRatio === "number" && Number.isFinite(asset.expenseRatio);
+  const hasTd = typeof asset.trackingDifference === "number" && Number.isFinite(asset.trackingDifference);
+  if (hasTer || hasTd) {
+    etfKpiCards.push({
+      label: hasTer && hasTd ? "TER / Tracking Difference" : hasTer ? "TER (Comisión anual)" : "Tracking Difference",
+      value: hasTer ? fmtNum(Number(asset.expenseRatio), 2) + "%" : fmtPct(Number(asset.trackingDifference), true),
+      sub: hasTer && hasTd ? "TD: " + fmtPct(Number(asset.trackingDifference), true) : undefined,
+      valueClass: "text-xl font-extrabold font-mono tabular-nums text-slate-900 mt-1"
+    });
+  }
+  const aumVal = typeof asset.aum === "number" && asset.aum > 0
+    ? asset.aum
+    : typeof asset.marketCap === "number" && asset.marketCap > 0
+      ? asset.marketCap
+      : null;
+  const hasSpread = typeof asset.spread === "number" && Number.isFinite(asset.spread);
+  if (aumVal !== null || hasSpread) {
+    etfKpiCards.push({
+      label: aumVal !== null && hasSpread ? "Patrimonio (AUM) / Spread" : aumVal !== null ? "Patrimonio del fondo (AUM)" : "Spread",
+      value: aumVal !== null ? formatMarketCap(aumVal) : fmtNum(Number(asset.spread), 2) + "%",
+      sub: aumVal !== null && hasSpread ? "Spread: " + fmtNum(Number(asset.spread), 2) + "%" : undefined,
+      valueClass: "text-xl font-extrabold font-mono tabular-nums text-slate-900 mt-1"
+    });
+  }
+  const hasVol = typeof asset.volatility === "number" && Number.isFinite(asset.volatility);
+  const hasDd = typeof asset.maxDrawdown === "number" && Number.isFinite(asset.maxDrawdown);
+  if (hasVol || hasDd) {
+    etfKpiCards.push({
+      label: hasVol && hasDd ? "Volatilidad / Max Drawdown" : hasVol ? "Volatilidad" : "Max Drawdown",
+      value: hasVol ? fmtNum(Number(asset.volatility), 2) + "%" : fmtPct(Number(asset.maxDrawdown), false),
+      sub: hasVol && hasDd ? "Max DD: " + fmtPct(Number(asset.maxDrawdown), false) : undefined,
+      valueClass: "text-xl font-extrabold font-mono tabular-nums text-slate-900 mt-1"
+    });
+  }
+  if (return12mVal !== null) {
+    etfKpiCards.push({
+      label: "Rentabilidad 12 Meses",
+      value: return12mText,
+      valueClass: return12mClass
+    });
+  }
+}
+
+const etfSectorExposure = isEtf ? normalizeExposure(asset.sectorExposure ?? asset.sectors) : [];
+const etfCountryExposure = isEtf ? normalizeExposure(asset.countryExposure ?? asset.countries) : [];
 
 const chartAriaLabel =
   "Gráfico histórico de velas japonesas de " + asset.name + " (" + asset.ticker + ") en " + currencyCode;
@@ -363,7 +491,7 @@ const returnsCaption =
   asset.name +
   " (" +
   asset.ticker +
-  ") en 7 días, 1 mes, 3 meses, 6 meses, año en curso, 1 año y 3 años expresada en " +
+  ") en 7 días, 1 mes, 3 meses, 6 meses, año en curso, 1 año, 3 años y 5 años expresada en " +
   currencyCode;
 
 const returnsObj = asset.returns || {};
@@ -374,7 +502,8 @@ const periodDefs = [
   { label: "6 meses", data: returnsObj["6m"] },
   { label: "Año en curso (YTD)", data: returnsObj["ytd"] },
   { label: "1 año (12 meses)", data: returnsObj["1y"] },
-  { label: "3 años", data: returnsObj["3y"] }
+  { label: "3 años", data: returnsObj["3y"] },
+  ...(returnsObj["5y"] ? [{ label: "5 años", data: returnsObj["5y"] }] : [])
 ];
 
 const periodDisplayRows = periodDefs.map((row) => {
@@ -900,46 +1029,32 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
   </section>
 
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-    <!-- 4 KPIs superiores -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      {!isEtf ? (
+    <!-- 4 KPIs superiores SOLO para acciones -->
+    {!isEtf && (
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <div class="text-xs text-slate-500 font-medium">Ratio PER</div>
           <div class="text-xl font-extrabold font-mono tabular-nums text-slate-900 mt-1">{peText}</div>
         </div>
-      ) : (
+
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs text-slate-500 font-medium">Índice / Enfoque</div>
-          <div class="text-base sm:text-lg font-extrabold text-slate-900 mt-1 truncate">
-            {asset.benchmark || "ETF"}
-          </div>
+          <div class="text-xs text-slate-500 font-medium">Rentabilidad Dividendo</div>
+          <div class="text-xl font-extrabold font-mono tabular-nums text-emerald-700 mt-1">{dividendYieldText}</div>
         </div>
-      )}
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="text-xs text-slate-500 font-medium">Rentabilidad Dividendo</div>
-        <div class="text-xl font-extrabold font-mono tabular-nums text-emerald-700 mt-1">{dividendYieldText}</div>
-      </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500 font-medium">Rentabilidad 12 Meses</div>
+          <div class={return12mClass}>{return12mText}</div>
+        </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-        <div class="text-xs text-slate-500 font-medium">Rentabilidad 12 Meses</div>
-        <div class={return12mClass}>{return12mText}</div>
-      </div>
-
-      {!isEtf ? (
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <div class="text-xs text-slate-500 font-medium">Capitalización Bursátil</div>
           <div class="text-xl font-extrabold font-mono tabular-nums text-slate-900 mt-1">{marketCapText}</div>
         </div>
-      ) : (
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs text-slate-500 font-medium">Política / TER</div>
-          <div class="text-base sm:text-lg font-extrabold text-slate-900 mt-1 truncate">{etfPolicyText}</div>
-        </div>
-      )}
-    </div>
+      </div>
+    )}
 
-    <!-- Gráfico de Velas -->
+    <!-- Gráfico de Velas (en ETFs aparece primero) -->
     <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm" aria-labelledby="chart-heading">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
         <div>
@@ -965,7 +1080,7 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
             1 año
           </button>
           <button type="button" data-tf="all" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors">
-            3 años
+            Máx
           </button>
         </div>
       </div>
@@ -979,6 +1094,26 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
         ></canvas>
       </div>
     </section>
+
+    <!-- Datos clave del ETF (solo muestra las tarjetas con dato disponible) -->
+    {isEtf && etfKpiCards.length > 0 && (
+      <section aria-labelledby="etf-kpis-heading">
+        <h2 id="etf-kpis-heading" class="sr-only">Datos clave de {asset.name}</h2>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          {etfKpiCards.map((card) => (
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="text-xs text-slate-500 font-medium">{card.label}</div>
+              <div class={card.valueClass || "text-xl font-extrabold font-mono tabular-nums text-slate-900 mt-1"}>
+                {card.value}
+              </div>
+              {card.sub && (
+                <div class="text-[11px] font-mono text-slate-500 mt-1">{card.sub}</div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
 
     <!-- Tabla de Rentabilidades por Plazos -->
     <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm" aria-labelledby="returns-heading">
@@ -1030,6 +1165,57 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
         </table>
       </div>
     </section>
+
+    <!-- Exposición del ETF por sectores y países (solo si hay datos en assets.json) -->
+    {isEtf && (etfSectorExposure.length > 0 || etfCountryExposure.length > 0) && (
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-6" aria-labelledby="exposure-heading">
+        <h2 id="exposure-heading" class="sr-only">Exposición de {asset.name} por sectores y países</h2>
+
+        {etfSectorExposure.length > 0 && (
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h3 class="text-lg font-bold text-slate-900 mb-4">Exposición por sectores</h3>
+            <ul class="space-y-3">
+              {etfSectorExposure.map((item) => (
+                <li>
+                  <div class="flex justify-between text-xs sm:text-sm mb-1">
+                    <span class="font-medium text-slate-700">{SECTOR_ES[item.name] || item.name}</span>
+                    <span class="font-mono font-bold text-slate-900 tabular-nums">{fmtNum(item.weight, 2)}%</span>
+                  </div>
+                  <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div
+                      class="h-full rounded-full bg-emerald-500"
+                      style={`width: ${Math.max(1, Math.min(100, item.weight))}%`}
+                    ></div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {etfCountryExposure.length > 0 && (
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h3 class="text-lg font-bold text-slate-900 mb-4">Exposición por países</h3>
+            <ul class="space-y-3">
+              {etfCountryExposure.map((item) => (
+                <li>
+                  <div class="flex justify-between text-xs sm:text-sm mb-1">
+                    <span class="font-medium text-slate-700">{COUNTRY_ES[item.name.toUpperCase()] || item.name}</span>
+                    <span class="font-mono font-bold text-slate-900 tabular-nums">{fmtNum(item.weight, 2)}%</span>
+                  </div>
+                  <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div
+                      class="h-full rounded-full bg-sky-500"
+                      style={`width: ${Math.max(1, Math.min(100, item.weight))}%`}
+                    ></div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+    )}
 
     {!isEtf && (
       <>
