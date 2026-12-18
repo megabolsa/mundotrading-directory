@@ -455,6 +455,21 @@ ETF_ITEMS = [
 ETF_TICKERS = {item["ticker"] for item in ETF_ITEMS}
 ETF_META_MAP = {item["ticker"]: item for item in ETF_ITEMS}
 
+ETF_SECTOR_MAP = {
+    "realestate": "Real Estate",
+    "real_estate": "Real Estate",
+    "consumer_cyclical": "Consumer Cyclical",
+    "basic_materials": "Basic Materials",
+    "consumer_defensive": "Consumer Defensive",
+    "technology": "Technology",
+    "communication_services": "Communication Services",
+    "financial_services": "Financial Services",
+    "utilities": "Utilities",
+    "industrials": "Industrials",
+    "energy": "Energy",
+    "healthcare": "Healthcare",
+}
+
 UNIVERSE = [
     # --- IBEX 35 (35 valores) ---
     {"ticker": "ANA.MC", "name": "Acciona"},
@@ -723,6 +738,107 @@ def calc_period_return(candles: list, days_back: int | None = None, ytd: bool = 
     }
 
 
+def calc_volatility_1y(candles: list) -> float | None:
+    """Volatilidad anualizada (%) usando hasta las últimas 252 sesiones."""
+    window = candles[-253:] if len(candles) > 253 else candles
+    closes = [c[4] for c in window if c[4] and c[4] > 0]
+    if len(closes) < 21:
+        return None
+    daily_returns = []
+    for i in range(1, len(closes)):
+        prev_c = closes[i - 1]
+        curr_c = closes[i]
+        if prev_c > 0:
+            daily_returns.append((curr_c - prev_c) / prev_c)
+    if len(daily_returns) < 20:
+        return None
+    mean_r = sum(daily_returns) / len(daily_returns)
+    variance = sum((r - mean_r) ** 2 for r in daily_returns) / (len(daily_returns) - 1)
+    if variance < 0:
+        return None
+    return safe_round(math.sqrt(variance) * math.sqrt(252) * 100.0, 2)
+
+
+def calc_max_drawdown(candles: list) -> float | None:
+    """Caída máxima desde máximos (%) dentro del periodo descargado (hasta 5 años en ETFs)."""
+    closes = [c[4] for c in candles if c[4] and c[4] > 0]
+    if len(closes) < 2:
+        return None
+    peak = closes[0]
+    max_dd = 0.0
+    for c in closes[1:]:
+        if c > peak:
+            peak = c
+        if peak > 0:
+            dd = ((c - peak) / peak) * 100.0
+            if dd < max_dd:
+                max_dd = dd
+    res = safe_round(max_dd, 2)
+    return 0.0 if res == -0.0 else res
+
+
+def extract_etf_expense_ratio(info: dict, funds_data) -> float | None:
+    # 1. annualReportExpenseRatio viene habitualmente en decimal (0.0020 -> 0.20%)
+    raw_annual = safe_round(info.get("annualReportExpenseRatio"), 6)
+    if raw_annual is not None and 0 < raw_annual < 0.1:
+        return safe_round(raw_annual * 100, 2)
+
+    # 2. Intentar desde funds_data.fund_operations si está disponible en esta versión de yfinance
+    if funds_data is not None:
+        try:
+            ops = funds_data.fund_operations
+            if ops is not None and not ops.empty:
+                for idx_label, row in ops.iterrows():
+                    if "expense ratio" in str(idx_label).lower():
+                        for col_val in row.values:
+                            num = safe_round(col_val, 6)
+                            if num is not None and 0 < num < 0.1:
+                                return safe_round(num * 100, 2)
+        except Exception:
+            pass
+
+    # 3. Fallback a netExpenseRatio (según la versión de yfinance viene en % o en decimal)
+    raw_net = safe_round(info.get("netExpenseRatio"), 6)
+    if raw_net is not None and raw_net > 0:
+        if raw_net < 0.02:
+            return safe_round(raw_net * 100, 2)
+        if raw_net <= 5.0:
+            return safe_round(raw_net, 2)
+
+    return None
+
+
+def extract_etf_sectors(funds_data) -> list[dict] | None:
+    if funds_data is None:
+        return None
+    try:
+        weights = funds_data.sector_weightings
+        if not isinstance(weights, dict) or not weights:
+            return None
+        numeric_items = []
+        for k, v in weights.items():
+            num = safe_round(v, 6)
+            if num is not None and num > 0:
+                numeric_items.append((str(k).strip().lower(), num))
+        if not numeric_items:
+            return None
+
+        total = sum(v for _, v in numeric_items)
+        scale_factor = 100.0 if total <= 1.5 else 1.0
+
+        result = []
+        for k, v in numeric_items:
+            name = ETF_SECTOR_MAP.get(k, k.replace("_", " ").title())
+            weight_pct = safe_round(v * scale_factor, 2)
+            if weight_pct is not None and weight_pct > 0:
+                result.append({"name": name, "weight": weight_pct})
+
+        result.sort(key=lambda x: x["weight"], reverse=True)
+        return result if result else None
+    except Exception:
+        return None
+
+
 def build_spanish_summary(asset: dict) -> str:
     name = asset["name"]
     ticker = asset["ticker"]
@@ -797,8 +913,8 @@ def fetch_asset_data(item: dict) -> dict | None:
     try:
         tk = yf.Ticker(ticker_symbol)
 
-        hist_3y = tk.history(period="3y", interval="1d")
-        if hist_3y is None or hist_3y.empty:
+        hist = tk.history(period="5y" if is_etf else "3y", interval="1d")
+        if hist is None or hist.empty:
             print(f"  [OMITIDO] Sin velas para {ticker_symbol}")
             return None
 
@@ -811,12 +927,12 @@ def fetch_asset_data(item: dict) -> dict | None:
         raw_currency = (info.get("currency") or "").strip()
         is_pence = (
             raw_currency in ("GBp", "GBX")
-            or (ticker_symbol.endswith(".L") and raw_currency == "" and float(hist_3y["Close"].dropna().iloc[-1]) > 150)
+            or (ticker_symbol.endswith(".L") and raw_currency == "" and float(hist["Close"].dropna().iloc[-1]) > 150)
         )
         scale = 0.01 if is_pence else 1.0
 
         candles = []
-        for idx, row in hist_3y.iterrows():
+        for idx, row in hist.iterrows():
             o_val = safe_round(float(row["Open"]) * scale if row["Open"] is not None else None, 3)
             h_val = safe_round(float(row["High"]) * scale if row["High"] is not None else None, 3)
             l_val = safe_round(float(row["Low"]) * scale if row["Low"] is not None else None, 3)
@@ -840,6 +956,9 @@ def fetch_asset_data(item: dict) -> dict | None:
             "1y": calc_period_return(candles, days_back=365),
             "3y": calc_period_return(candles, days_back=1090),
         }
+        if is_etf:
+            returns["5y"] = calc_period_return(candles, days_back=1820)
+
         return_12m = returns["1y"]["pct"] if returns["1y"] else None
 
         dividend_history = []
@@ -888,7 +1007,60 @@ def fetch_asset_data(item: dict) -> dict | None:
 
         if is_etf:
             etf_meta = ETF_META_MAP.get(ticker_symbol, {})
-            expense_ratio = safe_pct(info.get("netExpenseRatio") or info.get("annualReportExpenseRatio"), 2)
+
+            funds_data = None
+            try:
+                funds_data = tk.funds_data
+            except Exception:
+                funds_data = None
+
+            expense_ratio = extract_etf_expense_ratio(info, funds_data)
+            sector_exposure = extract_etf_sectors(funds_data)
+
+            # Morningstar (1 a 5 estrellas, si Yahoo Finance lo devuelve)
+            raw_ms_rating = info.get("morningStarOverallRating") or info.get("morningstarOverallRating")
+            morningstar_rating = None
+            if raw_ms_rating is not None:
+                try:
+                    ms_int = int(round(float(raw_ms_rating)))
+                    if 1 <= ms_int <= 5:
+                        morningstar_rating = ms_int
+                except (ValueError, TypeError):
+                    pass
+
+            # Riesgo Morningstar (1 a 5; como texto para no confundir con la escala europea SRI 1-7)
+            raw_ms_risk = info.get("morningStarRiskRating") or info.get("morningstarRiskRating")
+            risk_rating = None
+            if raw_ms_risk is not None:
+                try:
+                    rk_int = int(round(float(raw_ms_risk)))
+                    if 1 <= rk_int <= 5:
+                        risk_rating = f"{rk_int} / 5 (Morningstar)"
+                except (ValueError, TypeError):
+                    pass
+
+            inception_date = format_ts_date(info.get("fundInceptionDate"))
+
+            raw_aum = info.get("totalAssets") or info.get("netAssets") or raw_cap
+            aum = (
+                int(raw_aum)
+                if isinstance(raw_aum, (int, float)) and not math.isnan(raw_aum) and raw_aum > 0
+                else None
+            )
+
+            spread = None
+            bid_val = safe_round(info.get("bid"), 4)
+            ask_val = safe_round(info.get("ask"), 4)
+            if bid_val and ask_val and bid_val > 0 and ask_val >= bid_val:
+                mid = (bid_val + ask_val) / 2.0
+                if mid > 0:
+                    sp = ((ask_val - bid_val) / mid) * 100.0
+                    if 0 <= sp <= 5.0:
+                        spread = safe_round(sp, 3)
+
+            volatility = calc_volatility_1y(candles)
+            max_drawdown = calc_max_drawdown(candles)
+
             currency_code = "GBP" if is_pence else (raw_currency or ("EUR" if ticker_symbol.endswith((".AS", ".DE", ".PA", ".EX")) else "USD"))
             market_code = "ETF"
             index_label = etf_meta.get("benchmark") or "ETF"
@@ -905,6 +1077,16 @@ def fetch_asset_data(item: dict) -> dict | None:
                 "benchmark": etf_meta.get("benchmark"),
                 "distribution": etf_meta.get("dist"),
                 "expenseRatio": expense_ratio,
+                "morningstarRating": morningstar_rating,
+                "riskRating": risk_rating,
+                "inceptionDate": inception_date,
+                "trackingDifference": None,
+                "aum": aum,
+                "spread": spread,
+                "volatility": volatility,
+                "maxDrawdown": max_drawdown,
+                "sectorExposure": sector_exposure,
+                "countryExposure": None,
                 "market": market_code,
                 "index": index_label,
                 "isIbex35": False,
