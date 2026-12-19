@@ -1,0 +1,281 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Qué es la regla 50/30/20 aplicada a la economía familiar?',
+    respuesta: 'Es una referencia orientativa de presupuesto que sugiere destinar alrededor del 50 % de los ingresos netos a necesidades básicas (vivienda, suministros, alimentación, transporte, salud y educación), el 30 % a gastos personales y de ocio, y al menos el 20 % al ahorro o amortización acelerada de deudas.'
+  },
+  {
+    pregunta: '¿Cómo se incluyen los gastos anuales como el IBI, seguros o matrículas?',
+    respuesta: 'Lo más práctico es dividir su importe anual entre 12 meses (prorrateo mensual) y sumarlo en la partida correspondiente. Así evitas que los meses con recibos grandes descuadren tu capacidad real de ahorro.'
+  },
+  {
+    pregunta: '¿Qué hacer si el gasto mensual supera los ingresos de la familia?',
+    respuesta: 'Revisa primero las categorías con mayor peso porcentual —normalmente vivienda, alimentación, transporte y suscripciones— y fija un objetivo de recorte progresivo hasta recuperar una tasa de ahorro positiva y construir tu fondo de emergencia.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Gastos Mensuales de una Familia | MundoTrading"
+  description="Organiza el presupuesto familiar mensual por categorías: vivienda, alimentación, suministros, transporte, hijos y ocio. Calcula el peso de cada gasto y tu ahorro mensual y anual."
+  slug="gastos-mensuales-familia"
+  h1="Calculadora de Gastos Mensuales de una Familia"
+  subtitle="Controla a dónde va cada euro de tu hogar, compara tu presupuesto con la regla 50/30/20 y calcula tu capacidad real de ahorro mensual y anual."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario -->
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-5">
+      <div>
+        <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-2 mb-3">Ingresos netos mensuales</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="gf-ing1" class="block text-xs font-medium text-slate-700 mb-1">Ingresos principales (€)</label>
+            <input id="gf-ing1" type="number" value="2200" min="0" step="50" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="gf-ing2" class="block text-xs font-medium text-slate-700 mb-1">Otros ingresos / pareja (€)</label>
+            <input id="gf-ing2" type="number" value="1400" min="0" step="50" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-1.5 mb-3">Necesidades básicas y compromisos</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="gf-vivienda" class="block text-xs font-medium text-slate-700 mb-1">Vivienda / Hipoteca (€)</label>
+            <input id="gf-vivienda" type="number" value="950" min="0" step="25" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="gf-suministros" class="block text-xs font-medium text-slate-700 mb-1">Suministros e internet (€)</label>
+            <input id="gf-suministros" type="number" value="190" min="0" step="10" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="gf-comida" class="block text-xs font-medium text-slate-700 mb-1">Supermercado / comida (€)</label>
+            <input id="gf-comida" type="number" value="550" min="0" step="25" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="gf-transporte" class="block text-xs font-medium text-slate-700 mb-1">Transporte / coche (€)</label>
+            <input id="gf-transporte" type="number" value="220" min="0" step="10" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="gf-salud" class="block text-xs font-medium text-slate-700 mb-1">Salud y seguros (€)</label>
+            <input id="gf-salud" type="number" value="110" min="0" step="10" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="gf-educacion" class="block text-xs font-medium text-slate-700 mb-1">Hijos y educación (€)</label>
+            <input id="gf-educacion" type="number" value="180" min="0" step="10" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+        <div class="mt-3">
+          <label for="gf-deudas" class="block text-xs font-medium text-slate-700 mb-1">Préstamos o tarjetas (excl. hipoteca) (€)</label>
+          <input id="gf-deudas" type="number" value="100" min="0" step="20" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div>
+        <h3 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-1.5 mb-3">Ocio, variables y otros</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="gf-ocio" class="block text-xs font-medium text-slate-700 mb-1">Ocio y restaurantes (€)</label>
+            <input id="gf-ocio" type="number" value="300" min="0" step="20" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="gf-compras" class="block text-xs font-medium text-slate-700 mb-1">Ropa, suscripc. y varios (€)</label>
+            <input id="gf-compras" type="number" value="180" min="0" step="10" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Resultados -->
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-5">
+          <span id="gf-lbl-balance" class="text-xs uppercase text-slate-400 font-semibold">Ahorro Mensual</span>
+          <div id="gf-res-ahorro" class="text-2xl font-extrabold text-emerald-400 mt-1">—</div>
+          <span id="gf-res-ahorro-ano" class="text-[11px] text-slate-400 mt-1 block">Al año: —</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Gastos Totales / Mes</span>
+          <div id="gf-res-gastos" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+          <span id="gf-res-ingresos" class="text-[11px] text-slate-500 mt-1 block">De ingresos: —</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Tasa de Ahorro</span>
+          <div id="gf-res-tasa" class="text-2xl font-extrabold text-emerald-600 mt-1">—</div>
+          <span id="gf-res-fondo" class="text-[11px] text-slate-500 mt-1 block">Colchón 6 meses: —</span>
+        </div>
+      </div>
+
+      <!-- Comparativa regla 50/30/20 -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+        <h3 class="font-bold text-slate-900">Tu distribución frente a la regla 50/30/20</h3>
+        <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden flex">
+          <div id="gf-bar-nec" class="bg-slate-800 h-full transition-all duration-300" style="width: 50%"></div>
+          <div id="gf-bar-ocio" class="bg-amber-400 h-full transition-all duration-300" style="width: 30%"></div>
+          <div id="gf-bar-aho" class="bg-emerald-500 h-full transition-all duration-300" style="width: 20%"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <div class="flex items-center gap-1.5 font-bold text-slate-800">
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-800 inline-block"></span>
+              Necesidades (ref. 50 %)
+            </div>
+            <div id="gf-cmp-nec" class="text-sm font-extrabold text-slate-900 mt-1">—</div>
+            <div id="gf-cmp-nec-msg" class="text-[11px] text-slate-500 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <div class="flex items-center gap-1.5 font-bold text-slate-800">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+              Ocio / variables (ref. 30 %)
+            </div>
+            <div id="gf-cmp-ocio" class="text-sm font-extrabold text-slate-900 mt-1">—</div>
+            <div id="gf-cmp-ocio-msg" class="text-[11px] text-slate-500 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <div class="flex items-center gap-1.5 font-bold text-slate-800">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+              Ahorro (ref. 20 %)
+            </div>
+            <div id="gf-cmp-aho" class="text-sm font-extrabold text-slate-900 mt-1">—</div>
+            <div id="gf-cmp-aho-msg" class="text-[11px] text-slate-500 mt-0.5">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla por categorías -->
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-4">Desglose por partida</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Categoría</th>
+                <th class="py-2.5 px-3 text-right">Mensual</th>
+                <th class="py-2.5 px-3 text-right">Anual (×12)</th>
+                <th class="py-2.5 px-3 text-right">% Ingresos</th>
+              </tr>
+            </thead>
+            <tbody id="gf-tabla" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido SEO -->
+  <section class="mt-10 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-4">
+    <h2 class="text-xl font-bold text-slate-900">Cómo organizar el presupuesto mensual de una familia</h2>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      Conocer con exactitud cuánto gasta tu hogar cada mes es el primer paso para dejar de improvisar y definir un plan de ahorro realista. Agrupa primero los gastos recurrentes e incluye un prorrateo de los pagos anuales (seguros del hogar y coche, impuestos municipales o vacaciones) para obtener una media mensual fiable.
+    </p>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      Una vez identificada tu capacidad de ahorro mensual, puedes destinar una parte a completar tu <strong>fondo de emergencia</strong> (habitualmente de 3 a 6 meses de gastos básicos) y dirigir el excedente a inversión a largo plazo o amortización anticipada de deudas caras.
+    </p>
+    <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs sm:text-sm">
+      <a href="/calculadoras-financieras/fondo-emergencia/" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 font-semibold hover:bg-emerald-100">Fondo de emergencia →</a>
+      <a href="/calculadoras-financieras/eliminacion-deudas/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Eliminación de deudas →</a>
+      <a href="/calculadoras-financieras/interes-compuesto/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Interés compuesto →</a>
+    </div>
+  </section>
+</CalculadoraLayout>
+
+<script>
+  const fmtEur = (n: number) =>
+    n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const fmtPct = (n: number) =>
+    `${n.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+
+  function getVal(id: string): number {
+    return Math.max(0, Number((document.getElementById(id) as HTMLInputElement).value) || 0);
+  }
+
+  function actualizar() {
+    const ingresos = getVal('gf-ing1') + getVal('gf-ing2');
+
+    const partidas = [
+      { nombre: 'Vivienda / hipoteca', val: getVal('gf-vivienda'), grupo: 'nec' },
+      { nombre: 'Suministros e internet', val: getVal('gf-suministros'), grupo: 'nec' },
+      { nombre: 'Alimentación y supermercado', val: getVal('gf-comida'), grupo: 'nec' },
+      { nombre: 'Transporte y coche', val: getVal('gf-transporte'), grupo: 'nec' },
+      { nombre: 'Salud y seguros', val: getVal('gf-salud'), grupo: 'nec' },
+      { nombre: 'Hijos y educación', val: getVal('gf-educacion'), grupo: 'nec' },
+      { nombre: 'Préstamos y tarjetas', val: getVal('gf-deudas'), grupo: 'nec' },
+      { nombre: 'Ocio y restaurantes', val: getVal('gf-ocio'), grupo: 'ocio' },
+      { nombre: 'Ropa, suscripciones y varios', val: getVal('gf-compras'), grupo: 'ocio' }
+    ];
+
+    const totalNec = partidas.filter((p) => p.grupo === 'nec').reduce((a, b) => a + b.val, 0);
+    const totalOcio = partidas.filter((p) => p.grupo === 'ocio').reduce((a, b) => a + b.val, 0);
+    const totalGastos = totalNec + totalOcio;
+    const ahorro = ingresos - totalGastos;
+    const tasaAhorro = ingresos > 0 ? (ahorro / ingresos) * 100 : 0;
+
+    const pctNec = ingresos > 0 ? (totalNec / ingresos) * 100 : 0;
+    const pctOcio = ingresos > 0 ? (totalOcio / ingresos) * 100 : 0;
+    const pctAhoPos = Math.max(0, tasaAhorro);
+
+    // Normalizar barras si los gastos exceden el 100%
+    const sumaBars = pctNec + pctOcio + pctAhoPos;
+    const wNec = sumaBars > 0 ? (pctNec / sumaBars) * 100 : 0;
+    const wOcio = sumaBars > 0 ? (pctOcio / sumaBars) * 100 : 0;
+    const wAho = sumaBars > 0 ? (pctAhoPos / sumaBars) * 100 : 0;
+
+    document.getElementById('gf-lbl-balance')!.textContent = ahorro >= 0 ? 'Ahorro Mensual' : 'Déficit Mensual';
+    const ahEl = document.getElementById('gf-res-ahorro')!;
+    ahEl.textContent = fmtEur(ahorro);
+    ahEl.className = `text-2xl font-extrabold mt-1 ${ahorro >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+    document.getElementById('gf-res-ahorro-ano')!.textContent = `Al año: ${fmtEur(ahorro * 12)}`;
+
+    document.getElementById('gf-res-gastos')!.textContent = fmtEur(totalGastos);
+    document.getElementById('gf-res-ingresos')!.textContent = `De ingresos: ${fmtEur(ingresos)}`;
+
+    const tasaEl = document.getElementById('gf-res-tasa')!;
+    tasaEl.textContent = ingresos > 0 ? fmtPct(tasaAhorro) : '—';
+    tasaEl.className = `text-2xl font-extrabold mt-1 ${tasaAhorro >= 20 ? 'text-emerald-600' : tasaAhorro >= 0 ? 'text-amber-600' : 'text-rose-600'}`;
+    document.getElementById('gf-res-fondo')!.textContent = `Colchón 6 meses: ${fmtEur(totalNec * 6)}`;
+
+    (document.getElementById('gf-bar-nec') as HTMLElement).style.width = `${wNec}%`;
+    (document.getElementById('gf-bar-ocio') as HTMLElement).style.width = `${wOcio}%`;
+    (document.getElementById('gf-bar-aho') as HTMLElement).style.width = `${wAho}%`;
+
+    document.getElementById('gf-cmp-nec')!.textContent = `${fmtEur(totalNec)} (${ingresos > 0 ? fmtPct(pctNec) : '—'})`;
+    document.getElementById('gf-cmp-nec-msg')!.textContent =
+      ingresos <= 0 ? 'Introduce ingresos' : pctNec <= 55 ? 'Dentro del margen orientativo' : 'Por encima del 50 % recomendado';
+
+    document.getElementById('gf-cmp-ocio')!.textContent = `${fmtEur(totalOcio)} (${ingresos > 0 ? fmtPct(pctOcio) : '—'})`;
+    document.getElementById('gf-cmp-ocio-msg')!.textContent =
+      ingresos <= 0 ? 'Introduce ingresos' : pctOcio <= 30 ? 'Controlado (≤ 30 %)' : 'Supera la referencia del 30 %';
+
+    document.getElementById('gf-cmp-aho')!.textContent = `${fmtEur(ahorro)} (${ingresos > 0 ? fmtPct(tasaAhorro) : '—'})`;
+    document.getElementById('gf-cmp-aho-msg')!.textContent =
+      ingresos <= 0 ? 'Introduce ingresos' : tasaAhorro >= 20 ? 'Objetivo alcanzado (≥ 20 %)' : ahorro >= 0 ? 'Margen de mejora hacia el 20 %' : 'Gastas más de lo que ingresas';
+
+    const ordenadas = [...partidas].sort((a, b) => b.val - a.val);
+    document.getElementById('gf-tabla')!.innerHTML = ordenadas
+      .map((p) => {
+        const pct = ingresos > 0 ? (p.val / ingresos) * 100 : 0;
+        return `
+          <tr>
+            <td class="py-2.5 px-3 text-slate-800">
+              <span class="font-medium">${p.nombre}</span>
+              <span class="ml-1.5 text-[10px] uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${p.grupo === 'nec' ? 'Básico' : 'Variable'}</span>
+            </td>
+            <td class="py-2.5 px-3 text-right font-semibold text-slate-900">${fmtEur(p.val)}</td>
+            <td class="py-2.5 px-3 text-right text-slate-600">${fmtEur(p.val * 12)}</td>
+            <td class="py-2.5 px-3 text-right text-slate-700">${ingresos > 0 ? fmtPct(pct) : '—'}</td>
+          </tr>
+        `;
+      })
+      .join('');
+  }
+
+  ['gf-ing1', 'gf-ing2', 'gf-vivienda', 'gf-suministros', 'gf-comida', 'gf-transporte', 'gf-salud', 'gf-educacion', 'gf-deudas', 'gf-ocio', 'gf-compras'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+  actualizar();
+</script>
