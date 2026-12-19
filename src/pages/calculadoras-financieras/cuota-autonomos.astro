@@ -1,0 +1,289 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Cómo se determina la cuota de autónomos en el sistema por tramos?',
+    respuesta: 'Se parte de tus rendimientos netos mensuales (ingresos menos gastos deducibles, más el ajuste normativo de cuotas según proceda) y se aplica una deducción genérica por gastos de difícil justificación (por ejemplo, 7 % para persona física o 3 % para societario). Con ese resultado se ubica uno de los 15 tramos y eliges una base entre la mínima y la máxima.'
+  },
+  {
+    pregunta: '¿Son definitivos los importes de la tabla para mi año?',
+    respuesta: 'Los tramos y porcentajes incluidos en la calculadora actúan como plantilla de referencia editable para simular la cuota. Como la Seguridad Social actualiza periódicamente bases y el porcentaje total de cotización (incluido el Mecanismo de Equidad Intergeneracional), puedes editar el porcentaje en pantalla o actualizar CONFIG_RETA en el código.'
+  },
+  {
+    pregunta: '¿Qué pasa si mis ingresos varían durante el año?',
+    respuesta: 'El sistema permite cambiar de tramo varias veces al año en función de tu previsión de ingresos netos. Posteriormente, la Tesorería General de la Seguridad Social regulariza las cuotas al comparar la base por la que cotizaste con los rendimientos netos reales declarados.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Cuota de Autónomos (Seguridad Social) | MundoTrading"
+  description="Estima tu tramo, base de cotización y cuota mensual de autónomos según ingresos, gastos deducibles y porcentaje de cotización editable."
+  slug="cuota-autonomos"
+  h1="Calculadora de Cuota de Autónomos"
+  subtitle="Calcula tu rendimiento neto computable, identifica tu tramo orientativo y ajusta tu base de cotización y cuota mensual de la Seguridad Social."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario -->
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Tus ingresos y gastos mensuales</h2>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="ca-ingresos" class="block text-sm font-medium text-slate-700 mb-1">Ingresos brutos / mes (€)</label>
+          <input id="ca-ingresos" type="number" value="2500" min="0" step="100" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="ca-gastos" class="block text-sm font-medium text-slate-700 mb-1">Gastos deducibles / mes (€)</label>
+          <input id="ca-gastos" type="number" value="400" min="0" step="50" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="ca-tipo" class="block text-sm font-medium text-slate-700 mb-1">Tipo de autónomo</label>
+          <select id="ca-tipo" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+            <option value="fisica" selected>Persona física (7 % ref.)</option>
+            <option value="societario">Societario (3 % ref.)</option>
+          </select>
+        </div>
+        <div>
+          <label for="ca-ded" class="block text-sm font-medium text-slate-700 mb-1">Deducción genérica (%)</label>
+          <input id="ca-ded" type="number" value="7" min="0" max="20" step="0.5" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div>
+        <label for="ca-pct-cot" class="block text-sm font-medium text-slate-700 mb-1">Tipo total de cotización editable (%)</label>
+        <input id="ca-pct-cot" type="number" value="31.4" min="1" max="50" step="0.1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        <p class="text-xs text-slate-500 mt-1">Suma de contingencias comunes, profesionales, cese, formación y MEI. Ajústalo al porcentaje oficial del ejercicio.</p>
+      </div>
+
+      <!-- Slider de base dentro del tramo -->
+      <div class="border-t border-slate-100 pt-3">
+        <div class="flex justify-between items-center mb-1">
+          <label for="ca-base-slider" class="text-sm font-medium text-slate-700">Base de cotización elegida</label>
+          <input id="ca-base-num" type="number" step="10" class="w-28 px-2 py-1 text-right text-sm font-bold border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <input id="ca-base-slider" type="range" class="w-full accent-emerald-600" />
+        <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+          <span>Mín. tramo: <strong id="ca-lbl-bmin">—</strong></span>
+          <span>Máx. tramo: <strong id="ca-lbl-bmax">—</strong></span>
+        </div>
+      </div>
+
+      <!-- Opción tarifa plana -->
+      <div class="border-t border-slate-100 pt-3 space-y-2">
+        <label class="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+          <input id="ca-tp-check" type="checkbox" class="rounded accent-emerald-600 w-4 h-4" />
+          Aplicar cuota reducida / tarifa plana (editable)
+        </label>
+        <div id="ca-tp-wrap" class="hidden">
+          <label for="ca-tp-val" class="block text-xs text-slate-600 mb-1">Importe cuota reducida mensual (€)</label>
+          <input id="ca-tp-val" type="number" value="80" min="0" step="1" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Resultados -->
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-400 font-semibold">Cuota Mensual Estimada</span>
+          <div id="ca-res-mes" class="text-2xl font-extrabold text-emerald-400 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Cuota Anual (×12)</span>
+          <div id="ca-res-ano" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Tramo Asignado</span>
+          <div id="ca-res-tramo" class="text-2xl font-extrabold text-emerald-600 mt-1">—</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-white border border-slate-200 rounded-xl p-4 shadow-sm text-center text-sm">
+        <div>
+          <span class="text-xs text-slate-500 block">Beneficio previo</span>
+          <strong id="ca-out-ben" class="text-base font-bold text-slate-900">—</strong>
+        </div>
+        <div>
+          <span class="text-xs text-slate-500 block">Rend. neto computable</span>
+          <strong id="ca-out-neto" class="text-base font-bold text-slate-900">—</strong>
+        </div>
+        <div>
+          <span class="text-xs text-slate-500 block">Peso cuota s/ beneficio</span>
+          <strong id="ca-out-peso" class="text-base font-bold text-rose-600">—</strong>
+        </div>
+      </div>
+
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs sm:text-sm text-amber-900">
+        <strong>Referencia editable:</strong> las bases mínimas y máximas y el porcentaje de cotización precargados son orientativos. Contrasta siempre los importes definitivos del ejercicio vigente en la sede electrónica de la Seguridad Social (TGSS) antes de fijar tu cuota.
+      </div>
+
+      <!-- Tabla de 15 tramos -->
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-4">Tabla de 15 tramos de referencia (cuota según tipo total editable)</h3>
+        <div class="overflow-x-auto max-h-80 overflow-y-auto">
+          <table class="w-full text-xs sm:text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
+              <tr>
+                <th class="py-2 px-3">Tramo</th>
+                <th class="py-2 px-3">Rend. neto mensual</th>
+                <th class="py-2 px-3 text-right">Base mín.</th>
+                <th class="py-2 px-3 text-right">Cuota mín. est.</th>
+                <th class="py-2 px-3 text-right">Base máx.</th>
+              </tr>
+            </thead>
+            <tbody id="ca-tabla" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido SEO -->
+  <section class="mt-10 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-4">
+    <h2 class="text-xl font-bold text-slate-900">Cómo calcular la cuota de autónomos de la Seguridad Social</h2>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      En el sistema de cotización por <strong>ingresos reales</strong>, tu cuota mensual ya no se elige libremente sino que depende de tu tramo de rendimientos netos mensuales. El cálculo sigue tres pasos:
+    </p>
+    <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm font-mono text-slate-800 space-y-1">
+      <div><strong>Rendimiento neto computable</strong> = (Ingresos − Gastos deducibles) × (1 − Deducción genérica %)</div>
+      <div><strong>Cuota mensual</strong> = Base de cotización elegida × (Tipo total de cotización %)</div>
+    </div>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      Elegir una base superior a la mínima del tramo encarece tu recibo mensual hoy, pero también aumenta las coberturas en caso de baja médica, cese de actividad y futura pensión de jubilación. Ten en cuenta que la Seguridad Social revisa la cotización definitiva al cerrar el ejercicio fiscal.
+    </p>
+    <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs sm:text-sm">
+      <a href="/calculadoras-financieras/sueldo-neto/" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 font-semibold hover:bg-emerald-100">Sueldo neto →</a>
+      <a href="/calculadoras-financieras/irpf-espana/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">IRPF España →</a>
+      <a href="/calculadoras-financieras/comparativa-irpf/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Comparativa IRPF →</a>
+    </div>
+  </section>
+</CalculadoraLayout>
+
+<script>
+  // Plantilla de configuración editable (valores de referencia del esquema de 15 tramos).
+  // Actualiza baseMin, baseMax y tipoCotizacionRef con la tabla oficial TGSS vigente.
+  const CONFIG_RETA = {
+    deduccionFisicaPct: 7,
+    deduccionSocietarioPct: 3,
+    tipoCotizacionRef: 31.4,
+    tramos: [
+      { maxNeto: 670, label: '≤ 670 €', baseMin: 653.59, baseMax: 718.94 },
+      { maxNeto: 900, label: '670 – 900 €', baseMin: 718.95, baseMax: 900.00 },
+      { maxNeto: 1166.70, label: '900 – 1.166,70 €', baseMin: 849.67, baseMax: 1166.70 },
+      { maxNeto: 1300, label: '1.166,70 – 1.300 €', baseMin: 950.98, baseMax: 1300.00 },
+      { maxNeto: 1500, label: '1.300 – 1.500 €', baseMin: 960.78, baseMax: 1500.00 },
+      { maxNeto: 1700, label: '1.500 – 1.700 €', baseMin: 960.78, baseMax: 1700.00 },
+      { maxNeto: 1850, label: '1.700 – 1.850 €', baseMin: 1143.79, baseMax: 1850.00 },
+      { maxNeto: 2030, label: '1.850 – 2.030 €', baseMin: 1209.15, baseMax: 2030.00 },
+      { maxNeto: 2330, label: '2.030 – 2.330 €', baseMin: 1274.51, baseMax: 2330.00 },
+      { maxNeto: 2760, label: '2.330 – 2.760 €', baseMin: 1356.21, baseMax: 2760.00 },
+      { maxNeto: 3190, label: '2.760 – 3.190 €', baseMin: 1437.91, baseMax: 3190.00 },
+      { maxNeto: 3620, label: '3.190 – 3.620 €', baseMin: 1519.61, baseMax: 3620.00 },
+      { maxNeto: 4050, label: '3.620 – 4.050 €', baseMin: 1601.31, baseMax: 4050.00 },
+      { maxNeto: 6000, label: '4.050 – 6.000 €', baseMin: 1732.03, baseMax: 4909.50 },
+      { maxNeto: Infinity, label: '> 6.000 €', baseMin: 1928.10, baseMax: 4909.50 }
+    ]
+  };
+
+  const fmtEur = (n: number) =>
+    n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  let lastTramoIdx = -1;
+
+  function findTramoIdx(rendNeto: number): number {
+    for (let i = 0; i < CONFIG_RETA.tramos.length; i++) {
+      if (rendNeto <= CONFIG_RETA.tramos[i].maxNeto) return i;
+    }
+    return CONFIG_RETA.tramos.length - 1;
+  }
+
+  function actualizar(sourceId?: string) {
+    const ingresos = Math.max(0, Number((document.getElementById('ca-ingresos') as HTMLInputElement).value) || 0);
+    const gastos = Math.max(0, Number((document.getElementById('ca-gastos') as HTMLInputElement).value) || 0);
+    const dedInput = document.getElementById('ca-ded') as HTMLInputElement;
+    const dedPct = Math.min(50, Math.max(0, Number(dedInput.value) || 0));
+    const pctCot = Math.max(0, Number((document.getElementById('ca-pct-cot') as HTMLInputElement).value) || CONFIG_RETA.tipoCotizacionRef);
+    const tpCheck = (document.getElementById('ca-tp-check') as HTMLInputElement).checked;
+    const tpVal = Math.max(0, Number((document.getElementById('ca-tp-val') as HTMLInputElement).value) || 0);
+
+    document.getElementById('ca-tp-wrap')!.classList.toggle('hidden', !tpCheck);
+
+    const beneficio = Math.max(0, ingresos - gastos);
+    const rendNeto = beneficio * (1 - dedPct / 100);
+    const tramoIdx = findTramoIdx(rendNeto);
+    const tramo = CONFIG_RETA.tramos[tramoIdx];
+
+    const slider = document.getElementById('ca-base-slider') as HTMLInputElement;
+    const baseNum = document.getElementById('ca-base-num') as HTMLInputElement;
+
+    slider.min = String(tramo.baseMin);
+    slider.max = String(tramo.baseMax);
+    slider.step = '1';
+
+    let baseElegida = tramo.baseMin;
+    if (sourceId === 'ca-base-slider') {
+      baseElegida = Number(slider.value) || tramo.baseMin;
+    } else if (sourceId === 'ca-base-num') {
+      baseElegida = Math.min(tramo.baseMax, Math.max(tramo.baseMin, Number(baseNum.value) || tramo.baseMin));
+    } else if (tramoIdx === lastTramoIdx && lastTramoIdx !== -1) {
+      baseElegida = Math.min(tramo.baseMax, Math.max(tramo.baseMin, Number(baseNum.value) || tramo.baseMin));
+    } else {
+      baseElegida = tramo.baseMin;
+    }
+    lastTramoIdx = tramoIdx;
+
+    slider.value = String(baseElegida);
+    if (sourceId !== 'ca-base-num') {
+      baseNum.value = baseElegida.toFixed(2);
+    }
+
+    document.getElementById('ca-lbl-bmin')!.textContent = fmtEur(tramo.baseMin);
+    document.getElementById('ca-lbl-bmax')!.textContent = fmtEur(tramo.baseMax);
+
+    const cuotaMes = tpCheck ? tpVal : baseElegida * (pctCot / 100);
+    const cuotaAno = cuotaMes * 12;
+    const pesoPct = beneficio > 0 ? (cuotaMes / beneficio) * 100 : 0;
+
+    document.getElementById('ca-res-mes')!.textContent = fmtEur(cuotaMes);
+    document.getElementById('ca-res-ano')!.textContent = fmtEur(cuotaAno);
+    document.getElementById('ca-res-tramo')!.textContent = tpCheck ? 'Tarifa plana' : `Tramo ${tramoIdx + 1} / 15`;
+    document.getElementById('ca-out-ben')!.textContent = fmtEur(beneficio);
+    document.getElementById('ca-out-neto')!.textContent = fmtEur(rendNeto);
+    document.getElementById('ca-out-peso')!.textContent = beneficio > 0 ? `${pesoPct.toFixed(1)} %` : '—';
+
+    document.getElementById('ca-tabla')!.innerHTML = CONFIG_RETA.tramos
+      .map((t, i) => {
+        const active = i === tramoIdx && !tpCheck;
+        const cMin = t.baseMin * (pctCot / 100);
+        return `
+          <tr class="${active ? 'bg-emerald-50 font-semibold' : ''}">
+            <td class="py-2 px-3 text-slate-700">${i + 1}${active ? ' ←' : ''}</td>
+            <td class="py-2 px-3 text-slate-700">${t.label}</td>
+            <td class="py-2 px-3 text-right text-slate-600">${fmtEur(t.baseMin)}</td>
+            <td class="py-2 px-3 text-right ${active ? 'text-emerald-700 font-bold' : 'text-slate-900'}">${fmtEur(cMin)}</td>
+            <td class="py-2 px-3 text-right text-slate-600">${fmtEur(t.baseMax)}</td>
+          </tr>
+        `;
+      })
+      .join('');
+  }
+
+  document.getElementById('ca-tipo')?.addEventListener('input', (e) => {
+    const val = (e.target as HTMLSelectElement).value;
+    const dedInput = document.getElementById('ca-ded') as HTMLInputElement;
+    dedInput.value = String(val === 'societario' ? CONFIG_RETA.deduccionSocietarioPct : CONFIG_RETA.deduccionFisicaPct);
+    actualizar('ca-tipo');
+  });
+
+  ['ca-ingresos', 'ca-gastos', 'ca-ded', 'ca-pct-cot', 'ca-base-slider', 'ca-base-num', 'ca-tp-check', 'ca-tp-val'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', () => actualizar(id))
+  );
+
+  actualizar();
+</script>
