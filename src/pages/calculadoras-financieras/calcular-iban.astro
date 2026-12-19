@@ -1,0 +1,373 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Cómo se pasa de un número de cuenta español (CCC) al código IBAN?',
+    respuesta: 'Se toman los 20 dígitos del CCC (entidad, oficina, dígitos de control y cuenta), se añade ES00 al final, se convierten las letras en números (E = 14 y S = 28), se calcula el resto al dividir entre 97 y se resta de 98. El resultado con dos cifras compone los dígitos de control del IBAN español.'
+  },
+  {
+    pregunta: '¿Es seguro introducir mi número de cuenta en esta calculadora?',
+    respuesta: 'Sí. Todo el cálculo y la validación se ejecutan íntegramente en tu navegador mediante JavaScript: ningún dato se envía ni se almacena en servidores externos.'
+  },
+  {
+    pregunta: '¿Qué garantiza un validador de IBAN con algoritmo MOD 97?',
+    respuesta: 'Confirma que la estructura, la longitud por país y los dígitos de control son matemáticamente correctos (evitando errores de tecleo al hacer una transferencia). No permite comprobar si la cuenta sigue abierta ni quién es su titular.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora y Validador de IBAN Gratis (CCC a IBAN) | MundoTrading"
+  description="Convierte tu número de cuenta español (CCC de 20 dígitos) a código IBAN y valida cualquier IBAN internacional con el algoritmo oficial MOD 97 directamente en tu navegador."
+  slug="calcular-iban"
+  h1="Calculadora y Validador de IBAN"
+  subtitle="Convierte cualquier cuenta bancaria española (CCC) a formato IBAN o comprueba al instante si un IBAN internacional es matemáticamente válido."
+  faqs={faqs}
+>
+  <!-- Selector de modo -->
+  <div class="flex flex-wrap gap-2 mb-6">
+    <button id="ib-tab-ccc" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-900 text-white transition-colors">
+      Convertir CCC español → IBAN
+    </button>
+    <button id="ib-tab-val" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors">
+      Validar IBAN internacional
+    </button>
+  </div>
+
+  <!-- Panel 1: CCC a IBAN -->
+  <div id="ib-panel-ccc" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Introduce tu CCC (20 dígitos)</h2>
+
+      <div>
+        <label for="ib-ccc" class="block text-sm font-medium text-slate-700 mb-1">Número de cuenta español (CCC)</label>
+        <input
+          id="ib-ccc"
+          type="text"
+          inputmode="numeric"
+          placeholder="Ej: 2100 0418 45 0200051332"
+          autocomplete="off"
+          class="w-full px-3.5 py-2.5 font-mono text-base border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500"
+        />
+        <p class="text-xs text-slate-500 mt-1">Puedes escribirlo seguido o con espacios/guiones. Todo se calcula en local en tu navegador.</p>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button id="ib-btn-calc" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors">
+          Calcular IBAN
+        </button>
+        <button id="ib-btn-ej" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
+          Probar con ejemplo
+        </button>
+      </div>
+    </div>
+
+    <div class="lg:col-span-6 space-y-4">
+      <div class="bg-slate-900 text-white rounded-xl p-6">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs uppercase text-slate-400 font-semibold">IBAN Español Calculado</span>
+          <button id="ib-btn-copy" type="button" class="hidden text-xs font-semibold px-2.5 py-1 rounded bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition-colors">
+            Copiar
+          </button>
+        </div>
+        <div id="ib-ccc-out" class="font-mono text-xl sm:text-2xl font-extrabold text-emerald-400 mt-2 tracking-wide break-all">
+          Introduce los 20 dígitos del CCC
+        </div>
+        <div id="ib-ccc-sin" class="font-mono text-xs text-slate-400 mt-2"></div>
+      </div>
+
+      <div id="ib-ccc-status" class="hidden rounded-xl p-4 text-sm border"></div>
+
+      <div id="ib-ccc-desglose" class="hidden bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <h3 class="text-sm font-bold text-slate-900 mb-3">Estructura de la cuenta</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center font-mono text-xs">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2.5">
+            <div class="text-[10px] font-sans uppercase text-emerald-700 font-semibold">IBAN</div>
+            <div id="ib-d-pref" class="text-sm font-bold text-emerald-900 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+            <div class="text-[10px] font-sans uppercase text-slate-500 font-semibold">Entidad</div>
+            <div id="ib-d-ent" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+            <div class="text-[10px] font-sans uppercase text-slate-500 font-semibold">Oficina</div>
+            <div id="ib-d-ofi" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+            <div class="text-[10px] font-sans uppercase text-slate-500 font-semibold">DC</div>
+            <div id="ib-d-dc" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5 col-span-2 sm:col-span-1">
+            <div class="text-[10px] font-sans uppercase text-slate-500 font-semibold">Nº Cuenta</div>
+            <div id="ib-d-cta" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+          </div>
+        </div>
+        <div class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600">
+          ¿Necesitas el código BIC/SWIFT para una transferencia internacional?
+          <a href="/calculadoras-financieras/buscar-bic-swift/" class="font-semibold text-emerald-700 hover:underline">Búscalo por entidad →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel 2: Validar IBAN internacional -->
+  <div id="ib-panel-val" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Verificar código IBAN</h2>
+
+      <div>
+        <label for="ib-val-input" class="block text-sm font-medium text-slate-700 mb-1">Código IBAN completo</label>
+        <input
+          id="ib-val-input"
+          type="text"
+          placeholder="Ej: ES91 2100 0418 4502 0005 1332"
+          autocomplete="off"
+          class="w-full px-3.5 py-2.5 font-mono uppercase text-base border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500"
+        />
+        <p class="text-xs text-slate-500 mt-1">Comprueba formato, longitud del país y dígitos de control según ISO 13616 (MOD 97-10).</p>
+      </div>
+
+      <button id="ib-btn-val" type="button" class="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors">
+        Validar IBAN
+      </button>
+    </div>
+
+    <div class="lg:col-span-6 space-y-4">
+      <div id="ib-val-result" class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <span class="text-xs uppercase text-slate-500 font-semibold">Resultado de validación</span>
+        <div id="ib-val-title" class="text-xl font-extrabold text-slate-900 mt-1">Pendiente de comprobación</div>
+        <p id="ib-val-detail" class="text-sm text-slate-600 mt-2">Introduce un código IBAN para verificar si supera el control MOD 97.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido SEO -->
+  <section class="mt-10 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-4">
+    <h2 class="text-xl font-bold text-slate-900">Cómo funciona el IBAN español y el algoritmo MOD 97</h2>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      El <strong>IBAN</strong> (<em>International Bank Account Number</em>) estandariza los números de cuenta para facilitar las transferencias dentro de la zona SEPA y a nivel internacional. En España consta siempre de <strong>24 caracteres</strong>: el código de país <code>ES</code>, dos dígitos de control y los 20 dígitos del antiguo CCC.
+    </p>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      El cálculo matemático sigue la norma ISO 13616: se traslada el prefijo del país al final, se sustituye cada letra por su valor numérico (<code>A=10</code> hasta <code>Z=35</code>, de modo que <code>E=14</code> y <code>S=28</code>) y se verifica que el resto al dividir el número resultante entre <strong>97</strong> sea exactamente <code>1</code>.
+    </p>
+    <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs sm:text-sm">
+      <a href="/calculadoras-financieras/buscar-bic-swift/" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 font-semibold hover:bg-emerald-100">Buscador de código BIC / SWIFT →</a>
+      <a href="/calculadoras-financieras/comisiones-paypal/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Comisiones de PayPal →</a>
+    </div>
+  </section>
+</CalculadoraLayout>
+
+<script>
+  const IBAN_LENGTHS: Record<string, { len: number; nombre: string }> = {
+    ES: { len: 24, nombre: 'España' },
+    AD: { len: 24, nombre: 'Andorra' },
+    AT: { len: 20, nombre: 'Austria' },
+    BE: { len: 16, nombre: 'Bélgica' },
+    CH: { len: 21, nombre: 'Suiza' },
+    DE: { len: 22, nombre: 'Alemania' },
+    DK: { len: 18, nombre: 'Dinamarca' },
+    FI: { len: 18, nombre: 'Finlandia' },
+    FR: { len: 27, nombre: 'Francia' },
+    GB: { len: 22, nombre: 'Reino Unido' },
+    GR: { len: 27, nombre: 'Grecia' },
+    IE: { len: 22, nombre: 'Irlanda' },
+    IT: { len: 27, nombre: 'Italia' },
+    LU: { len: 20, nombre: 'Luxemburgo' },
+    NL: { len: 18, nombre: 'Países Bajos' },
+    NO: { len: 15, nombre: 'Noruega' },
+    PL: { len: 28, nombre: 'Polonia' },
+    PT: { len: 25, nombre: 'Portugal' },
+    SE: { len: 24, nombre: 'Suecia' }
+  };
+
+  function mod97(numStr: string): number {
+    let rem = 0;
+    for (let i = 0; i < numStr.length; i++) {
+      rem = (rem * 10 + Number(numStr[i])) % 97;
+    }
+    return rem;
+  }
+
+  function ibanToNumeric(iban: string): string {
+    const moved = iban.slice(4) + iban.slice(0, 4);
+    let out = '';
+    for (const ch of moved) {
+      if (ch >= 'A' && ch <= 'Z') out += String(ch.charCodeAt(0) - 55);
+      else out += ch;
+    }
+    return out;
+  }
+
+  function formatIban(iban: string): string {
+    return iban.replace(/(.{4})/g, '$1 ').trim();
+  }
+
+  function calcDcCcc(digits10: string): string {
+    const weights = [1, 2, 4, 8, 5, 10, 9, 7, 3, 6];
+    let sum = 0;
+    for (let i = 0; i < 10; i++) {
+      sum += Number(digits10[i]) * weights[i];
+    }
+    const r = 11 - (sum % 11);
+    if (r === 11) return '0';
+    if (r === 10) return '1';
+    return String(r);
+  }
+
+  function checkCcc(ccc: string): { valido: boolean; esperado: string } {
+    const d1 = calcDcCcc('00' + ccc.slice(0, 8));
+    const d2 = calcDcCcc(ccc.slice(10, 20));
+    const esperado = d1 + d2;
+    return { valido: ccc.slice(8, 10) === esperado, esperado };
+  }
+
+  let lastIban = '';
+
+  function calcularDesdeCcc() {
+    const raw = (document.getElementById('ib-ccc') as HTMLInputElement).value;
+    const ccc = raw.replace(/\D/g, '');
+    const outEl = document.getElementById('ib-ccc-out')!;
+    const sinEl = document.getElementById('ib-ccc-sin')!;
+    const copyBtn = document.getElementById('ib-btn-copy')!;
+    const statusEl = document.getElementById('ib-ccc-status')!;
+    const desgEl = document.getElementById('ib-ccc-desglose')!;
+
+    if (ccc.length !== 20) {
+      lastIban = '';
+      copyBtn.classList.add('hidden');
+      desgEl.classList.add('hidden');
+      outEl.textContent = 'Introduce los 20 dígitos del CCC';
+      sinEl.textContent = ccc.length > 0 ? `Actualmente hay ${ccc.length} dígitos.` : '';
+      statusEl.className = ccc.length > 0
+        ? 'rounded-xl p-4 text-sm border bg-amber-50 border-amber-200 text-amber-900'
+        : 'hidden';
+      statusEl.textContent = ccc.length > 0
+        ? 'El CCC español debe tener exactamente 20 dígitos (entidad 4 + oficina 4 + control 2 + cuenta 10).'
+        : '';
+      return;
+    }
+
+    const numStr = ibanToNumeric('ES00' + ccc);
+    const check = String(98 - mod97(numStr)).padStart(2, '0');
+    const iban = `ES${check}${ccc}`;
+    lastIban = iban;
+
+    outEl.textContent = formatIban(iban);
+    sinEl.textContent = `Sin espacios: ${iban}`;
+    copyBtn.classList.remove('hidden');
+
+    const cccCheck = checkCcc(ccc);
+    if (cccCheck.valido) {
+      statusEl.className = 'rounded-xl p-4 text-sm border bg-emerald-50 border-emerald-200 text-emerald-900';
+      statusEl.textContent = 'CCC correcto: los dos dígitos de control internos coinciden con la entidad, oficina y número de cuenta.';
+    } else {
+      statusEl.className = 'rounded-xl p-4 text-sm border bg-amber-50 border-amber-200 text-amber-900';
+      statusEl.textContent = `Atención: aunque el cálculo MOD 97 produce ${formatIban(iban)}, los dígitos de control del CCC introducido (${ccc.slice(8, 10)}) no coinciden con los esperados (${cccCheck.esperado}). Revisa si hay un error al teclear la cuenta.`;
+    }
+
+    document.getElementById('ib-d-pref')!.textContent = `ES${check}`;
+    document.getElementById('ib-d-ent')!.textContent = ccc.slice(0, 4);
+    document.getElementById('ib-d-ofi')!.textContent = ccc.slice(4, 8);
+    document.getElementById('ib-d-dc')!.textContent = ccc.slice(8, 10);
+    document.getElementById('ib-d-cta')!.textContent = ccc.slice(10, 20);
+    desgEl.classList.remove('hidden');
+  }
+
+  function validarIban() {
+    const raw = (document.getElementById('ib-val-input') as HTMLInputElement).value;
+    const iban = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const box = document.getElementById('ib-val-result')!;
+    const title = document.getElementById('ib-val-title')!;
+    const detail = document.getElementById('ib-val-detail')!;
+
+    if (!iban) {
+      box.className = 'bg-white border border-slate-200 rounded-xl p-6 shadow-sm';
+      title.className = 'text-xl font-extrabold text-slate-900 mt-1';
+      title.textContent = 'Pendiente de comprobación';
+      detail.textContent = 'Introduce un código IBAN para verificar si supera el control MOD 97.';
+      return;
+    }
+
+    if (!/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(iban)) {
+      box.className = 'bg-rose-50 border border-rose-200 rounded-xl p-6 shadow-sm';
+      title.className = 'text-xl font-extrabold text-rose-700 mt-1';
+      title.textContent = 'Formato no válido';
+      detail.textContent = 'Un IBAN debe empezar por 2 letras de país, seguidas de 2 dígitos de control y entre 11 y 30 caracteres alfanuméricos.';
+      return;
+    }
+
+    const country = iban.slice(0, 2);
+    const infoPais = IBAN_LENGTHS[country];
+    if (infoPais && iban.length !== infoPais.len) {
+      box.className = 'bg-rose-50 border border-rose-200 rounded-xl p-6 shadow-sm';
+      title.className = 'text-xl font-extrabold text-rose-700 mt-1';
+      title.textContent = `Longitud incorrecta (${iban.length} caracteres)`;
+      detail.textContent = `Para ${infoPais.nombre} (${country}) el IBAN debe tener exactamente ${infoPais.len} caracteres.`;
+      return;
+    }
+
+    const resto = mod97(ibanToNumeric(iban));
+    if (resto === 1) {
+      let extra = '';
+      if (country === 'ES') {
+        const ccc = iban.slice(4);
+        const cccCheck = checkCcc(ccc);
+        extra = cccCheck.valido
+          ? ` Cuenta española correcta (Entidad ${ccc.slice(0, 4)}, Oficina ${ccc.slice(4, 8)}, DC ${ccc.slice(8, 10)}).`
+          : ` Atención: los dígitos de control internos del CCC (${ccc.slice(8, 10)}) no coinciden con los esperados (${cccCheck.esperado}).`;
+      }
+      box.className = 'bg-emerald-50 border border-emerald-200 rounded-xl p-6 shadow-sm';
+      title.className = 'text-xl font-extrabold text-emerald-700 mt-1';
+      title.textContent = `IBAN válido (${formatIban(iban)})`;
+      detail.textContent = `Supera el algoritmo MOD 97 (resto = 1)${infoPais ? ` · País: ${infoPais.nombre}` : ''}.${extra}`;
+    } else {
+      box.className = 'bg-rose-50 border border-rose-200 rounded-xl p-6 shadow-sm';
+      title.className = 'text-xl font-extrabold text-rose-700 mt-1';
+      title.textContent = 'IBAN no válido';
+      detail.textContent = `No supera la verificación MOD 97 (resto = ${resto}; debería ser 1). Comprueba si algún dígito está cambiado o falta un carácter.`;
+    }
+  }
+
+  // Tabs
+  const tabCcc = document.getElementById('ib-tab-ccc')!;
+  const tabVal = document.getElementById('ib-tab-val')!;
+  const panelCcc = document.getElementById('ib-panel-ccc')!;
+  const panelVal = document.getElementById('ib-panel-val')!;
+
+  tabCcc.addEventListener('click', () => {
+    panelCcc.classList.remove('hidden');
+    panelVal.classList.add('hidden');
+    tabCcc.className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-slate-900 text-white transition-colors';
+    tabVal.className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors';
+  });
+
+  tabVal.addEventListener('click', () => {
+    panelVal.classList.remove('hidden');
+    panelCcc.classList.add('hidden');
+    tabVal.className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-slate-900 text-white transition-colors';
+    tabCcc.className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors';
+  });
+
+  document.getElementById('ib-btn-calc')?.addEventListener('click', calcularDesdeCcc);
+  document.getElementById('ib-ccc')?.addEventListener('input', calcularDesdeCcc);
+  document.getElementById('ib-btn-ej')?.addEventListener('click', () => {
+    (document.getElementById('ib-ccc') as HTMLInputElement).value = '2100 0418 45 0200051332';
+    calcularDesdeCcc();
+  });
+
+  document.getElementById('ib-btn-copy')?.addEventListener('click', async () => {
+    if (!lastIban) return;
+    try {
+      await navigator.clipboard.writeText(lastIban);
+      const btn = document.getElementById('ib-btn-copy')!;
+      btn.textContent = '¡Copiado!';
+      setTimeout(() => (btn.textContent = 'Copiar'), 1500);
+    } catch {
+      // Silencio si el navegador restringe el portapapeles
+    }
+  });
+
+  document.getElementById('ib-btn-val')?.addEventListener('click', validarIban);
+  document.getElementById('ib-val-input')?.addEventListener('input', validarIban);
+</script>
