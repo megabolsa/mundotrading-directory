@@ -1,0 +1,241 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿El ahorro fiscal de un plan de pensiones es un regalo o un diferimiento?',
+    respuesta: 'Es un diferimiento fiscal. Las aportaciones deducibles reducen tu base imponible general hoy (ahorrando IRPF según tu tipo marginal), pero cuando rescates el plan en la jubilación tributarás por todo el dinero rescatado —capital aportado más ganancias— como rendimiento del trabajo.'
+  },
+  {
+    pregunta: '¿Qué tope anual deducible debo introducir en la calculadora?',
+    respuesta: 'El límite máximo deducible depende de si tu plan es individual o de empleo, de si eres autónomo y de tu territorio fiscal (Régimen Común, País Vasco o Navarra). Introduce tu tope aplicable en el campo editable para ver el ahorro fiscal exacto de tu caso.'
+  },
+  {
+    pregunta: '¿Cuánto influyen las comisiones anuales en un plan de pensiones?',
+    respuesta: 'Mucho a largo plazo. Como las comisiones de gestión y depósito se descuentan cada año sobre todo el patrimonio acumulado, una diferencia de 1 punto porcentual anual durante 25 o 30 años puede restar decenas de miles de euros al capital final.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Plan de Pensiones: Aportaciones y Ahorro Fiscal | MundoTrading"
+  description="Simula el capital futuro de tu plan de pensiones según aportaciones anuales, rentabilidad y comisiones. Calcula tu ahorro fiscal estimado en IRPF con tope deducible editable."
+  slug="plan-pensiones"
+  h1="Calculadora de Plan de Pensiones"
+  subtitle="Proyecta cuánto capital acumularás para tu jubilación, mide el impacto real de las comisiones y calcula el ahorro fiscal estimado de tus aportaciones."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario -->
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Datos de tu plan</h2>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="pp-inicial" class="block text-sm font-medium text-slate-700 mb-1">Capital actual (€)</label>
+          <input id="pp-inicial" type="number" value="5000" min="0" step="500" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="pp-aport" class="block text-sm font-medium text-slate-700 mb-1">Aportación anual (€)</label>
+          <input id="pp-aport" type="number" value="1500" min="0" step="100" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="pp-tope" class="block text-sm font-medium text-slate-700 mb-1">Tope deducible anual (€)</label>
+          <input id="pp-tope" type="number" value="1500" min="0" step="100" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="pp-marginal" class="block text-sm font-medium text-slate-700 mb-1">Tipo marginal IRPF (%)</label>
+          <input id="pp-marginal" type="number" value="30" min="0" max="60" step="1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 -mt-2">Ajusta el tope deducible y tu tipo marginal según tu normativa vigente (Régimen Común, País Vasco o Navarra, plan individual o de empleo).</p>
+
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label for="pp-anos" class="block text-sm font-medium text-slate-700 mb-1">Años</label>
+          <input id="pp-anos" type="number" value="25" min="1" max="50" step="1" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="pp-rent" class="block text-sm font-medium text-slate-700 mb-1">Rent. bruta (%)</label>
+          <input id="pp-rent" type="number" value="6" min="0" max="25" step="0.25" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="pp-com" class="block text-sm font-medium text-slate-700 mb-1">Comisión (%)</label>
+          <input id="pp-com" type="number" value="1.2" min="0" max="5" step="0.1" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-xs text-slate-600">
+        El ahorro fiscal se calcula como <strong>mín(aportación anual, tope deducible) × tipo marginal</strong>. Si aportas por encima del límite, el exceso no genera reducción fiscal en la simulación.
+      </div>
+    </div>
+
+    <!-- Resultados -->
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-400 font-semibold">Capital Final Bruto</span>
+          <div id="pp-res-final" class="text-2xl font-extrabold text-emerald-400 mt-1">—</div>
+          <span class="text-[11px] text-slate-400 mt-1 block">Neto de comisiones (antes de IRPF al rescate)</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Ahorro Fiscal Anual</span>
+          <div id="pp-res-fiscal-anual" class="text-2xl font-extrabold text-emerald-600 mt-1">—</div>
+          <span id="pp-res-fiscal-sub" class="text-[11px] text-slate-500 mt-1 block">Ahorro acumulado: —</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Coste de Comisiones</span>
+          <div id="pp-res-com" class="text-2xl font-extrabold text-rose-600 mt-1">—</div>
+          <span class="text-[11px] text-slate-500 mt-1 block">Menor capital por gastos anuales</span>
+        </div>
+      </div>
+
+      <!-- Resumen extra y reinversión del ahorro fiscal -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white border border-slate-200 rounded-xl p-4 shadow-sm text-sm">
+        <div>
+          <span class="text-xs text-slate-500 block">Total aportado (inicial + cuotas)</span>
+          <strong id="pp-out-aportado" class="text-base font-bold text-slate-900">—</strong>
+          <span id="pp-out-rend" class="text-xs text-emerald-600 block mt-0.5">Rendimiento neto: —</span>
+        </div>
+        <div>
+          <span class="text-xs text-slate-500 block">Extra si reinviertes el ahorro fiscal cada año</span>
+          <strong id="pp-out-reinv" class="text-base font-bold text-emerald-700">—</strong>
+          <span class="text-xs text-slate-500 block mt-0.5">A la misma rentabilidad neta estimada</span>
+        </div>
+      </div>
+
+      <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+        <span class="text-emerald-900">¿Quieres calcular cuánto te quedará <strong>neto después de impuestos</strong> al cobrarlo?</span>
+        <a href="/calculadoras-financieras/rescate-plan-pensiones/" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 transition-colors whitespace-nowrap">
+          Simular rescate →
+        </a>
+      </div>
+
+      <!-- Tabla evolución anual -->
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-4">Evolución año a año</h3>
+        <div class="overflow-x-auto max-h-80 overflow-y-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
+              <tr>
+                <th class="py-2.5 px-3">Año</th>
+                <th class="py-2.5 px-3 text-right">Aportado Acum.</th>
+                <th class="py-2.5 px-3 text-right">Rend. Neto</th>
+                <th class="py-2.5 px-3 text-right">Ahorro Fiscal Acum.</th>
+                <th class="py-2.5 px-3 text-right">Capital Plan</th>
+              </tr>
+            </thead>
+            <tbody id="pp-tabla" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido SEO -->
+  <section class="mt-10 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-4">
+    <h2 class="text-xl font-bold text-slate-900">Cómo calcular el rendimiento y el ahorro fiscal de un plan de pensiones</h2>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      Un <strong>plan de pensiones</strong> combina dos mecanismos: el crecimiento compuesto a largo plazo (descontadas las comisiones anuales de gestión y depósito) y la reducción de tu base imponible general en el IRPF por las aportaciones realizadas hasta el tope legal aplicable.
+    </p>
+    <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm font-mono text-slate-800 space-y-1">
+      <div><strong>Rentabilidad neta anual</strong> = (1 + Rent. bruta) × (1 − Comisión) − 1</div>
+      <div><strong>Ahorro fiscal anual</strong> = mín(Aportación anual, Tope deducible) × (Tipo marginal / 100)</div>
+    </div>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      Recuerda que el verdadero beneficio fiscal surge cuando tu <strong>tipo marginal hoy</strong> (por ejemplo, 37 % o 45 % trabajando) es superior al tipo efectivo que pagarás al <strong>rescatar el plan</strong> en la jubilación, y especialmente si reinviertes cada año el ahorro fiscal que recuperas en la declaración de la renta.
+    </p>
+    <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs sm:text-sm">
+      <a href="/calculadoras-financieras/rescate-plan-pensiones/" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 font-semibold hover:bg-emerald-100">Calculadora de rescate de plan de pensiones →</a>
+      <a href="/calculadoras-financieras/jubilacion-retiro/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Jubilación y retiro →</a>
+      <a href="/calculadoras-financieras/interes-compuesto/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Interés compuesto →</a>
+      <a href="/calculadoras-financieras/comparativa-irpf/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Comparativa IRPF →</a>
+    </div>
+  </section>
+</CalculadoraLayout>
+
+<script>
+  // Configuración por defecto editable (valores de referencia)
+  const CONFIG_PLAN_PENSIONES = {
+    capitalInicial: 5000,
+    aportacionAnual: 1500,
+    topeDeducibleRef: 1500,
+    tipoMarginalRef: 30,
+    anos: 25,
+    rentabilidadBruta: 6,
+    comisionAnual: 1.2
+  };
+
+  const fmtEur = (n: number) =>
+    n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+
+  function actualizar() {
+    const inicial = Math.max(0, Number((document.getElementById('pp-inicial') as HTMLInputElement).value) || 0);
+    const aportAnual = Math.max(0, Number((document.getElementById('pp-aport') as HTMLInputElement).value) || 0);
+    const topeDeducible = Math.max(0, Number((document.getElementById('pp-tope') as HTMLInputElement).value) || 0);
+    const marginal = Math.min(60, Math.max(0, Number((document.getElementById('pp-marginal') as HTMLInputElement).value) || 0));
+    const anos = Math.min(50, Math.max(1, Math.round(Number((document.getElementById('pp-anos') as HTMLInputElement).value) || 1)));
+    const rentBruta = Math.max(0, Number((document.getElementById('pp-rent') as HTMLInputElement).value) || 0);
+    const comision = Math.min(10, Math.max(0, Number((document.getElementById('pp-com') as HTMLInputElement).value) || 0));
+
+    const rBrutaAnual = rentBruta / 100;
+    const rNetoAnual = (1 + rBrutaAnual) * (1 - comision / 100) - 1;
+    const rBrutaMes = Math.pow(1 + rBrutaAnual, 1 / 12) - 1;
+    const rNetoMes = Math.pow(Math.max(0.01, 1 + rNetoAnual), 1 / 12) - 1;
+    const aportMes = aportAnual / 12;
+
+    const baseDeducible = Math.min(aportAnual, topeDeducible);
+    const ahorroAnual = baseDeducible * (marginal / 100);
+
+    let saldo = inicial;
+    let saldoSinCom = inicial;
+    let aportado = inicial;
+    let ahorroAcum = 0;
+    let saldoFiscalReinv = 0;
+    const filas: string[] = [];
+
+    for (let a = 1; a <= anos; a++) {
+      for (let m = 1; m <= 12; m++) {
+        saldo = (saldo + aportMes) * (1 + rNetoMes);
+        saldoSinCom = (saldoSinCom + aportMes) * (1 + rBrutaMes);
+        aportado += aportMes;
+      }
+      ahorroAcum += ahorroAnual;
+      saldoFiscalReinv = saldoFiscalReinv * (1 + rNetoAnual) + ahorroAnual;
+      const rendNeto = saldo - aportado;
+
+      filas.push(`
+        <tr>
+          <td class="py-2 px-3 font-medium text-slate-700">Año ${a}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${fmtEur(aportado)}</td>
+          <td class="py-2 px-3 text-right font-medium ${rendNeto >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${rendNeto >= 0 ? '+' : ''}${fmtEur(rendNeto)}</td>
+          <td class="py-2 px-3 text-right text-sky-700">${fmtEur(ahorroAcum)}</td>
+          <td class="py-2 px-3 text-right font-bold text-slate-900">${fmtEur(saldo)}</td>
+        </tr>
+      `);
+    }
+
+    const rendimientoFinal = saldo - aportado;
+    const costeComisiones = Math.max(0, saldoSinCom - saldo);
+
+    document.getElementById('pp-res-final')!.textContent = fmtEur(saldo);
+    document.getElementById('pp-res-fiscal-anual')!.textContent = fmtEur(ahorroAnual);
+    document.getElementById('pp-res-fiscal-sub')!.textContent = `Ahorro acumulado (${anos} años): ${fmtEur(ahorroAcum)}`;
+    document.getElementById('pp-res-com')!.textContent = `-${fmtEur(costeComisiones)}`;
+    document.getElementById('pp-out-aportado')!.textContent = fmtEur(aportado);
+    document.getElementById('pp-out-rend')!.textContent = `Rendimiento neto: ${rendimientoFinal >= 0 ? '+' : ''}${fmtEur(rendimientoFinal)}`;
+    document.getElementById('pp-out-reinv')!.textContent = fmtEur(saldoFiscalReinv);
+    document.getElementById('pp-tabla')!.innerHTML = filas.join('');
+  }
+
+  ['pp-inicial', 'pp-aport', 'pp-tope', 'pp-marginal', 'pp-anos', 'pp-rent', 'pp-com'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+
+  // Precarga de valores de CONFIG_PLAN_PENSIONES
+  void CONFIG_PLAN_PENSIONES;
+  actualizar();
+</script>
