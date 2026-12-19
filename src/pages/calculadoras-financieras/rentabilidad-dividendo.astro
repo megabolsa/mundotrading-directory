@@ -1,0 +1,199 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Qué diferencia hay entre Dividend Yield y Yield on Cost?',
+    respuesta: 'El Dividend Yield mide la rentabilidad por dividendo frente al precio actual de cotización en bolsa, mientras que el Yield on Cost (rentabilidad sobre coste) la calcula respecto al precio medio al que tú compraste las acciones. Si la empresa sube el dividendo con el tiempo, tu Yield on Cost crece aunque el precio de la acción también suba.'
+  },
+  {
+    pregunta: '¿Cómo se calcula la rentabilidad por dividendo de una acción o ETF?',
+    respuesta: 'Se divide el dividendo bruto anual por acción entre el precio de la acción (actual o de compra) y se multiplica por 100. Por ejemplo, una acción que cotiza a 12 € y reparte 0,60 € brutos al año ofrece un 5,00 % de rentabilidad por dividendo.'
+  },
+  {
+    pregunta: '¿Qué impuestos se aplican al cobrar dividendos en España?',
+    respuesta: 'Los dividendos tributan como rendimientos del capital mobiliario en la base del ahorro del IRPF. En el pago suele aplicarse una retención a cuenta del 19 % en origen español (si son acciones extranjeras, puede existir además retención en el país emisor). Puedes modificar el porcentaje de retención en la calculadora para ajustarlo a tu tramo.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Rentabilidad por Dividendo (Dividend Yield) | MundoTrading"
+  description="Calcula gratis la rentabilidad por dividendo actual y sobre tu precio de compra (Yield on Cost). Estima tus dividendos brutos y netos anuales y mensuales."
+  slug="rentabilidad-dividendo"
+  h1="Calculadora de Rentabilidad por Dividendo"
+  subtitle="Obtén el Dividend Yield actual, el Yield on Cost sobre tu inversión y la renta anual y mensual estimada antes y después de impuestos."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario -->
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Datos de tu inversión</h2>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="rd-compra" class="block text-sm font-medium text-slate-700 mb-1">Precio de compra (€)</label>
+          <input id="rd-compra" type="number" value="10" min="0.01" step="0.1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="rd-actual" class="block text-sm font-medium text-slate-700 mb-1">Precio actual (€)</label>
+          <input id="rd-actual" type="number" value="12" min="0.01" step="0.1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="rd-div" class="block text-sm font-medium text-slate-700 mb-1">Dividendo anual / acción (€)</label>
+          <input id="rd-div" type="number" value="0.60" min="0" step="0.01" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="rd-acciones" class="block text-sm font-medium text-slate-700 mb-1">Nº de acciones / títulos</label>
+          <input id="rd-acciones" type="number" value="500" min="1" step="1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div>
+        <label for="rd-irpf" class="block text-sm font-medium text-slate-700 mb-1">Retención / IRPF estimado (%)</label>
+        <input id="rd-irpf" type="number" value="19" min="0" max="50" step="0.5" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        <p class="text-xs text-slate-500 mt-1">Editable según tu tramo de la base del ahorro o retención en origen.</p>
+      </div>
+    </div>
+
+    <!-- Resultados -->
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-400 font-semibold">Rentabilidad actual (Dividend Yield)</span>
+          <div id="rd-res-yield" class="text-3xl font-extrabold text-emerald-400 mt-1">—</div>
+          <span class="text-xs text-slate-400 mt-1 block">Sobre el precio de cotización actual</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Rentabilidad sobre coste (YoC)</span>
+          <div id="rd-res-yoc" class="text-3xl font-extrabold text-slate-900 mt-1">—</div>
+          <span class="text-xs text-slate-500 mt-1 block">Sobre tu precio medio de compra</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Bruto Anual</span>
+          <div id="rd-res-bruto" class="text-xl font-extrabold text-slate-900 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Neto Anual</span>
+          <div id="rd-res-neto" class="text-xl font-extrabold text-emerald-600 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Equiv. Mensual Neto</span>
+          <div id="rd-res-mensual" class="text-xl font-extrabold text-emerald-600 mt-1">—</div>
+        </div>
+      </div>
+
+      <!-- Desglose temporal y valor de la posición -->
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+        <div class="flex flex-wrap justify-between gap-2 text-sm border-b border-slate-100 pb-3">
+          <span class="text-slate-600">Capital invertido: <strong id="rd-invertido" class="text-slate-900">—</strong></span>
+          <span class="text-slate-600">Valor actual: <strong id="rd-valor" class="text-slate-900">—</strong></span>
+          <span class="text-slate-600">Plusvalía latente: <strong id="rd-plusvalia" class="text-emerald-600">—</strong></span>
+        </div>
+
+        <h3 class="font-bold text-slate-900">Desglose de rentas por periodo</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Periodo</th>
+                <th class="py-2.5 px-3 text-right">Bruto</th>
+                <th class="py-2.5 px-3 text-right">Impuestos</th>
+                <th class="py-2.5 px-3 text-right">Neto estimado</th>
+              </tr>
+            </thead>
+            <tbody id="rd-tabla" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido SEO -->
+  <section class="mt-10 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-4">
+    <h2 class="text-xl font-bold text-slate-900">Cómo calcular la rentabilidad por dividendo</h2>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      La <strong>rentabilidad por dividendo</strong> (en inglés, <em>dividend yield</em>) indica qué porcentaje del dinero invertido recuperas cada año únicamente en forma de dividendos, sin necesidad de vender tus acciones o participaciones en un ETF de distribución.
+    </p>
+    <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm font-mono text-slate-800 space-y-1">
+      <div><strong>Dividend Yield (%)</strong> = (Dividendo anual bruto por acción ÷ Precio actual) × 100</div>
+      <div><strong>Yield on Cost (%)</strong> = (Dividendo anual bruto por acción ÷ Precio de compra) × 100</div>
+    </div>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      <strong>Ejemplo práctico:</strong> compras 500 acciones a 10 € (5.000 € invertidos). Si la empresa paga 0,60 € por acción y ahora cotiza a 12 €, cobrarás <strong>300 € brutos al año</strong> (243 € netos tras un 19 % de retención). Tu rentabilidad actual es del <strong>5,00 %</strong>, pero tu <em>Yield on Cost</em> alcanza el <strong>6,00 %</strong>.
+    </p>
+    <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs sm:text-sm">
+      <a href="/calculadoras-financieras/rentabilidad-accion/" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 font-semibold hover:bg-emerald-100">Calculadora de rentabilidad de una acción →</a>
+      <a href="/calculadoras-financieras/interes-compuesto/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Interés compuesto →</a>
+      <a href="/mercados/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Explorar acciones y dividendos →</a>
+    </div>
+  </section>
+</CalculadoraLayout>
+
+<script>
+  const fmtEur = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtPct = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
+
+  function actualizar() {
+    const compra = Number((document.getElementById('rd-compra') as HTMLInputElement).value) || 0;
+    const actual = Number((document.getElementById('rd-actual') as HTMLInputElement).value) || 0;
+    const divAcc = Math.max(0, Number((document.getElementById('rd-div') as HTMLInputElement).value) || 0);
+    const acciones = Math.max(0, Number((document.getElementById('rd-acciones') as HTMLInputElement).value) || 0);
+    const irpf = Math.min(100, Math.max(0, Number((document.getElementById('rd-irpf') as HTMLInputElement).value) || 0));
+
+    const yieldActual = actual > 0 ? (divAcc / actual) * 100 : null;
+    const yoc = compra > 0 ? (divAcc / compra) * 100 : null;
+
+    const brutoAnual = divAcc * acciones;
+    const impuestoAnual = brutoAnual * (irpf / 100);
+    const netoAnual = brutoAnual - impuestoAnual;
+    const netoMensual = netoAnual / 12;
+
+    const invertido = compra * acciones;
+    const valorActual = actual * acciones;
+    const plusvalia = valorActual - invertido;
+
+    document.getElementById('rd-res-yield')!.textContent = yieldActual !== null ? fmtPct(yieldActual) : '—';
+    document.getElementById('rd-res-yoc')!.textContent = yoc !== null ? fmtPct(yoc) : '—';
+    document.getElementById('rd-res-bruto')!.textContent = fmtEur(brutoAnual);
+    document.getElementById('rd-res-neto')!.textContent = fmtEur(netoAnual);
+    document.getElementById('rd-res-mensual')!.textContent = fmtEur(netoMensual);
+
+    document.getElementById('rd-invertido')!.textContent = fmtEur(invertido);
+    document.getElementById('rd-valor')!.textContent = fmtEur(valorActual);
+    const plEl = document.getElementById('rd-plusvalia')!;
+    plEl.textContent = `${plusvalia > 0 ? '+' : ''}${fmtEur(plusvalia)}`;
+    plEl.className = plusvalia >= 0 ? 'text-emerald-600' : 'text-rose-600';
+
+    const periodos = [
+      { nombre: 'Mensual (equiv.)', factor: 1 / 12 },
+      { nombre: 'Trimestral (equiv.)', factor: 1 / 4 },
+      { nombre: 'Semestral (equiv.)', factor: 1 / 2 },
+      { nombre: 'Anual', factor: 1 }
+    ];
+
+    document.getElementById('rd-tabla')!.innerHTML = periodos
+      .map(
+        (p) => `
+          <tr>
+            <td class="py-2.5 px-3 font-medium text-slate-700">${p.nombre}</td>
+            <td class="py-2.5 px-3 text-right text-slate-700">${fmtEur(brutoAnual * p.factor)}</td>
+            <td class="py-2.5 px-3 text-right text-rose-600">-${fmtEur(impuestoAnual * p.factor)}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${fmtEur(netoAnual * p.factor)}</td>
+          </tr>
+        `
+      )
+      .join('');
+  }
+
+  ['rd-compra', 'rd-actual', 'rd-div', 'rd-acciones', 'rd-irpf'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+  actualizar();
+</script>
