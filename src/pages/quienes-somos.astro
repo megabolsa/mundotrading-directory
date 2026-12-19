@@ -1,0 +1,156 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const mercados = [
+  { nombre: "IBEX 35", href: "/mercados/ibex-35/" },
+  { nombre: "Mercado Continuo", href: "/mercados/mercado-continuo/" },
+  { nombre: "Euro Stoxx 50", href: "/mercados/euro-stoxx-50/" },
+  { nombre: "CAC 40", href: "/mercados/cac-40/" },
+  { nombre: "DAX 40", href: "/mercados/dax-40/" },
+  { nombre: "FTSE MIB", href: "/mercados/ftse-mib/" },
+  { nombre: "FTSE 100", href: "/mercados/ftse-100/" },
+  { nombre: "Nasdaq 100", href: "/mercados/nasdaq-100/" },
+  { nombre: "Dow Jones 30", href: "/mercados/dow-jones/" }
+];
+
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "AboutPage",
+  "name": "Quiénes somos | MundoTrading",
+  "url": "https://mundotrading.net/quienes-somos/",
+  "description": "Conoce qué es MundoTrading, qué mercados y herramientas financieras ofrecemos y el carácter orientativo de nuestros datos.",
+  "inLanguage": "es-ES",
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "MundoTrading",
+    "url": "https://mundotrading.net/"
+  },
+  "mainEntity": {
+    "@type": "Organization",
+    "name": "MundoTrading",
+    "url": "https://mundotrading.net/"
+  }
+};
+---
+
+<BaseLayout
+  title="Quiénes somos | MundoTrading"
+  description="Conoce qué es MundoTrading, qué mercados y herramientas financieras ofrecemos y el carácter orientativo de nuestros datos."
+  canonicalPath="/quienes-somos/"
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(schema)} />
+  </Fragment>
+
+  <section class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
+    <header class="space-y-4">
+      <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold uppercase tracking-wider">
+        Sobre MundoTrading
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+        Quiénes somos
+      </h1>
+      <p class="text-base sm:text-lg text-slate-600 leading-relaxed">
+        <strong>MundoTrading.net</strong> es un directorio financiero independiente y gratuito pensado para consultar de forma rápida y clara cotizaciones, ratios fundamentales, dividendos, ETFs y simuladores de finanzas personales en español.
+      </p>
+    </header>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-4">
+      <h2 class="text-xl font-bold text-slate-900">Nuestro objetivo</h2>
+      <p class="text-slate-600 leading-relaxed">
+        Queremos facilitar el acceso a los datos clave de la bolsa y al cálculo financiero cotidiano sin menús recargados ni registros obligatorios. Tanto si sigues la evolución de un índice bursátil como si quieres estimar el efecto del interés compuesto, la inflación o un plan de pensiones, el objetivo es ofrecer información directa, legible y útil desde cualquier dispositivo.
+      </p>
+    </div>
+
+    <div class="space-y-4">
+      <h2 class="text-xl font-bold text-slate-900">Qué encontrarás en MundoTrading</h2>
+      <div class="grid gap-6 md:grid-cols-3">
+        <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col">
+          <h3 class="font-bold text-slate-900 mb-2">Bolsas globales</h3>
+          <p class="text-sm text-slate-600 leading-relaxed mb-4">
+            Seguimiento de cotizaciones, PER, dividendos y gráficos de velas en los principales mercados de España, Europa y Estados Unidos.
+          </p>
+          <div class="flex flex-wrap gap-1.5 mt-auto">
+            {mercados.map((m) => (
+              <a
+                href={m.href}
+                class="text-xs font-medium px-2 py-1 rounded-md bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
+              >
+                {m.nombre}
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col">
+          <h3 class="font-bold text-slate-900 mb-2">Directorio de ETFs</h3>
+          <p class="text-sm text-slate-600 leading-relaxed mb-4">
+            Información centralizada para explorar fondos cotizados y comparar referencias habituales de inversión indexada y sectorial.
+          </p>
+          <a
+            href="/etfs/"
+            class="mt-auto text-sm font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+          >
+            Explorar ETFs →
+          </a>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col">
+          <h3 class="font-bold text-slate-900 mb-2">Calculadoras financieras</h3>
+          <p class="text-sm text-slate-600 leading-relaxed mb-4">
+            Herramientas interactivas para proyectar ahorro, inversión, hipotecas, inflación, jubilación e IRPF con desgloses completos.
+          </p>
+          <a
+            href="/calculadoras-financieras/"
+            class="mt-auto text-sm font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+          >
+            Ver calculadoras →
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-4">
+      <h2 class="text-xl font-bold text-slate-900">Metodología y actualización de datos</h2>
+      <ul class="space-y-3 text-slate-600 leading-relaxed list-disc pl-5">
+        <li>
+          <strong>Actualización automatizada:</strong> las cotizaciones, ratios y tablas de mercado se procesan y actualizan de forma periódica y automatizada. Pueden existir pequeños retrasos o discrepancias puntuales respecto al dato oficial en tiempo real de cada bolsa.
+        </li>
+        <li>
+          <strong>Simuladores transparentes:</strong> las calculadoras aplican fórmulas financieras estándar para ofrecer estimaciones orientativas. Los resultados no sustituyen el cálculo definitivo de una entidad financiera o un asesor fiscal.
+        </li>
+        <li>
+          <strong>Independencia:</strong> el contenido se ofrece de manera abierta para consulta informativa, sin vinculación directa a la comercialización de productos financieros concretos.
+        </li>
+      </ul>
+    </div>
+
+    <div class="bg-slate-900 text-slate-200 border border-slate-800 rounded-xl p-6 sm:p-8 space-y-3">
+      <h2 class="text-lg font-bold text-white">Aviso importante</h2>
+      <p class="text-sm text-slate-300 leading-relaxed">
+        Toda la información publicada en MundoTrading.net —incluidas cotizaciones, gráficos, ratios, ETFs y resultados de calculadoras— tiene carácter exclusivamente informativo y orientativo. <strong>En ningún caso constituye asesoramiento financiero, fiscal ni recomendación de compra o venta</strong> de valores. Cada inversor es responsable de contrastar los datos con fuentes oficiales y tomar sus propias decisiones.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap gap-3 pt-2">
+      <a
+        href="/"
+        class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition-colors"
+      >
+        Ir a la portada
+      </a>
+      <a
+        href="/calculadoras-financieras/"
+        class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-sm transition-colors"
+      >
+        Ir a las calculadoras
+      </a>
+      <a
+        href="/etfs/"
+        class="px-5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-semibold text-sm transition-colors"
+      >
+        Ver directorio de ETFs
+      </a>
+    </div>
+  </section>
+</BaseLayout>
