@@ -1,0 +1,354 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import rawData from "../../data/assets.json";
+import { MERCADOS_SEO, MERCADOS_ORDER, type MarketFilterKey } from "../../data/mercados";
+
+interface Asset {
+  ticker: string;
+  slug: string;
+  name: string;
+  isEtf?: boolean;
+  index?: string;
+  isIbex35?: boolean;
+  isDax40?: boolean;
+  isEuroStoxx50?: boolean;
+  isCac40?: boolean;
+  isFtseMib?: boolean;
+  isNasdaq100?: boolean;
+  isDowJones30?: boolean;
+  isFtse100?: boolean;
+  inContinuo?: boolean;
+  sector?: string;
+  currency?: string;
+  price: number;
+  changePercent: number;
+  return12m?: number | null;
+  dividendYield?: number | null;
+  peRatio?: number | null;
+  marketCap?: number | null;
+  benchmark?: string | null;
+}
+
+const assets = ((rawData.assets || []) as Asset[]).slice().sort((a, b) =>
+  a.name.localeCompare(b.name, "es")
+);
+
+const totalCount = assets.length;
+const etfCount = assets.filter((a) => Boolean(a.isEtf)).length;
+const stockCount = totalCount - etfCount;
+
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  EUR: "€",
+  USD: "$",
+  GBP: "£",
+  CHF: "CHF",
+  GBX: "p"
+};
+
+function fmtNum(val: number, decimals = 2): string {
+  return val.toLocaleString("es-ES", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals
+  });
+}
+
+function fmtPrice(val: number, cur?: string): string {
+  const code = (cur || "EUR").toUpperCase();
+  const sym = CURRENCY_SYMBOLS[code] || code;
+  return fmtNum(val, 2) + " " + sym;
+}
+
+function fmtPct(val: number, withSign = false): string {
+  const prefix = withSign && val > 0 ? "+" : "";
+  return prefix + fmtNum(val, 2) + "%";
+}
+
+function getAssetMarketKeys(a: Asset): string[] {
+  if (a.isEtf) return ["etf"];
+  const keys: string[] = [];
+  for (const slug of MERCADOS_ORDER) {
+    const cfg = MERCADOS_SEO[slug];
+    if (cfg && a[cfg.filterKey as MarketFilterKey]) {
+      keys.push(slug);
+    }
+  }
+  return keys;
+}
+
+function getPrimaryMarketLabel(a: Asset): string {
+  if (a.isEtf) return "ETF";
+  for (const slug of MERCADOS_ORDER) {
+    const cfg = MERCADOS_SEO[slug];
+    if (cfg && a[cfg.filterKey as MarketFilterKey]) {
+      return cfg.shortName;
+    }
+  }
+  return a.index || "Acción";
+}
+
+const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https://mundotrading.net";
+const canonicalPath = "/activo/";
+const canonicalUrl = siteUrl + canonicalPath;
+const pageTitle = "Directorio de Activos: Acciones y ETFs | MundoTrading";
+const metaDescription = `Explora las ${totalCount} fichas de acciones y ETFs en MundoTrading. Filtra por mercado o busca por ticker para consultar cotizaciones, gráficos, PER y dividendos.`;
+
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Portada", item: siteUrl + "/" },
+    { "@type": "ListItem", position: 2, name: "Activos", item: canonicalUrl }
+  ]
+};
+
+const collectionSchema = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: pageTitle,
+  description: metaDescription,
+  url: canonicalUrl,
+  inLanguage: "es",
+  numberOfItems: totalCount
+};
+
+const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
+---
+
+<BaseLayout title={pageTitle} description={metaDescription} canonicalPath={canonicalPath}>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={safeJson(breadcrumbSchema)} />
+    <script type="application/ld+json" set:html={safeJson(collectionSchema)} />
+  </Fragment>
+
+  <section class="bg-slate-900 text-white py-10 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-slate-400 mb-4">
+        <a href="/" class="hover:text-emerald-400 transition-colors">Portada</a>
+        <span aria-hidden="true">/</span>
+        <span class="text-slate-200 font-medium" aria-current="page">Activos</span>
+      </nav>
+
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+        Directorio de Activos
+      </h1>
+      <p class="text-slate-300 mt-2 text-sm sm:text-base max-w-3xl">
+        Consulta las {totalCount} fichas individuales de MundoTrading ({stockCount} acciones y {etfCount} ETFs). Busca por nombre o ticker y filtra por índice bursátil para acceder a sus gráficos, ratios y dividendos.
+      </p>
+    </div>
+  </section>
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <!-- Buscador y filtros -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row gap-3">
+        <div class="flex-1">
+          <label for="asset-search" class="sr-only">Buscar acción o ETF</label>
+          <input
+            id="asset-search"
+            type="search"
+            placeholder="Buscar por nombre o ticker (ej. Inditex, SMH, AAPL, SAN.MC)..."
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+        </div>
+        <div class="flex items-center text-xs font-medium text-slate-500 whitespace-nowrap px-1">
+          Mostrando <span id="asset-count" class="mx-1 font-bold text-slate-900">{totalCount}</span> de {totalCount}
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2" id="asset-filters">
+        <button
+          type="button"
+          data-filter="all"
+          aria-pressed="true"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition-colors"
+        >
+          Todos ({totalCount})
+        </button>
+        <button
+          type="button"
+          data-filter="stock"
+          aria-pressed="false"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
+        >
+          Acciones ({stockCount})
+        </button>
+        <button
+          type="button"
+          data-filter="etf"
+          aria-pressed="false"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors"
+        >
+          ETFs ({etfCount})
+        </button>
+        {MERCADOS_ORDER.map((slug) => (
+          <button
+            type="button"
+            data-filter={slug}
+            aria-pressed="false"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
+          >
+            {MERCADOS_SEO[slug].shortName}
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <!-- Tabla completa sin max-h ni sticky -->
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200">
+            <tr>
+              <th scope="col" class="py-3 px-4">Activo</th>
+              <th scope="col" class="py-3 px-3">Ticker</th>
+              <th scope="col" class="py-3 px-3">Mercado / Tipo</th>
+              <th scope="col" class="py-3 px-3 text-right">Precio</th>
+              <th scope="col" class="py-3 px-3 text-right">Hoy</th>
+              <th scope="col" class="py-3 px-3 text-right">Dividendo</th>
+              <th scope="col" class="py-3 px-4 text-right">12M</th>
+            </tr>
+          </thead>
+          <tbody id="asset-table-body" class="divide-y divide-slate-100">
+            {assets.map((asset) => {
+              const isEtf = Boolean(asset.isEtf);
+              const marketKeys = getAssetMarketKeys(asset);
+              const marketLabel = getPrimaryMarketLabel(asset);
+              const price = Number.isFinite(asset.price) ? asset.price : 0;
+              const change = Number.isFinite(asset.changePercent) ? asset.changePercent : 0;
+              const divYield = typeof asset.dividendYield === "number" && Number.isFinite(asset.dividendYield) ? asset.dividendYield : 0;
+              const ret12m = typeof asset.return12m === "number" && Number.isFinite(asset.return12m) ? asset.return12m : null;
+              const searchBlob = `${asset.name} ${asset.ticker} ${marketLabel} ${asset.benchmark || ""}`.toLowerCase();
+
+              return (
+                <tr
+                  data-asset-row="1"
+                  data-type={isEtf ? "etf" : "stock"}
+                  data-markets={marketKeys.join(",")}
+                  data-search={searchBlob}
+                  class="hover:bg-slate-50/80 transition-colors"
+                >
+                  <td class="py-3 px-4 font-semibold text-slate-900">
+                    <a
+                      href={`/activo/${asset.slug}/`}
+                      class="hover:text-emerald-700 hover:underline"
+                    >
+                      {asset.name}
+                    </a>
+                  </td>
+                  <td class="py-3 px-3 font-mono text-xs text-slate-600 whitespace-nowrap">
+                    {asset.ticker}
+                  </td>
+                  <td class="py-3 px-3 whitespace-nowrap">
+                    <span
+                      class={
+                        isEtf
+                          ? "inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200"
+                          : "inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+                      }
+                    >
+                      {marketLabel}
+                    </span>
+                  </td>
+                  <td class="py-3 px-3 text-right font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap">
+                    {fmtPrice(price, asset.currency)}
+                  </td>
+                  <td
+                    class={
+                      change >= 0
+                        ? "py-3 px-3 text-right font-mono tabular-nums text-xs font-bold text-emerald-600 whitespace-nowrap"
+                        : "py-3 px-3 text-right font-mono tabular-nums text-xs font-bold text-rose-600 whitespace-nowrap"
+                    }
+                  >
+                    {fmtPct(change, true)}
+                  </td>
+                  <td class="py-3 px-3 text-right font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">
+                    {divYield > 0 ? fmtPct(divYield) : "—"}
+                  </td>
+                  <td
+                    class={
+                      ret12m === null
+                        ? "py-3 px-4 text-right font-mono tabular-nums text-xs text-slate-400 whitespace-nowrap"
+                        : ret12m >= 0
+                          ? "py-3 px-4 text-right font-mono tabular-nums text-xs font-bold text-emerald-700 whitespace-nowrap"
+                          : "py-3 px-4 text-right font-mono tabular-nums text-xs font-bold text-rose-700 whitespace-nowrap"
+                    }
+                  >
+                    {ret12m !== null ? fmtPct(ret12m, true) : "—"}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div id="asset-empty" class="hidden py-10 text-center text-sm text-slate-500">
+        No se encontraron activos que coincidan con tu búsqueda.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function initActivoIndex() {
+      const searchInput = document.getElementById("asset-search");
+      const filterButtons = document.querySelectorAll("#asset-filters button[data-filter]");
+      const rows = document.querySelectorAll("tr[data-asset-row='1']");
+      const countEl = document.getElementById("asset-count");
+      const emptyEl = document.getElementById("asset-empty");
+
+      if (!rows.length) return;
+
+      let activeFilter = "all";
+
+      function applyFilters() {
+        const query = searchInput instanceof HTMLInputElement ? searchInput.value.trim().toLowerCase() : "";
+        let visible = 0;
+
+        rows.forEach((row) => {
+          const type = row.getAttribute("data-type") || "";
+          const markets = (row.getAttribute("data-markets") || "").split(",");
+          const searchBlob = row.getAttribute("data-search") || "";
+
+          const matchesFilter =
+            activeFilter === "all" ||
+            (activeFilter === "stock" && type === "stock") ||
+            (activeFilter === "etf" && type === "etf") ||
+            markets.includes(activeFilter);
+
+          const matchesSearch = !query || searchBlob.includes(query);
+          const show = matchesFilter && matchesSearch;
+
+          row.classList.toggle("hidden", !show);
+          if (show) visible++;
+        });
+
+        if (countEl) countEl.textContent = String(visible);
+        if (emptyEl) emptyEl.classList.toggle("hidden", visible > 0);
+      }
+
+      filterButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeFilter = btn.getAttribute("data-filter") || "all";
+          filterButtons.forEach((b) => {
+            const isActive = b === btn;
+            b.setAttribute("aria-pressed", isActive ? "true" : "false");
+            b.className = isActive
+              ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition-colors"
+              : "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors";
+          });
+          applyFilters();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener("input", applyFilters);
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initActivoIndex);
+    } else {
+      initActivoIndex();
+    }
+    document.addEventListener("astro:page-load", initActivoIndex);
+  </script>
+</BaseLayout>
