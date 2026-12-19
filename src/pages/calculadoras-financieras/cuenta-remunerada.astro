@@ -1,0 +1,210 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Qué es el saldo máximo remunerado en una cuenta remunerada?',
+    respuesta: 'Es el tope de dinero sobre el que el banco aplica el tipo de interés anunciado. Si tienes 60.000 € en una cuenta con límite de 50.000 €, los primeros 50.000 € generan intereses y los 10.000 € restantes se remuneran al 0 % (salvo que la entidad indique otro tipo).'
+  },
+  {
+    pregunta: '¿Los intereses de una cuenta remunerada se capitalizan mes a mes?',
+    respuesta: 'Si la liquidación es mensual y no retiras el dinero, los intereses netos (descontada la retención fiscal) se suman a tu saldo y al mes siguiente también producen intereses, siempre que no superes el límite máximo remunerado.'
+  },
+  {
+    pregunta: '¿En qué se diferencia una cuenta remunerada de un depósito a plazo fijo?',
+    respuesta: 'La cuenta remunerada ofrece liquidez total para retirar o añadir dinero en cualquier momento, aunque el banco puede modificar el tipo de interés. El depósito bloquea el capital durante el plazo pactado pero garantiza la rentabilidad fija hasta el vencimiento.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Intereses de Cuenta Remunerada | MundoTrading"
+  description="Calcula los intereses mensuales y anuales de tu cuenta remunerada con aportaciones periódicas, saldo máximo remunerado, reinversión de intereses y retención de IRPF."
+  slug="cuenta-remunerada"
+  h1="Calculadora de Intereses de Cuenta Remunerada"
+  subtitle="Simula cuánto rendirán tus ahorros con liquidez total, incluyendo aportaciones mensuales, tope remunerado y liquidación neta."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario -->
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Parámetros de la cuenta</h2>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="cr-inicial" class="block text-sm font-medium text-slate-700 mb-1">Saldo inicial (€)</label>
+          <input id="cr-inicial" type="number" value="10000" min="0" step="500" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="cr-mensual" class="block text-sm font-medium text-slate-700 mb-1">Aportación mensual (€)</label>
+          <input id="cr-mensual" type="number" value="300" min="0" step="50" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="cr-tin" class="block text-sm font-medium text-slate-700 mb-1">Interés anual TIN (%)</label>
+          <input id="cr-tin" type="number" value="2.50" min="0" max="20" step="0.1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="cr-meses" class="block text-sm font-medium text-slate-700 mb-1">Plazo (meses)</label>
+          <input id="cr-meses" type="number" value="12" min="1" max="120" step="1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div>
+        <label for="cr-limite" class="block text-sm font-medium text-slate-700 mb-1">Saldo máximo remunerado (€) <span class="text-slate-400 font-normal">(0 = sin límite)</span></label>
+        <input id="cr-limite" type="number" value="50000" min="0" step="5000" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="cr-reinv" class="block text-sm font-medium text-slate-700 mb-1">¿Reinvertir intereses?</label>
+          <select id="cr-reinv" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+            <option value="si" selected>Sí (acumular en cuenta)</option>
+            <option value="no">No (retirar cada mes)</option>
+          </select>
+        </div>
+        <div>
+          <label for="cr-irpf" class="block text-sm font-medium text-slate-700 mb-1">Retención / IRPF (%)</label>
+          <input id="cr-irpf" type="number" value="19" min="0" max="50" step="0.5" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+      <p class="text-xs text-slate-500">Simulación mensual: cada aportación mensual se añade al cierre del mes y empieza a remunerar desde el mes siguiente.</p>
+    </div>
+
+    <!-- Resultados -->
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-400 font-semibold">Intereses Netos Totales</span>
+          <div id="cr-res-neto" class="text-2xl font-extrabold text-emerald-400 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Saldo Final</span>
+          <div id="cr-res-final" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">TAE equiv. (sin límite)</span>
+          <div id="cr-res-tae" class="text-2xl font-extrabold text-emerald-600 mt-1">—</div>
+        </div>
+      </div>
+
+      <div id="cr-aviso-limite" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-900">
+        Tu saldo supera el <strong>límite máximo remunerado</strong> durante el periodo simulado; el excedente no genera intereses.
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 bg-white border border-slate-200 rounded-xl p-4 shadow-sm text-center text-sm">
+        <div>
+          <span class="text-xs text-slate-500 block">Intereses brutos acumulados</span>
+          <strong id="cr-out-bruto" class="text-base font-bold text-slate-900">—</strong>
+        </div>
+        <div>
+          <span class="text-xs text-slate-500 block">Retención acumulada</span>
+          <strong id="cr-out-ret" class="text-base font-bold text-rose-600">—</strong>
+        </div>
+      </div>
+
+      <!-- Tabla mensual -->
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-4">Liquidación mes a mes</h3>
+        <div class="overflow-x-auto max-h-80 overflow-y-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
+              <tr>
+                <th class="py-2.5 px-3">Mes</th>
+                <th class="py-2.5 px-3 text-right">Base remun.</th>
+                <th class="py-2.5 px-3 text-right">Interés neto mes</th>
+                <th class="py-2.5 px-3 text-right">Neto acum.</th>
+                <th class="py-2.5 px-3 text-right">Saldo final</th>
+              </tr>
+            </thead>
+            <tbody id="cr-tabla" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido SEO -->
+  <section class="mt-10 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-4">
+    <h2 class="text-xl font-bold text-slate-900">Cómo calcular los intereses de una cuenta remunerada</h2>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      Las <strong>cuentas remuneradas</strong> liquidan intereses habitualmente cada mes sobre el saldo medio diario mantenido (respetando el saldo máximo remunerado de la oferta). Una aproximación mensual precisa se obtiene dividiendo el TIN entre 12:
+    </p>
+    <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm font-mono text-slate-800 space-y-1">
+      <div><strong>Interés bruto del mes</strong> = mín(Saldo, Límite remunerado) × (TIN / 100) ÷ 12</div>
+      <div><strong>Interés neto del mes</strong> = Interés bruto × (1 − Retención / 100)</div>
+    </div>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      Este producto es especialmente útil para guardar tu <strong>fondo de emergencia</strong> sin perder liquidez y mitigando parcialmente el efecto de la inflación.
+    </p>
+    <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs sm:text-sm">
+      <a href="/calculadoras-financieras/deposito-plazo-fijo/" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 font-semibold hover:bg-emerald-100">Depósito a plazo fijo →</a>
+      <a href="/calculadoras-financieras/fondo-emergencia/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Fondo de emergencia →</a>
+      <a href="/calculadoras-financieras/interes-compuesto/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Interés compuesto →</a>
+    </div>
+  </section>
+</CalculadoraLayout>
+
+<script>
+  const fmtEur = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtPct = (n: number) => `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
+
+  function actualizar() {
+    const inicial = Math.max(0, Number((document.getElementById('cr-inicial') as HTMLInputElement).value) || 0);
+    const mensual = Math.max(0, Number((document.getElementById('cr-mensual') as HTMLInputElement).value) || 0);
+    const tin = Math.max(0, Number((document.getElementById('cr-tin') as HTMLInputElement).value) || 0);
+    const meses = Math.min(120, Math.max(1, Math.round(Number((document.getElementById('cr-meses') as HTMLInputElement).value) || 1)));
+    const limite = Math.max(0, Number((document.getElementById('cr-limite') as HTMLInputElement).value) || 0);
+    const reinv = (document.getElementById('cr-reinv') as HTMLSelectElement).value === 'si';
+    const irpf = Math.min(100, Math.max(0, Number((document.getElementById('cr-irpf') as HTMLInputElement).value) || 0));
+
+    let saldo = inicial;
+    let brutoAcum = 0;
+    let retAcum = 0;
+    let netoAcum = 0;
+    let superaLimite = false;
+    const filas: string[] = [];
+
+    for (let m = 1; m <= meses; m++) {
+      if (limite > 0 && saldo > limite) superaLimite = true;
+      const base = limite > 0 ? Math.min(saldo, limite) : saldo;
+      const brutoMes = base * (tin / 100) / 12;
+      const retMes = brutoMes * (irpf / 100);
+      const netoMes = brutoMes - retMes;
+
+      brutoAcum += brutoMes;
+      retAcum += retMes;
+      netoAcum += netoMes;
+
+      if (reinv) saldo += netoMes;
+      saldo += mensual;
+
+      filas.push(`
+        <tr>
+          <td class="py-2 px-3 font-medium text-slate-700">Mes ${m}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${fmtEur(base)}</td>
+          <td class="py-2 px-3 text-right text-emerald-600">+${fmtEur(netoMes)}</td>
+          <td class="py-2 px-3 text-right text-slate-700">${fmtEur(netoAcum)}</td>
+          <td class="py-2 px-3 text-right font-bold text-slate-900">${fmtEur(saldo)}</td>
+        </tr>
+      `);
+    }
+
+    const taeEquiv = (Math.pow(1 + tin / 100 / 12, 12) - 1) * 100;
+
+    document.getElementById('cr-res-neto')!.textContent = fmtEur(netoAcum);
+    document.getElementById('cr-res-final')!.textContent = fmtEur(saldo);
+    document.getElementById('cr-res-tae')!.textContent = fmtPct(taeEquiv);
+    document.getElementById('cr-out-bruto')!.textContent = fmtEur(brutoAcum);
+    document.getElementById('cr-out-ret')!.textContent = `-${fmtEur(retAcum)}`;
+    document.getElementById('cr-aviso-limite')!.classList.toggle('hidden', !superaLimite);
+    document.getElementById('cr-tabla')!.innerHTML = filas.join('');
+  }
+
+  ['cr-inicial', 'cr-mensual', 'cr-tin', 'cr-meses', 'cr-limite', 'cr-reinv', 'cr-irpf'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+  actualizar();
+</script>
