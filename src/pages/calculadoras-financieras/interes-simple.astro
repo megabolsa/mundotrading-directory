@@ -1,0 +1,220 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Qué es el interés simple y cómo se calcula?',
+    respuesta: 'En el interés simple los intereses se calculan siempre únicamente sobre el capital inicial, sin reinvertir las ganancias de periodos anteriores. Su fórmula es I = C × r × t, donde C es el capital, r el tipo de interés anual en decimal y t el tiempo expresado en años.'
+  },
+  {
+    pregunta: '¿Qué diferencia existe entre interés simple e interés compuesto?',
+    respuesta: 'En el interés simple el crecimiento es lineal porque cada año ganas exactamente la misma cantidad. En el interés compuesto los intereses se suman al capital y generan nuevos intereses, provocando un crecimiento exponencial mucho mayor a largo plazo.'
+  },
+  {
+    pregunta: '¿Cuándo se utiliza el año comercial de 360 días frente a 365?',
+    respuesta: 'En determinados productos bancarios, letras, pagarés o préstamos a muy corto plazo se utiliza la base de 360 días (año comercial). Para depósitos minoristas y cálculos cotidianos lo habitual es la base civil de 365 días.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Interés Simple Online Gratis | MundoTrading"
+  description="Calcula el interés simple y el capital final en días, meses o años. Incluye la fórmula resuelta paso a paso y comparativa directa frente al interés compuesto."
+  slug="interes-simple"
+  h1="Calculadora de Interés Simple"
+  subtitle="Obtén al instante los intereses generados sin reinversión de beneficios, la fórmula paso a paso y la diferencia frente al interés compuesto."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario -->
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Parámetros del cálculo</h2>
+
+      <div>
+        <label for="is-capital" class="block text-sm font-medium text-slate-700 mb-1">Capital inicial (€)</label>
+        <input id="is-capital" type="number" value="10000" min="0" step="500" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div>
+        <label for="is-tasa" class="block text-sm font-medium text-slate-700 mb-1">Tipo de interés anual (%)</label>
+        <input id="is-tasa" type="number" value="5" min="0" max="100" step="0.25" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="is-plazo" class="block text-sm font-medium text-slate-700 mb-1">Plazo</label>
+          <input id="is-plazo" type="number" value="5" min="1" max="3650" step="1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="is-unidad" class="block text-sm font-medium text-slate-700 mb-1">Unidad</label>
+          <select id="is-unidad" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+            <option value="anos" selected>Años</option>
+            <option value="meses">Meses</option>
+            <option value="dias">Días</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="is-base-wrap" class="hidden">
+        <label for="is-base" class="block text-sm font-medium text-slate-700 mb-1">Base de cálculo en días</label>
+        <select id="is-base" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+          <option value="365" selected>Año civil (365 días)</option>
+          <option value="360">Año comercial (360 días)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Resultados -->
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-400 font-semibold">Capital Final</span>
+          <div id="is-res-final" class="text-2xl font-extrabold text-emerald-400 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Intereses Generados</span>
+          <div id="is-res-int" class="text-2xl font-extrabold text-emerald-600 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Extra si fuera Compuesto</span>
+          <div id="is-res-diff" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+        </div>
+      </div>
+
+      <!-- Fórmula sustituida -->
+      <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4">
+        <div class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">Fórmula aplicada</div>
+        <div id="is-formula" class="font-mono text-sm sm:text-base text-slate-900 break-words">—</div>
+      </div>
+
+      <!-- Barra proporción -->
+      <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+        <div class="flex justify-between text-xs font-semibold mb-2">
+          <span class="text-slate-700">Capital inicial (<span id="is-pct-cap">0%</span>)</span>
+          <span class="text-emerald-600">Intereses simples (<span id="is-pct-int">0%</span>)</span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden flex">
+          <div id="is-bar-cap" class="bg-slate-700 h-full transition-all duration-300" style="width: 80%"></div>
+          <div id="is-bar-int" class="bg-emerald-500 h-full transition-all duration-300" style="width: 20%"></div>
+        </div>
+      </div>
+
+      <!-- Tabla evolución -->
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-4">Evolución lineal vs interés compuesto</h3>
+        <div class="overflow-x-auto max-h-80 overflow-y-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200 sticky top-0">
+              <tr>
+                <th class="py-2.5 px-3">Periodo</th>
+                <th class="py-2.5 px-3 text-right">Interés Acum.</th>
+                <th class="py-2.5 px-3 text-right">Total Simple</th>
+                <th class="py-2.5 px-3 text-right">Equiv. Compuesto</th>
+              </tr>
+            </thead>
+            <tbody id="is-tabla" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido SEO -->
+  <section class="mt-10 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-4">
+    <h2 class="text-xl font-bold text-slate-900">Fórmula del interés simple y ejemplo práctico</h2>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      El <strong>interés simple</strong> es la forma más básica de calcular el rendimiento de un capital o el coste de un préstamo cuando no existe capitalización de intereses.
+    </p>
+    <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm font-mono text-slate-800 space-y-1">
+      <div><strong>I</strong> = C × r × t</div>
+      <div><strong>Capital final</strong> = C + I = C × (1 + r × t)</div>
+    </div>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      <strong>Ejemplo:</strong> 10.000 € al 5 % anual durante 5 años producen <strong>500 € cada año</strong> (2.500 € en total, llegando a 12.500 €). Si esos intereses se reinvirtieran año a año mediante <strong>interés compuesto</strong>, el capital final alcanzaría 12.762,82 €.
+    </p>
+    <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs sm:text-sm">
+      <a href="/calculadoras-financieras/interes-compuesto/" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 font-semibold hover:bg-emerald-100">Calculadora de interés compuesto →</a>
+      <a href="/calculadoras-financieras/deposito-plazo-fijo/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Depósito a plazo fijo →</a>
+      <a href="/calculadoras-financieras/cuenta-remunerada/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Cuenta remunerada →</a>
+    </div>
+  </section>
+</CalculadoraLayout>
+
+<script>
+  const fmtEur = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function actualizar() {
+    const capital = Math.max(0, Number((document.getElementById('is-capital') as HTMLInputElement).value) || 0);
+    const tasa = Math.max(0, Number((document.getElementById('is-tasa') as HTMLInputElement).value) || 0);
+    const plazo = Math.max(1, Number((document.getElementById('is-plazo') as HTMLInputElement).value) || 1);
+    const unidad = (document.getElementById('is-unidad') as HTMLSelectElement).value;
+    const base = Number((document.getElementById('is-base') as HTMLSelectElement).value) || 365;
+
+    document.getElementById('is-base-wrap')!.classList.toggle('hidden', unidad !== 'dias');
+
+    const r = tasa / 100;
+    const tAnos = unidad === 'anos' ? plazo : unidad === 'meses' ? plazo / 12 : plazo / base;
+    const intereses = capital * r * tAnos;
+    const finalSimple = capital + intereses;
+    const finalCompuesto = capital * Math.pow(1 + r, tAnos);
+    const diffComp = Math.max(0, finalCompuesto - finalSimple);
+
+    document.getElementById('is-res-final')!.textContent = fmtEur(finalSimple);
+    document.getElementById('is-res-int')!.textContent = fmtEur(intereses);
+    document.getElementById('is-res-diff')!.textContent = `+${fmtEur(diffComp)}`;
+
+    document.getElementById('is-formula')!.textContent =
+      `I = ${fmtEur(capital)} × ${r.toLocaleString('es-ES', { maximumFractionDigits: 4 })} × ${tAnos.toLocaleString('es-ES', { maximumFractionDigits: 4 })} años = ${fmtEur(intereses)}`;
+
+    const pctCap = finalSimple > 0 ? (capital / finalSimple) * 100 : 100;
+    const pctInt = 100 - pctCap;
+    document.getElementById('is-pct-cap')!.textContent = `${pctCap.toFixed(1)} %`;
+    document.getElementById('is-pct-int')!.textContent = `${pctInt.toFixed(1)} %`;
+    (document.getElementById('is-bar-cap') as HTMLElement).style.width = `${pctCap}%`;
+    (document.getElementById('is-bar-int') as HTMLElement).style.width = `${pctInt}%`;
+
+    const hitos: Array<{ label: string; t: number }> = [];
+    if (unidad === 'anos') {
+      const n = Math.min(60, Math.round(plazo));
+      for (let i = 1; i <= n; i++) hitos.push({ label: `Año ${i}`, t: i });
+    } else if (unidad === 'meses') {
+      if (plazo <= 60) {
+        const n = Math.round(plazo);
+        for (let i = 1; i <= n; i++) hitos.push({ label: `Mes ${i}`, t: i / 12 });
+      } else {
+        const anos = Math.min(60, Math.ceil(plazo / 12));
+        for (let i = 1; i <= anos; i++) {
+          const m = Math.min(plazo, i * 12);
+          hitos.push({ label: `Mes ${m}`, t: m / 12 });
+        }
+      }
+    } else {
+      const pasos = Math.min(12, Math.max(1, Math.round(plazo)));
+      for (let i = 1; i <= pasos; i++) {
+        const d = Math.round((plazo * i) / pasos);
+        hitos.push({ label: `Día ${d}`, t: d / base });
+      }
+    }
+
+    document.getElementById('is-tabla')!.innerHTML = hitos
+      .map((h) => {
+        const intH = capital * r * h.t;
+        const totSimple = capital + intH;
+        const totComp = capital * Math.pow(1 + r, h.t);
+        return `
+          <tr>
+            <td class="py-2 px-3 font-medium text-slate-700">${h.label}</td>
+            <td class="py-2 px-3 text-right text-emerald-600">+${fmtEur(intH)}</td>
+            <td class="py-2 px-3 text-right font-bold text-slate-900">${fmtEur(totSimple)}</td>
+            <td class="py-2 px-3 text-right text-slate-600">${fmtEur(totComp)}</td>
+          </tr>
+        `;
+      })
+      .join('');
+  }
+
+  ['is-capital', 'is-tasa', 'is-plazo', 'is-unidad', 'is-base'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+  actualizar();
+</script>
