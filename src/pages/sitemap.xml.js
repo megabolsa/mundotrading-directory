@@ -1,26 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { APIRoute } from 'astro';
 import rawData from '../data/assets.json';
 
 export const prerender = true;
-
-interface AssetItem {
-  slug?: string;
-  updatedAt?: string;
-}
-
-interface AssetsPayload {
-  generatedAt?: string;
-  assets?: AssetItem[];
-}
-
-interface SitemapEntry {
-  loc: string;
-  lastmod?: string;
-  changefreq?: 'daily' | 'weekly' | 'monthly' | 'yearly';
-  priority?: string;
-}
 
 const STATIC_EXTENSIONS = new Set(['.astro', '.md', '.mdx', '.html']);
 
@@ -56,8 +38,8 @@ const KNOWN_CORE_ROUTES = [
   '/mercados/dow-jones/',
 ];
 
-function escapeXml(value: string): string {
-  return value
+function escapeXml(value) {
+  return String(value)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -65,17 +47,17 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function normalizeRoute(route: string): string {
+function normalizeRoute(route) {
   const cleaned = route.replace(/\\/g, '/').replace(/\/+/g, '/').trim();
   if (!cleaned || cleaned === '/') return '/';
   const withLeading = cleaned.startsWith('/') ? cleaned : `/${cleaned}`;
   return withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
 }
 
-function discoverStaticRoutes(pagesDir: string): string[] {
-  const routes: string[] = [];
+function discoverStaticRoutes(pagesDir) {
+  const routes = [];
 
-  function walk(currentDir: string, relativeDir = ''): void {
+  function walk(currentDir, relativeDir = '') {
     const entries = fs.readdirSync(currentDir, { withFileTypes: true });
 
     for (const entry of entries) {
@@ -103,7 +85,7 @@ function discoverStaticRoutes(pagesDir: string): string[] {
       if (!STATIC_EXTENSIONS.has(ext)) continue;
 
       const withoutExt = relPath.slice(0, -ext.length);
-      let route: string;
+      let route;
 
       if (withoutExt === 'index') {
         route = '/';
@@ -124,7 +106,7 @@ function discoverStaticRoutes(pagesDir: string): string[] {
   return routes;
 }
 
-function getMetadata(route: string, marketLastmod: string): Omit<SitemapEntry, 'loc'> {
+function getMetadata(route, marketLastmod) {
   if (route === '/') {
     return { lastmod: marketLastmod, changefreq: 'daily', priority: '1.0' };
   }
@@ -149,7 +131,7 @@ function getMetadata(route: string, marketLastmod: string): Omit<SitemapEntry, '
   return { changefreq: 'weekly', priority: '0.7' };
 }
 
-function renderUrlTag(entry: SitemapEntry): string {
+function renderUrlTag(entry) {
   const parts = [`<loc>${escapeXml(entry.loc)}</loc>`];
   if (entry.lastmod) parts.push(`<lastmod>${escapeXml(entry.lastmod)}</lastmod>`);
   if (entry.changefreq) parts.push(`<changefreq>${entry.changefreq}</changefreq>`);
@@ -157,14 +139,13 @@ function renderUrlTag(entry: SitemapEntry): string {
   return `  <url>${parts.join('')}</url>`;
 }
 
-export const GET: APIRoute = async ({ site }) => {
+export async function GET({ site }) {
   const baseUrl = site ? site.toString().replace(/\/+$/, '') : 'https://mundotrading.net';
-  const payload = rawData as AssetsPayload;
-  const marketLastmod = payload.generatedAt || new Date().toISOString();
-  const assets = Array.isArray(payload.assets) ? payload.assets : [];
+  const marketLastmod = rawData?.generatedAt || new Date().toISOString();
+  const assets = Array.isArray(rawData?.assets) ? rawData.assets : [];
 
   const pagesDir = path.resolve(process.cwd(), 'src', 'pages');
-  let staticRoutes: string[] = [];
+  let staticRoutes = [];
 
   try {
     if (fs.existsSync(pagesDir)) {
@@ -174,7 +155,7 @@ export const GET: APIRoute = async ({ site }) => {
     staticRoutes = [];
   }
 
-  const entryMap = new Map<string, SitemapEntry>();
+  const entryMap = new Map();
 
   // 1. Todas las rutas estáticas detectadas automáticamente en src/pages/
   //    (calculadoras, ETFs, mercados y cualquier otra sección nueva)
@@ -231,4 +212,4 @@ ${entries.map(renderUrlTag).join('\n')}
       'Content-Type': 'application/xml; charset=utf-8',
     },
   });
-};
+}
