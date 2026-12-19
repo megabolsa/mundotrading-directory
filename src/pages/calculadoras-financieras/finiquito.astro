@@ -1,0 +1,295 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Qué diferencia hay entre finiquito e indemnización por despido?',
+    respuesta: 'El finiquito liquida los importes que ya has generado y aún no has cobrado al terminar la relación laboral (días trabajados del último mes, vacaciones no disfrutadas y parte proporcional de pagas extras). Se cobra siempre, incluso en baja voluntaria. La indemnización, en cambio, es una compensación adicional que solo corresponde en determinados tipos de despido.'
+  },
+  {
+    pregunta: '¿Cómo se calculan las pagas extras en el finiquito?',
+    respuesta: 'Si cobras en 12 pagas (extras prorrateadas), ya las percibes cada mes y no se añade nada extra en el finiquito. Si tienes 14 pagas, se suma la parte proporcional devengada de cada paga extra según si su devengo es semestral (6 meses) o anual (12 meses).'
+  },
+  {
+    pregunta: '¿El finiquito lleva retención de IRPF y cotización a la Seguridad Social?',
+    respuesta: 'Sí. Los salarios pendientes, las vacaciones no disfrutadas y las pagas extras tributan como rendimientos del trabajo y cotizan a la Seguridad Social según los porcentajes de tu nómina. Puedes ajustar ambos porcentajes en la calculadora para aproximar el neto a percibir.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Finiquito Online en España | MundoTrading"
+  description="Calcula tu finiquito paso a paso: días trabajados del mes, vacaciones no disfrutadas, pagas extras prorrateadas, descuentos y líquido neto estimado tras IRPF y Seguridad Social."
+  slug="finiquito"
+  h1="Calculadora de Finiquito"
+  subtitle="Estima el importe bruto y neto de tu liquidación al finalizar un contrato: días trabajados del mes, vacaciones pendientes y pagas extras proporcionales."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario -->
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Datos laborales</h2>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="fq-bruto" class="block text-sm font-medium text-slate-700 mb-1">Salario bruto anual (€)</label>
+          <input id="fq-bruto" type="number" value="24000" min="0" step="500" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="fq-pagas" class="block text-sm font-medium text-slate-700 mb-1">Nº de pagas</label>
+          <select id="fq-pagas" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+            <option value="14" selected>14 pagas (extras aparte)</option>
+            <option value="12">12 pagas (prorrateadas)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label for="fq-dias-mes" class="block text-sm font-medium text-slate-700 mb-1">Días mes trab.</label>
+          <input id="fq-dias-mes" type="number" value="15" min="0" max="31" step="1" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="fq-total-mes" class="block text-sm font-medium text-slate-700 mb-1">Días del mes</label>
+          <select id="fq-total-mes" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+            <option value="30" selected>30</option>
+            <option value="31">31</option>
+            <option value="28">28</option>
+            <option value="29">29</option>
+          </select>
+        </div>
+        <div>
+          <label for="fq-base" class="block text-sm font-medium text-slate-700 mb-1">Base anual</label>
+          <select id="fq-base" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+            <option value="365" selected>365 días</option>
+            <option value="360">360 días</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="fq-vac" class="block text-sm font-medium text-slate-700 mb-1">Días de vacaciones pendientes</label>
+        <input id="fq-vac" type="number" value="5" min="-30" max="60" step="0.5" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        <p class="text-xs text-slate-500 mt-1">Usa un número negativo si disfrutaste más días de los generados.</p>
+      </div>
+
+      <details class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs">
+        <summary class="font-semibold text-slate-700 cursor-pointer">¿No sabes tus vacaciones pendientes? Calcúlalas aquí</summary>
+        <div class="grid grid-cols-3 gap-2 mt-3">
+          <div>
+            <label for="fq-vac-anual" class="block text-slate-600 mb-1">Vac./año</label>
+            <input id="fq-vac-anual" type="number" value="30" min="1" max="60" class="w-full px-2 py-1.5 border border-slate-300 rounded bg-white" />
+          </div>
+          <div>
+            <label for="fq-vac-trab" class="block text-slate-600 mb-1">Días año trab.</label>
+            <input id="fq-vac-trab" type="number" value="120" min="0" max="365" class="w-full px-2 py-1.5 border border-slate-300 rounded bg-white" />
+          </div>
+          <div>
+            <label for="fq-vac-disf" class="block text-slate-600 mb-1">Ya disfrut.</label>
+            <input id="fq-vac-disf" type="number" value="5" min="0" max="60" class="w-full px-2 py-1.5 border border-slate-300 rounded bg-white" />
+          </div>
+        </div>
+        <button id="fq-btn-vac" type="button" class="mt-2 px-3 py-1.5 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700 transition-colors">
+          Aplicar días calculados
+        </button>
+      </details>
+
+      <!-- Pagas extras (solo si 14 pagas) -->
+      <div id="fq-extras-wrap" class="space-y-3 border-t border-slate-100 pt-3">
+        <div>
+          <label for="fq-devengo" class="block text-sm font-medium text-slate-700 mb-1">Devengo de pagas extras</label>
+          <select id="fq-devengo" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+            <option value="semestral" selected>Semestral (6 meses cada paga)</option>
+            <option value="anual">Anual (12 meses cada paga)</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="fq-extra1" class="block text-xs font-medium text-slate-700 mb-1">Días deveng. Paga Verano</label>
+            <input id="fq-extra1" type="number" value="120" min="0" max="365" step="1" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="fq-extra2" class="block text-xs font-medium text-slate-700 mb-1">Días deveng. Paga Navidad</label>
+            <input id="fq-extra2" type="number" value="0" min="0" max="365" step="1" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+      </div>
+      <div id="fq-prorrateadas-note" class="hidden bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-xs text-emerald-800">
+        Con <strong>12 pagas</strong> las extras ya están prorrateadas dentro de tu sueldo mensual.
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
+        <div>
+          <label for="fq-otros" class="block text-xs font-medium text-slate-700 mb-1">Otros cobros brutos (€)</label>
+          <input id="fq-otros" type="number" value="0" min="0" step="50" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="fq-desc" class="block text-xs font-medium text-slate-700 mb-1">Descuentos netos (€)</label>
+          <input id="fq-desc" type="number" value="0" min="0" step="50" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-500 -mt-2">Otros: horas extra o bonus. Descuentos: anticipos o penalización por falta de preaviso.</p>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="fq-ss" class="block text-xs font-medium text-slate-700 mb-1">Seguridad Social aprox. (%)</label>
+          <input id="fq-ss" type="number" value="6.5" min="0" max="20" step="0.1" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="fq-irpf" class="block text-xs font-medium text-slate-700 mb-1">Retención IRPF (%)</label>
+          <input id="fq-irpf" type="number" value="15" min="0" max="50" step="0.5" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Resultados -->
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-400 font-semibold">Líquido Neto Estimado</span>
+          <div id="fq-res-neto" class="text-2xl font-extrabold text-emerald-400 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Finiquito Bruto</span>
+          <div id="fq-res-bruto" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Retenciones (SS + IRPF)</span>
+          <div id="fq-res-ret" class="text-2xl font-extrabold text-rose-600 mt-1">—</div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-4">Desglose de conceptos del finiquito</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Concepto</th>
+                <th class="py-2.5 px-3 text-right">Importe</th>
+              </tr>
+            </thead>
+            <tbody id="fq-tabla" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs sm:text-sm text-slate-600">
+        <strong>Nota:</strong> este cálculo estima exclusivamente el <strong>finiquito</strong> (salarios y derechos ya devengados). Si se trata de un despido con derecho a <strong>indemnización</strong>, dicha indemnización se suma aparte según el tipo de despido, convenio y antigüedad.
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido SEO -->
+  <section class="mt-10 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-4">
+    <h2 class="text-xl font-bold text-slate-900">Cómo se calcula un finiquito paso a paso</h2>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      El <strong>finiquito</strong> es el documento que recoge todas las cantidades pendientes de cobro al extinguirse un contrato laboral. Para revisarlo antes de firmarlo conviene sumar estos tres bloques principales:
+    </p>
+    <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm font-mono text-slate-800 space-y-1">
+      <div><strong>Días del mes</strong> = (Salario bruto mensual ÷ Días del mes) × Días trabajados</div>
+      <div><strong>Vacaciones pendientes</strong> = (Salario bruto anual ÷ 365) × Días de vacaciones sin disfrutar</div>
+      <div><strong>Cada paga extra</strong> = Importe paga extra × (Días devengados ÷ Días del periodo de devengo)</div>
+    </div>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      Si presentas una baja voluntaria sin cumplir los días de preaviso exigidos por tu convenio colectivo, la empresa suele descontar los días no preavisados en el propio ajuste final de la liquidación.
+    </p>
+    <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs sm:text-sm">
+      <a href="/calculadoras-financieras/sueldo-neto/" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 font-semibold hover:bg-emerald-100">Calculadora de sueldo neto →</a>
+      <a href="/calculadoras-financieras/irpf-espana/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">IRPF España →</a>
+      <a href="/calculadoras-financieras/fondo-emergencia/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Fondo de emergencia →</a>
+    </div>
+  </section>
+</CalculadoraLayout>
+
+<script>
+  const fmtEur = (n: number) =>
+    n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function actualizar() {
+    const brutoAnual = Math.max(0, Number((document.getElementById('fq-bruto') as HTMLInputElement).value) || 0);
+    const numPagas = Number((document.getElementById('fq-pagas') as HTMLSelectElement).value) || 14;
+    const diasMesTrab = Math.max(0, Number((document.getElementById('fq-dias-mes') as HTMLInputElement).value) || 0);
+    const totalDiasMes = Number((document.getElementById('fq-total-mes') as HTMLSelectElement).value) || 30;
+    const baseAnual = Number((document.getElementById('fq-base') as HTMLSelectElement).value) || 365;
+    const vacPend = Number((document.getElementById('fq-vac') as HTMLInputElement).value) || 0;
+    const devengo = (document.getElementById('fq-devengo') as HTMLSelectElement).value;
+    const extra1Dias = Math.max(0, Number((document.getElementById('fq-extra1') as HTMLInputElement).value) || 0);
+    const extra2Dias = Math.max(0, Number((document.getElementById('fq-extra2') as HTMLInputElement).value) || 0);
+    const otrosBruto = Math.max(0, Number((document.getElementById('fq-otros') as HTMLInputElement).value) || 0);
+    const descNeto = Math.max(0, Number((document.getElementById('fq-desc') as HTMLInputElement).value) || 0);
+    const ssPct = Math.min(25, Math.max(0, Number((document.getElementById('fq-ss') as HTMLInputElement).value) || 0));
+    const irpfPct = Math.min(55, Math.max(0, Number((document.getElementById('fq-irpf') as HTMLInputElement).value) || 0));
+
+    const sinExtras = numPagas === 12;
+    document.getElementById('fq-extras-wrap')!.classList.toggle('hidden', sinExtras);
+    document.getElementById('fq-prorrateadas-note')!.classList.toggle('hidden', !sinExtras);
+
+    const sueldoMensual = brutoAnual / numPagas;
+    const salarioDiario = brutoAnual / baseAnual;
+    const impDiasMes = (sueldoMensual / totalDiasMes) * diasMesTrab;
+    const impVac = salarioDiario * vacPend;
+
+    let impExtra1 = 0;
+    let impExtra2 = 0;
+    if (!sinExtras) {
+      const denom = devengo === 'semestral' ? baseAnual / 2 : baseAnual;
+      impExtra1 = sueldoMensual * Math.min(1, extra1Dias / denom);
+      impExtra2 = sueldoMensual * Math.min(1, extra2Dias / denom);
+    }
+
+    const totalBruto = impDiasMes + impVac + impExtra1 + impExtra2 + otrosBruto;
+    const baseRet = Math.max(0, totalBruto);
+    const retSS = baseRet * (ssPct / 100);
+    const retIRPF = baseRet * (irpfPct / 100);
+    const totalRet = retSS + retIRPF;
+    const netoTotal = totalBruto - totalRet - descNeto;
+
+    document.getElementById('fq-res-neto')!.textContent = fmtEur(netoTotal);
+    document.getElementById('fq-res-bruto')!.textContent = fmtEur(totalBruto);
+    document.getElementById('fq-res-ret')!.textContent = `-${fmtEur(totalRet)}`;
+
+    const rows = [
+      { label: `Días trabajados del mes (${diasMesTrab} / ${totalDiasMes})`, val: fmtEur(impDiasMes), cls: 'text-slate-800' },
+      { label: `Vacaciones pendientes (${vacPend} días)`, val: `${impVac < 0 ? '' : '+'}${fmtEur(impVac)}`, cls: impVac >= 0 ? 'text-emerald-700' : 'text-rose-600' },
+      ...(!sinExtras
+        ? [
+            { label: `Paga extra de verano proporcional (${extra1Dias} días)`, val: `+${fmtEur(impExtra1)}`, cls: 'text-slate-800' },
+            { label: `Paga extra de navidad proporcional (${extra2Dias} días)`, val: `+${fmtEur(impExtra2)}`, cls: 'text-slate-800' }
+          ]
+        : []),
+      ...(otrosBruto > 0 ? [{ label: 'Otros conceptos brutos pendientes', val: `+${fmtEur(otrosBruto)}`, cls: 'text-slate-800' }] : []),
+      { label: 'Total finiquito bruto', val: fmtEur(totalBruto), cls: 'font-bold text-slate-900' },
+      { label: `Cotización Seguridad Social estimada (${ssPct.toFixed(1)} %)`, val: `-${fmtEur(retSS)}`, cls: 'text-rose-600' },
+      { label: `Retención IRPF estimada (${irpfPct.toFixed(1)} %)`, val: `-${fmtEur(retIRPF)}`, cls: 'text-rose-600' },
+      ...(descNeto > 0 ? [{ label: 'Descuentos netos (anticipos / preaviso)', val: `-${fmtEur(descNeto)}`, cls: 'text-rose-600' }] : []),
+      { label: 'Líquido neto estimado a percibir', val: fmtEur(netoTotal), cls: netoTotal >= 0 ? 'font-extrabold text-emerald-700' : 'font-extrabold text-rose-700' }
+    ];
+
+    document.getElementById('fq-tabla')!.innerHTML = rows
+      .map(
+        (r) => `
+          <tr>
+            <td class="py-2.5 px-3 text-slate-700">${r.label}</td>
+            <td class="py-2.5 px-3 text-right ${r.cls}">${r.val}</td>
+          </tr>
+        `
+      )
+      .join('');
+  }
+
+  document.getElementById('fq-btn-vac')?.addEventListener('click', () => {
+    const vacAnual = Math.max(0, Number((document.getElementById('fq-vac-anual') as HTMLInputElement).value) || 30);
+    const diasTrab = Math.max(0, Number((document.getElementById('fq-vac-trab') as HTMLInputElement).value) || 0);
+    const disfrut = Math.max(0, Number((document.getElementById('fq-vac-disf') as HTMLInputElement).value) || 0);
+    const baseAnual = Number((document.getElementById('fq-base') as HTMLSelectElement).value) || 365;
+    const pendientes = Math.round(((vacAnual * (diasTrab / baseAnual)) - disfrut) * 2) / 2;
+    (document.getElementById('fq-vac') as HTMLInputElement).value = String(pendientes);
+    actualizar();
+  });
+
+  ['fq-bruto', 'fq-pagas', 'fq-dias-mes', 'fq-total-mes', 'fq-base', 'fq-vac', 'fq-devengo', 'fq-extra1', 'fq-extra2', 'fq-otros', 'fq-desc', 'fq-ss', 'fq-irpf'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+  actualizar();
+</script>
