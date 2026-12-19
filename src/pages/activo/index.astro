@@ -2,6 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import rawData from "../../data/assets.json";
 import { MERCADOS_SEO, MERCADOS_ORDER, type MarketFilterKey } from "../../data/mercados";
+import { CALCULADORAS } from "../../data/calculadoras";
 
 interface Asset {
   ticker: string;
@@ -32,6 +33,17 @@ interface Asset {
 const assets = ((rawData.assets || []) as Asset[]).slice().sort((a, b) =>
   a.name.localeCompare(b.name, "es")
 );
+
+const generatedAt = rawData.generatedAt || undefined;
+const updatedDateObj = generatedAt ? new Date(generatedAt) : null;
+const updatedLabel = updatedDateObj
+  ? updatedDateObj.toLocaleString("es-ES", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "Europe/Madrid"
+    })
+  : null;
 
 const totalCount = assets.length;
 const etfCount = assets.filter((a) => Boolean(a.isEtf)).length;
@@ -86,11 +98,43 @@ function getPrimaryMarketLabel(a: Asset): string {
   return a.index || "Acción";
 }
 
+const marketCounts = MERCADOS_ORDER.map((slug) => {
+  const cfg = MERCADOS_SEO[slug];
+  const count = assets.filter((a) => !a.isEtf && Boolean(a[cfg.filterKey as MarketFilterKey])).length;
+  return {
+    slug,
+    name: cfg.name,
+    shortName: cfg.shortName,
+    count
+  };
+}).filter((m) => m.count > 0);
+
 const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https://mundotrading.net";
 const canonicalPath = "/activo/";
 const canonicalUrl = siteUrl + canonicalPath;
-const pageTitle = "Directorio de Activos: Acciones y ETFs | MundoTrading";
-const metaDescription = `Explora las ${totalCount} fichas de acciones y ETFs en MundoTrading. Filtra por mercado o busca por ticker para consultar cotizaciones, gráficos, PER y dividendos.`;
+
+const pageTitle = `Todas las Acciones y ETFs (${totalCount}): Cotizaciones, PER y Dividendos | MundoTrading`;
+const metaDescription = `Directorio actualizado con ${stockCount} acciones y ${etfCount} ETFs de España, Europa y EE. UU. Busca por ticker y consulta precios, gráficos de velas, PER y dividendos.`;
+
+const faqs = [
+  {
+    pregunta: "¿Qué acciones y ETFs incluye el directorio de MundoTrading?",
+    respuesta: `El directorio reúne actualmente ${totalCount} fichas (${stockCount} acciones y ${etfCount} ETFs) de los principales índices de España, Europa y Estados Unidos, como IBEX 35, Mercado Continuo, Euro Stoxx 50, DAX 40, CAC 40, FTSE MIB, FTSE 100, Nasdaq 100 y Dow Jones 30.`
+  },
+  {
+    pregunta: "¿Cómo buscar una empresa o un ETF concreto?",
+    respuesta: "Puedes escribir el nombre de la compañía, el ticker bursátil (por ejemplo, SAN.MC, AAPL o SMH) o el índice en el buscador superior, y combinarlo con los botones de filtro por mercado o tipo de activo."
+  },
+  {
+    pregunta: "¿Qué datos ofrece cada ficha individual de activo?",
+    respuesta: "Cada ficha incluye cotización actualizada, variación diaria, gráfico histórico de velas japonesas por plazos, rentabilidad acumulada (7 días a 5 años), ratios fundamentales (PER, dividendo, capitalización, ROE, BPA) y en acciones un simulador rápido de dividendos."
+  }
+];
+
+const topAssetsForSchema = assets
+  .slice()
+  .sort((a, b) => (b.marketCap || 0) - (a.marketCap || 0))
+  .slice(0, 30);
 
 const breadcrumbSchema = {
   "@context": "https://schema.org",
@@ -108,7 +152,30 @@ const collectionSchema = {
   description: metaDescription,
   url: canonicalUrl,
   inLanguage: "es",
-  numberOfItems: totalCount
+  ...(generatedAt ? { dateModified: generatedAt } : {}),
+  mainEntity: {
+    "@type": "ItemList",
+    numberOfItems: totalCount,
+    itemListElement: topAssetsForSchema.map((a, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: `${a.name} (${a.ticker})`,
+      url: `${siteUrl}/activo/${a.slug}/`
+    }))
+  }
+};
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((f) => ({
+    "@type": "Question",
+    name: f.pregunta,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: f.respuesta
+    }
+  }))
 };
 
 const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
@@ -118,6 +185,7 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
   <Fragment slot="head">
     <script type="application/ld+json" set:html={safeJson(breadcrumbSchema)} />
     <script type="application/ld+json" set:html={safeJson(collectionSchema)} />
+    <script type="application/ld+json" set:html={safeJson(faqSchema)} />
   </Fragment>
 
   <section class="bg-slate-900 text-white py-10 border-b border-slate-800">
@@ -128,18 +196,27 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
         <span class="text-slate-200 font-medium" aria-current="page">Activos</span>
       </nav>
 
-      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-        Directorio de Activos
-      </h1>
-      <p class="text-slate-300 mt-2 text-sm sm:text-base max-w-3xl">
-        Consulta las {totalCount} fichas individuales de MundoTrading ({stockCount} acciones y {etfCount} ETFs). Busca por nombre o ticker y filtra por índice bursátil para acceder a sus gráficos, ratios y dividendos.
-      </p>
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div class="max-w-3xl">
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+            Directorio de Acciones y ETFs
+          </h1>
+          <p class="text-slate-300 mt-2 text-sm sm:text-base leading-relaxed">
+            Accede a las <strong>{totalCount} fichas individuales</strong> de MundoTrading ({stockCount} acciones y {etfCount} ETFs) de bolsas de España, Europa y Estados Unidos. Filtra por índice o busca por ticker para consultar cotizaciones, gráficos de velas, PER y dividendos.
+          </p>
+        </div>
+        {updatedLabel && (
+          <div class="text-xs text-slate-400 shrink-0">
+            Actualizado: <time datetime={generatedAt}>{updatedLabel}</time>
+          </div>
+        )}
+      </div>
     </div>
   </section>
 
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
     <!-- Buscador y filtros -->
-    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+    <section aria-label="Buscador y filtros de activos" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
       <div class="flex flex-col sm:flex-row gap-3">
         <div class="flex-1">
           <label for="asset-search" class="sr-only">Buscar acción o ETF</label>
@@ -180,23 +257,32 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
         >
           ETFs ({etfCount})
         </button>
-        {MERCADOS_ORDER.map((slug) => (
+        {marketCounts.map((m) => (
           <button
             type="button"
-            data-filter={slug}
+            data-filter={m.slug}
             aria-pressed="false"
             class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
           >
-            {MERCADOS_SEO[slug].shortName}
+            {m.shortName}
           </button>
         ))}
       </div>
-    </div>
+    </section>
 
     <!-- Tabla completa sin max-h ni sticky -->
-    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+    <section aria-labelledby="tabla-activos-heading" class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-4 sm:px-6 py-4 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="tabla-activos-heading" class="text-base sm:text-lg font-bold text-slate-900">
+          Listado completo de cotizaciones ({totalCount} activos)
+        </h2>
+        <span class="text-xs text-slate-500">Ordenado alfabéticamente · Datos orientativos</span>
+      </div>
       <div class="overflow-x-auto">
         <table class="w-full text-sm text-left border-collapse">
+          <caption class="sr-only">
+            Tabla con todas las acciones y ETFs de MundoTrading, incluyendo ticker, mercado, precio, variación diaria, rentabilidad por dividendo y rentabilidad a 12 meses.
+          </caption>
           <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200">
             <tr>
               <th scope="col" class="py-3 px-4">Activo</th>
@@ -284,7 +370,55 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
       <div id="asset-empty" class="hidden py-10 text-center text-sm text-slate-500">
         No se encontraron activos que coincidan con tu búsqueda.
       </div>
-    </div>
+    </section>
+
+    <!-- Enlazado interno por mercado y secciones -->
+    <section aria-labelledby="explorar-mercados-heading" class="pt-4 border-t border-slate-200 space-y-4">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="explorar-mercados-heading" class="text-xl font-bold text-slate-900">
+          Explorar por índice bursátil y herramienta
+        </h2>
+        <a href="/calculadoras-financieras/" class="text-sm font-semibold text-emerald-700 hover:underline">
+          Ver las {CALCULADORAS.length} calculadoras →
+        </a>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {marketCounts.map((m) => (
+          <a
+            href={`/mercados/${m.slug}/`}
+            class="bg-white border border-slate-200 hover:border-emerald-500 rounded-xl p-3.5 shadow-sm transition-colors flex flex-col justify-between"
+          >
+            <span class="font-bold text-sm text-slate-900">{m.shortName}</span>
+            <span class="text-xs text-slate-500 mt-1">{m.count} valores →</span>
+          </a>
+        ))}
+        <a
+          href="/etfs/"
+          class="bg-amber-50/70 border border-amber-200 hover:border-amber-500 rounded-xl p-3.5 shadow-sm transition-colors flex flex-col justify-between"
+        >
+          <span class="font-bold text-sm text-amber-900">Catálogo de ETFs</span>
+          <span class="text-xs text-amber-800 mt-1">{etfCount} fondos →</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Preguntas frecuentes -->
+    <section aria-labelledby="faq-activo-heading" class="space-y-3">
+      <h2 id="faq-activo-heading" class="text-xl font-bold text-slate-900">
+        Preguntas frecuentes sobre el directorio de activos
+      </h2>
+      {faqs.map((faq) => (
+        <details class="group bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+          <summary class="font-semibold text-slate-900 cursor-pointer list-none flex items-center justify-between gap-4 text-sm sm:text-base">
+            <span>{faq.pregunta}</span>
+            <span class="text-emerald-600 font-bold text-lg group-open:rotate-45 transition-transform shrink-0" aria-hidden="true">+</span>
+          </summary>
+          <p class="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+            {faq.respuesta}
+          </p>
+        </details>
+      ))}
+    </section>
   </div>
 
   <script>
