@@ -1,0 +1,207 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Cómo se calcula la rentabilidad real de una acción en bolsa?',
+    respuesta: 'No basta con restar el precio de compra al de venta. La rentabilidad real suma los dividendos cobrados y resta las comisiones de compra y venta (y los impuestos sobre las ganancias y dividendos) para compararla con el coste total desembolsado.'
+  },
+  {
+    pregunta: '¿Qué diferencia hay entre rentabilidad total y rentabilidad anualizada (TAE/CAGR)?',
+    respuesta: 'La rentabilidad total mide cuánto has ganado desde el inicio hasta la venta sin importar cuánto tiempo pasó. La rentabilidad anualizada (TAE o CAGR) convierte esa ganancia a un ritmo anual equivalente para poder comparar operaciones de distinta duración.'
+  },
+  {
+    pregunta: '¿Se pagan impuestos si la venta genera pérdidas?',
+    respuesta: 'No. Si la operación termina en minusvalía de precio, no se genera impuesto por la ganancia patrimonial (y esas pérdidas pueden compensarse con otras ganancias según las reglas fiscales aplicables). Los dividendos cobrados sí suelen llevar su propia tributación, que esta calculadora refleja de forma estimada.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Rentabilidad de una Acción de Bolsa | MundoTrading"
+  description="Calcula la ganancia o pérdida real de comprar y vender acciones. Incluye comisiones de compra y venta, dividendos cobrados, impuestos y rentabilidad anualizada."
+  slug="rentabilidad-accion"
+  h1="Calculadora de Rentabilidad de una Acción de Bolsa"
+  subtitle="Simula el resultado neto de tu operación incluyendo comisiones del bróker, dividendos percibidos, impuestos y rentabilidad anualizada."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario -->
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Datos de la operación</h2>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="ra-compra" class="block text-sm font-medium text-slate-700 mb-1">Precio compra (€)</label>
+          <input id="ra-compra" type="number" value="15" min="0.01" step="0.1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="ra-venta" class="block text-sm font-medium text-slate-700 mb-1">Precio venta (€)</label>
+          <input id="ra-venta" type="number" value="19.50" min="0" step="0.1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="ra-acciones" class="block text-sm font-medium text-slate-700 mb-1">Nº de acciones</label>
+          <input id="ra-acciones" type="number" value="200" min="1" step="1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="ra-anos" class="block text-sm font-medium text-slate-700 mb-1">Duración (años)</label>
+          <input id="ra-anos" type="number" value="2" min="0.01" max="60" step="0.25" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="ra-com-compra" class="block text-sm font-medium text-slate-700 mb-1">Comisión compra (€)</label>
+          <input id="ra-com-compra" type="number" value="5" min="0" step="0.5" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="ra-com-venta" class="block text-sm font-medium text-slate-700 mb-1">Comisión venta (€)</label>
+          <input id="ra-com-venta" type="number" value="5" min="0" step="0.5" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="ra-div" class="block text-sm font-medium text-slate-700 mb-1">Dividendos brutos (€)</label>
+          <input id="ra-div" type="number" value="120" min="0" step="10" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="ra-irpf" class="block text-sm font-medium text-slate-700 mb-1">IRPF estimado (%)</label>
+          <input id="ra-irpf" type="number" value="19" min="0" max="50" step="0.5" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+      <p class="text-xs text-slate-500">Si existen minusvalías en la venta, no se estima impuesto sobre la pérdida ni compensación fiscal automática.</p>
+    </div>
+
+    <!-- Resultados -->
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-400 font-semibold">Beneficio / Pérdida Neta</span>
+          <div id="ra-res-neto" class="text-2xl font-extrabold text-emerald-400 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Rentabilidad Neta (%)</span>
+          <div id="ra-res-pct" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Anualizada Neta (TAE)</span>
+          <div id="ra-res-tae" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+        </div>
+      </div>
+
+      <!-- Desglose detallado -->
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-4">Desglose completo de la operación</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Concepto</th>
+                <th class="py-2.5 px-3 text-right">Importe</th>
+              </tr>
+            </thead>
+            <tbody id="ra-tabla" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido SEO -->
+  <section class="mt-10 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-4">
+    <h2 class="text-xl font-bold text-slate-900">Fórmula para calcular la rentabilidad de una acción</h2>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      Para conocer la rentabilidad verdadera de una inversión en bolsa conviene tener en cuenta los cuatro factores que afectan a tu bolsillo: <strong>variación de cotización</strong>, <strong>dividendos cobrados</strong>, <strong>comisiones del bróker</strong> e <strong>impuestos</strong>.
+    </p>
+    <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm font-mono text-slate-800 space-y-1">
+      <div><strong>Coste total</strong> = (Precio compra × Nº acciones) + Comisión compra</div>
+      <div><strong>Beneficio bruto</strong> = (Precio venta × Nº acciones − Comisión venta) + Dividendos − Coste total</div>
+      <div><strong>Rentabilidad (%)</strong> = (Beneficio ÷ Coste total) × 100</div>
+    </div>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      Si has mantenido las acciones durante varios años, la <strong>rentabilidad anualizada (CAGR)</strong> permite comparar esa operación frente a otras alternativas como un depósito bancario, un ETF indexado o una vivienda en alquiler.
+    </p>
+    <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs sm:text-sm">
+      <a href="/calculadoras-financieras/rentabilidad-dividendo/" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 font-semibold hover:bg-emerald-100">Rentabilidad por dividendo →</a>
+      <a href="/calculadoras-financieras/van-tir/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Calculadora VAN y TIR →</a>
+      <a href="/mercados/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Cotizaciones en directo →</a>
+    </div>
+  </section>
+</CalculadoraLayout>
+
+<script>
+  const fmtEur = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtPct = (n: number) => `${n > 0 ? '+' : ''}${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
+
+  function actualizar() {
+    const compra = Math.max(0, Number((document.getElementById('ra-compra') as HTMLInputElement).value) || 0);
+    const venta = Math.max(0, Number((document.getElementById('ra-venta') as HTMLInputElement).value) || 0);
+    const acciones = Math.max(0, Number((document.getElementById('ra-acciones') as HTMLInputElement).value) || 0);
+    const anos = Math.max(0.01, Number((document.getElementById('ra-anos') as HTMLInputElement).value) || 1);
+    const comCompra = Math.max(0, Number((document.getElementById('ra-com-compra') as HTMLInputElement).value) || 0);
+    const comVenta = Math.max(0, Number((document.getElementById('ra-com-venta') as HTMLInputElement).value) || 0);
+    const dividendos = Math.max(0, Number((document.getElementById('ra-div') as HTMLInputElement).value) || 0);
+    const irpf = Math.min(100, Math.max(0, Number((document.getElementById('ra-irpf') as HTMLInputElement).value) || 0));
+
+    const importeCompra = compra * acciones;
+    const importeVenta = venta * acciones;
+    const costeTotal = importeCompra + comCompra;
+    const ingresoVenta = importeVenta - comVenta;
+    const plusvalia = ingresoVenta - costeTotal;
+    const beneficioBruto = plusvalia + dividendos;
+
+    const impPlusvalia = plusvalia > 0 ? plusvalia * (irpf / 100) : 0;
+    const impDiv = dividendos * (irpf / 100);
+    const impuestosTotales = impPlusvalia + impDiv;
+    const beneficioNeto = beneficioBruto - impuestosTotales;
+
+    const rentBruta = costeTotal > 0 ? (beneficioBruto / costeTotal) * 100 : 0;
+    const rentNeta = costeTotal > 0 ? (beneficioNeto / costeTotal) * 100 : 0;
+    const factorFinal = costeTotal > 0 ? 1 + rentNeta / 100 : 0;
+    const taeNeta = factorFinal > 0 ? (Math.pow(factorFinal, 1 / anos) - 1) * 100 : null;
+
+    const netoEl = document.getElementById('ra-res-neto')!;
+    netoEl.textContent = `${beneficioNeto > 0 ? '+' : ''}${fmtEur(beneficioNeto)}`;
+    netoEl.className = `text-2xl font-extrabold mt-1 ${beneficioNeto >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+    const pctEl = document.getElementById('ra-res-pct')!;
+    pctEl.textContent = fmtPct(rentNeta);
+    pctEl.className = `text-2xl font-extrabold mt-1 ${rentNeta >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+    const taeEl = document.getElementById('ra-res-tae')!;
+    taeEl.textContent = taeNeta !== null ? fmtPct(taeNeta) : 'N/D';
+    taeEl.className = `text-2xl font-extrabold mt-1 ${taeNeta !== null && taeNeta >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+    const rows = [
+      { label: 'Importe compra acciones (sin comisión)', val: fmtEur(importeCompra), cls: 'text-slate-700' },
+      { label: 'Comisiones totales (compra + venta)', val: `-${fmtEur(comCompra + comVenta)}`, cls: 'text-slate-600' },
+      { label: 'Coste total de entrada', val: fmtEur(costeTotal), cls: 'font-semibold text-slate-900' },
+      { label: 'Importe bruto de venta', val: fmtEur(importeVenta), cls: 'text-slate-700' },
+      { label: 'Plusvalía / minusvalía de precio (tras comisiones)', val: `${plusvalia > 0 ? '+' : ''}${fmtEur(plusvalia)}`, cls: plusvalia >= 0 ? 'text-emerald-600 font-semibold' : 'text-rose-600 font-semibold' },
+      { label: 'Dividendos brutos cobrados', val: `+${fmtEur(dividendos)}`, cls: 'text-emerald-600' },
+      { label: `Beneficio total bruto (${fmtPct(rentBruta)})`, val: `${beneficioBruto > 0 ? '+' : ''}${fmtEur(beneficioBruto)}`, cls: 'font-semibold text-slate-900' },
+      { label: `Impuestos estimados (${irpf.toFixed(1)} %)`, val: `-${fmtEur(impuestosTotales)}`, cls: 'text-rose-600' },
+      { label: 'Resultado neto final', val: `${beneficioNeto > 0 ? '+' : ''}${fmtEur(beneficioNeto)}`, cls: beneficioNeto >= 0 ? 'font-extrabold text-emerald-700' : 'font-extrabold text-rose-700' }
+    ];
+
+    document.getElementById('ra-tabla')!.innerHTML = rows
+      .map(
+        (r) => `
+          <tr>
+            <td class="py-2.5 px-3 text-slate-700">${r.label}</td>
+            <td class="py-2.5 px-3 text-right ${r.cls}">${r.val}</td>
+          </tr>
+        `
+      )
+      .join('');
+  }
+
+  ['ra-compra', 'ra-venta', 'ra-acciones', 'ra-anos', 'ra-com-compra', 'ra-com-venta', 'ra-div', 'ra-irpf'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+  actualizar();
+</script>
