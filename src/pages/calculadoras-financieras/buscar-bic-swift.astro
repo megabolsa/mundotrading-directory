@@ -1,0 +1,310 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Se puede calcular el código BIC/SWIFT matemáticamente a partir del IBAN?',
+    respuesta: 'No. A diferencia de los dígitos de control del IBAN, el código BIC/SWIFT es un identificador asignado a cada entidad financiera y no se deduce mediante una fórmula. En el caso de un IBAN español sí es posible leer los 4 dígitos de la entidad (posiciones 5 a 8) y buscarlos en una tabla de referencia.'
+  },
+  {
+    pregunta: '¿Qué diferencia hay entre código BIC y código SWIFT?',
+    respuesta: 'Son dos nombres para el mismo código internacional (ISO 9362), compuesto por 8 u 11 caracteres que identifican al banco, el país, la ciudad y, opcionalmente, una sucursal concreta (cuando termina en XXX indica la oficina principal).'
+  },
+  {
+    pregunta: '¿Debo verificar el BIC/SWIFT antes de enviar una transferencia internacional?',
+    respuesta: 'Sí. Tras fusiones bancarias o en determinadas filiales, sucursales y bancos digitales el código puede variar. Confirma siempre el código definitivo en la app de tu banco, en tu contrato o en el certificado de titularidad antes de emitir una transferencia.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Buscador y Decodificador de Código BIC / SWIFT Bancario | MundoTrading"
+  description="Consulta el código BIC/SWIFT de referencia de los principales bancos en España y Europa buscando por nombre, código de entidad o pegando un IBAN español. Incluye decodificador de códigos."
+  slug="buscar-bic-swift"
+  h1="Buscador de Código BIC / SWIFT Bancario"
+  subtitle="Encuentra el código BIC/SWIFT de referencia de los principales bancos españoles y europeos o decodifica la estructura de cualquier código de 8 u 11 caracteres."
+  faqs={faqs}
+>
+  <div class="space-y-6">
+    <!-- Buscador -->
+    <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div class="md:col-span-8">
+          <label for="bic-query" class="block text-sm font-medium text-slate-700 mb-1">Buscar por banco, código de entidad (4 dígitos), BIC o IBAN español</label>
+          <input
+            id="bic-query"
+            type="search"
+            placeholder="Ej: Santander, BBVA, 2100, ES91 2100 0418 4502 0005 1332, BNP..."
+            autocomplete="off"
+            class="w-full px-4 py-2.5 text-sm sm:text-base border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+        <div class="md:col-span-4">
+          <label for="bic-pais" class="block text-sm font-medium text-slate-700 mb-1">Filtrar por país</label>
+          <select id="bic-pais" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+            <option value="ALL" selected>Todos los países</option>
+            <option value="ES">España (ES)</option>
+            <option value="FR">Francia (FR)</option>
+            <option value="DE">Alemania (DE)</option>
+            <option value="IT">Italia (IT)</option>
+            <option value="PT">Portugal (PT)</option>
+            <option value="NL">Países Bajos (NL)</option>
+            <option value="BE">Bélgica (BE)</option>
+            <option value="GB">Reino Unido (GB)</option>
+            <option value="CH">Suiza (CH)</option>
+          </select>
+        </div>
+      </div>
+
+      <p id="bic-match-info" class="hidden text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2"></p>
+
+      <div class="bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2.5 text-xs text-amber-900">
+        <strong>Importante:</strong> esta es una tabla offline de referencia con los códigos principales (XXX). El BIC/SWIFT no se calcula matemáticamente desde el IBAN y puede variar tras fusiones bancarias, por sucursal o en entidades digitales; confírmalo siempre en tu app o extracto bancario.
+      </div>
+    </div>
+
+    <!-- Tabla de bancos -->
+    <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 class="text-lg font-bold text-slate-900">Directorio de referencia BIC / SWIFT</h2>
+        <span id="bic-count" class="text-xs font-semibold text-slate-500">—</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200">
+            <tr>
+              <th class="py-2.5 px-3">Entidad bancaria</th>
+              <th class="py-2.5 px-3 text-center">País</th>
+              <th class="py-2.5 px-3 text-center">Cód. entidad (ES)</th>
+              <th class="py-2.5 px-3 font-mono">BIC / SWIFT</th>
+              <th class="py-2.5 px-3 text-right">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="bic-tabla" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Decodificador BIC / SWIFT -->
+    <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-2">Decodificador de cualquier código BIC / SWIFT</h2>
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+        <div class="md:col-span-5">
+          <label for="bic-decode-in" class="block text-sm font-medium text-slate-700 mb-1">Pega un BIC / SWIFT (8 u 11 caracteres)</label>
+          <input
+            id="bic-decode-in"
+            type="text"
+            placeholder="Ej: BSCHESMMXXX"
+            autocomplete="off"
+            class="w-full px-3.5 py-2.5 font-mono uppercase text-base border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+        <div class="md:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-mono text-xs">
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+            <div class="text-[10px] font-sans uppercase text-slate-500 font-semibold">Banco (1–4)</div>
+            <div id="dec-bank" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2.5">
+            <div class="text-[10px] font-sans uppercase text-emerald-700 font-semibold">País (5–6)</div>
+            <div id="dec-country" class="text-sm font-bold text-emerald-900 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+            <div class="text-[10px] font-sans uppercase text-slate-500 font-semibold">Ciudad (7–8)</div>
+            <div id="dec-loc" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+            <div class="text-[10px] font-sans uppercase text-slate-500 font-semibold">Oficina (9–11)</div>
+            <div id="dec-branch" class="text-sm font-bold text-slate-900 mt-0.5">—</div>
+          </div>
+        </div>
+      </div>
+      <p id="dec-status" class="text-xs text-slate-500">Un código válido tiene 4 letras de banco, 2 letras de país ISO, 2 caracteres de ubicación y opcionalmente 3 caracteres de sucursal.</p>
+    </div>
+  </div>
+
+  <!-- Contenido SEO -->
+  <section class="mt-10 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-4">
+    <h2 class="text-xl font-bold text-slate-900">Dónde encontrar el código BIC / SWIFT de tu banco</h2>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      Para las transferencias <strong>SEPA en euros</strong> dentro de la Unión Europea y países asociados habitualmente basta con el IBAN, pero para transferencias internacionales fuera de SEPA o en otras divisas el banco exige el <strong>BIC / SWIFT</strong>. Si tu entidad no aparece en el listado o prefieres confirmarlo:
+    </p>
+    <ul class="space-y-1.5 text-sm sm:text-base text-slate-600 list-disc pl-5">
+      <li><strong>App o banca online:</strong> entra en los detalles o certificado de titularidad de tu cuenta corriente.</li>
+      <li><strong>Extracto o contrato bancario:</strong> suele aparecer junto al IBAN en la cabecera del documento.</li>
+      <li><strong>Atención al cliente:</strong> especialmente recomendable si la entidad ha pasado recientemente por una fusión o utiliza un BIC específico para transferencias en divisas.</li>
+    </ul>
+    <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs sm:text-sm">
+      <a href="/calculadoras-financieras/calcular-iban/" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 font-semibold hover:bg-emerald-100">Calculadora y validador de IBAN →</a>
+      <a href="/calculadoras-financieras/comisiones-paypal/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Comisiones de PayPal →</a>
+    </div>
+  </section>
+</CalculadoraLayout>
+
+<script>
+  interface BancoSwift {
+    nombre: string;
+    pais: string;
+    entidad: string;
+    bic: string;
+  }
+
+  // Tabla offline editable de referencia (principales entidades; verifica siempre con el banco)
+  const BANCOS_SWIFT: BancoSwift[] = [
+    { nombre: 'Banco Santander', pais: 'ES', entidad: '0049', bic: 'BSCHESMMXXX' },
+    { nombre: 'BBVA', pais: 'ES', entidad: '0182', bic: 'BBVAESMMXXX' },
+    { nombre: 'CaixaBank', pais: 'ES', entidad: '2100', bic: 'CAIXESBBXXX' },
+    { nombre: 'Banco Sabadell', pais: 'ES', entidad: '0081', bic: 'BSABESBBXXX' },
+    { nombre: 'Bankinter', pais: 'ES', entidad: '0128', bic: 'BKBKESMMXXX' },
+    { nombre: 'Unicaja Banco', pais: 'ES', entidad: '2103', bic: 'UCJAES2MXXX' },
+    { nombre: 'Kutxabank', pais: 'ES', entidad: '2095', bic: 'BASKES2BXXX' },
+    { nombre: 'Ibercaja Banco', pais: 'ES', entidad: '2085', bic: 'CAZRES2ZXXX' },
+    { nombre: 'Abanca', pais: 'ES', entidad: '2080', bic: 'CAGLESMMXXX' },
+    { nombre: 'ING España', pais: 'ES', entidad: '1465', bic: 'INGDESMMXXX' },
+    { nombre: 'Openbank', pais: 'ES', entidad: '0073', bic: 'OPENESMMXXX' },
+    { nombre: 'Cajamar', pais: 'ES', entidad: '3058', bic: 'CCRIES2AXXX' },
+    { nombre: 'Laboral Kutxa', pais: 'ES', entidad: '3035', bic: 'CLPEES2MXXX' },
+    { nombre: 'Deutsche Bank España', pais: 'ES', entidad: '0019', bic: 'DEUTESBBXXX' },
+    { nombre: 'Banco Cooperativo Español / Grupo Caja Rural', pais: 'ES', entidad: '0198', bic: 'BCOEESMMXXX' },
+    { nombre: 'BNP Paribas', pais: 'FR', entidad: '', bic: 'BNPAFRPPXXX' },
+    { nombre: 'Crédit Agricole', pais: 'FR', entidad: '', bic: 'AGRIFRPPXXX' },
+    { nombre: 'Deutsche Bank', pais: 'DE', entidad: '', bic: 'DEUTDEFFXXX' },
+    { nombre: 'Commerzbank', pais: 'DE', entidad: '', bic: 'COBADEFFXXX' },
+    { nombre: 'Intesa Sanpaolo', pais: 'IT', entidad: '', bic: 'BCITITMMXXX' },
+    { nombre: 'UniCredit', pais: 'IT', entidad: '', bic: 'UNCRITMMXXX' },
+    { nombre: 'Millennium BCP', pais: 'PT', entidad: '', bic: 'BCOMPTPLXXX' },
+    { nombre: 'Caixa Geral de Depósitos', pais: 'PT', entidad: '', bic: 'CGDIPTPLXXX' },
+    { nombre: 'ING Bank', pais: 'NL', entidad: '', bic: 'INGBNL2AXXX' },
+    { nombre: 'ABN AMRO', pais: 'NL', entidad: '', bic: 'ABNANL2AXXX' },
+    { nombre: 'KBC Bank', pais: 'BE', entidad: '', bic: 'KREDBEBBXXX' },
+    { nombre: 'HSBC UK', pais: 'GB', entidad: '', bic: 'HBUKGB4BXXX' },
+    { nombre: 'Barclays UK', pais: 'GB', entidad: '', bic: 'BUKBGB22XXX' },
+    { nombre: 'UBS', pais: 'CH', entidad: '', bic: 'UBSWCHZH80A' }
+  ];
+
+  const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const escHtml = (s: string) =>
+    s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
+
+  function renderTabla() {
+    const raw = (document.getElementById('bic-query') as HTMLInputElement).value.trim();
+    const pais = (document.getElementById('bic-pais') as HTMLSelectElement).value;
+    const compact = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const infoEl = document.getElementById('bic-match-info')!;
+
+    let searchEntidad = '';
+    if (/^ES\d{6,22}$/.test(compact)) {
+      searchEntidad = compact.slice(4, 8);
+      infoEl.textContent = `IBAN español detectado: filtrando por código de entidad ${searchEntidad}.`;
+      infoEl.classList.remove('hidden');
+    } else {
+      infoEl.classList.add('hidden');
+    }
+
+    const q = norm(raw);
+    const filtrados = BANCOS_SWIFT.filter((b) => {
+      if (pais !== 'ALL' && b.pais !== pais) return false;
+      if (searchEntidad) return b.entidad === searchEntidad;
+      if (!q) return true;
+      return (
+        norm(b.nombre).includes(q) ||
+        norm(b.bic).includes(q) ||
+        norm(b.pais).includes(q) ||
+        (b.entidad && b.entidad.includes(q.replace(/\s+/g, '')))
+      );
+    });
+
+    document.getElementById('bic-count')!.textContent = `${filtrados.length} ${filtrados.length === 1 ? 'entidad' : 'entidades'}`;
+
+    const tbody = document.getElementById('bic-tabla')!;
+    if (filtrados.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="5" class="py-6 px-3 text-center text-sm text-slate-500">
+            No se encontraron coincidencias en la tabla de referencia. Comprueba el código en la app o certificado bancario de tu entidad.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    tbody.innerHTML = filtrados
+      .map(
+        (b) => `
+          <tr>
+            <td class="py-2.5 px-3 font-medium text-slate-900">${escHtml(b.nombre)}</td>
+            <td class="py-2.5 px-3 text-center">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escHtml(b.pais)}</span>
+            </td>
+            <td class="py-2.5 px-3 text-center font-mono text-slate-600">${b.entidad ? escHtml(b.entidad) : '—'}</td>
+            <td class="py-2.5 px-3 font-mono font-bold text-emerald-700">${escHtml(b.bic)}</td>
+            <td class="py-2.5 px-3 text-right">
+              <button type="button" data-copy="${escHtml(b.bic)}" class="bic-copy-btn px-2.5 py-1 rounded text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-emerald-100 hover:text-emerald-800 transition-colors">
+                Copiar
+              </button>
+            </td>
+          </tr>
+        `
+      )
+      .join('');
+
+    tbody.querySelectorAll<HTMLButtonElement>('.bic-copy-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const code = btn.dataset.copy || '';
+        try {
+          await navigator.clipboard.writeText(code);
+          btn.textContent = '¡Copiado!';
+          setTimeout(() => (btn.textContent = 'Copiar'), 1200);
+        } catch {
+          // Ignorar si no hay permiso de portapapeles
+        }
+      });
+    });
+  }
+
+  function decodificarBic() {
+    const raw = (document.getElementById('bic-decode-in') as HTMLInputElement).value;
+    const bic = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const bank = document.getElementById('dec-bank')!;
+    const country = document.getElementById('dec-country')!;
+    const loc = document.getElementById('dec-loc')!;
+    const branch = document.getElementById('dec-branch')!;
+    const status = document.getElementById('dec-status')!;
+
+    if (!bic) {
+      bank.textContent = '—';
+      country.textContent = '—';
+      loc.textContent = '—';
+      branch.textContent = '—';
+      status.className = 'text-xs text-slate-500';
+      status.textContent = 'Un código válido tiene 4 letras de banco, 2 letras de país ISO, 2 caracteres de ubicación y opcionalmente 3 caracteres de sucursal.';
+      return;
+    }
+
+    const valid = /^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic);
+    if (!valid) {
+      bank.textContent = bic.slice(0, 4) || '—';
+      country.textContent = bic.slice(4, 6) || '—';
+      loc.textContent = bic.slice(6, 8) || '—';
+      branch.textContent = bic.slice(8, 11) || '—';
+      status.className = 'text-xs text-rose-600 font-medium';
+      status.textContent = 'Formato no válido: debe contener exactamente 8 u 11 caracteres según ISO 9362 (ej. BSCHESMMXXX).';
+      return;
+    }
+
+    bank.textContent = bic.slice(0, 4);
+    country.textContent = bic.slice(4, 6);
+    loc.textContent = bic.slice(6, 8);
+    branch.textContent = bic.length === 11 ? bic.slice(8, 11) : 'XXX (impl.)';
+    status.className = 'text-xs text-emerald-700 font-medium';
+    status.textContent =
+      bic.length === 8 || bic.slice(8, 11) === 'XXX'
+        ? 'Estructura BIC/SWIFT válida: corresponde a la oficina principal de la entidad.'
+        : `Estructura BIC/SWIFT válida: identifica la sucursal o unidad "${bic.slice(8, 11)}".`;
+  }
+
+  document.getElementById('bic-query')?.addEventListener('input', renderTabla);
+  document.getElementById('bic-pais')?.addEventListener('change', renderTabla);
+  document.getElementById('bic-decode-in')?.addEventListener('input', decodificarBic);
+
+  renderTabla();
+</script>
