@@ -1,0 +1,338 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Por qué suele salir más caro rescatar el plan de pensiones de golpe (en capital)?',
+    respuesta: 'Al cobrar todo el saldo en un único ejercicio fiscal, el importe se suma a tu pensión pública u otros ingresos del trabajo y empuja gran parte del dinero a los tramos más altos del IRPF. Escalonar el cobro en forma de renta suele reducir el tipo medio soportado.'
+  },
+  {
+    pregunta: '¿Qué ventaja tiene la modalidad mixta frente a renta o capital?',
+    respuesta: 'La modalidad mixta te permite disponer de una parte de liquidez inicial (por ejemplo, el 20 % o 30 % para amortizar una deuda o cubrir un gasto puntual) mientras mantienes el resto repartido en rentas mensuales para suavizar el impacto fiscal.'
+  },
+  {
+    pregunta: '¿Los tramos de IRPF de esta calculadora son exactos para mi comunidad?',
+    respuesta: 'La escala por tramos precargada es una referencia orientativa editable para estimar el salto de tramo. Para un cálculo exacto con tu tarifa autonómica o foral (País Vasco o Navarra), puedes elegir el modo «Tipo efectivo / marginal manual» o ajustar el array TRAMOS_IRPF_REFERENCIA en el código.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Rescate de Plan de Pensiones (Capital, Renta o Mixto) | MundoTrading"
+  description="Compara el dinero neto real y el impacto fiscal al rescatar tu plan de pensiones en forma de capital, renta mensual o mixto según tus ingresos y tipo de IRPF."
+  slug="rescate-plan-pensiones"
+  h1="Calculadora de Rescate de Plan de Pensiones"
+  subtitle="Compara al instante cuánto cobras neto y cuántos impuestos pagas según rescates tu plan en capital (todo de golpe), en renta mensual o de forma mixta."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario -->
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Parámetros del rescate</h2>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="rp-capital" class="block text-sm font-medium text-slate-700 mb-1">Saldo del plan (€)</label>
+          <input id="rp-capital" type="number" value="60000" min="0" step="1000" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="rp-otros" class="block text-sm font-medium text-slate-700 mb-1">Otros ingresos anuales (€)</label>
+          <input id="rp-otros" type="number" value="22000" min="0" step="1000" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 -mt-2">Pensión pública u otras rentas del trabajo anuales brutas.</p>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="rp-anos" class="block text-sm font-medium text-slate-700 mb-1">Duración renta (años)</label>
+          <input id="rp-anos" type="number" value="10" min="1" max="40" step="1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="rp-rent" class="block text-sm font-medium text-slate-700 mb-1">Rent. remanente anual (%)</label>
+          <input id="rp-rent" type="number" value="2.5" min="0" max="15" step="0.25" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div>
+        <div class="flex justify-between items-center mb-1">
+          <label for="rp-mixto" class="text-sm font-medium text-slate-700">% inicial en modalidad mixta</label>
+          <strong id="rp-mixto-lbl" class="text-sm font-bold text-emerald-700">30 %</strong>
+        </div>
+        <input id="rp-mixto" type="range" min="10" max="90" step="5" value="30" class="w-full accent-emerald-600" />
+        <p class="text-xs text-slate-500 mt-1">El % elegido se cobra el primer año y el resto se reparte en renta mensual a partir del año siguiente.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="rp-modo" class="block text-sm font-medium text-slate-700 mb-1">Método de cálculo IRPF</label>
+          <select id="rp-modo" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+            <option value="escala" selected>Escala orientativa (editable)</option>
+            <option value="manual">Tipo fijo manual (%)</option>
+          </select>
+        </div>
+        <div>
+          <label for="rp-red" class="block text-sm font-medium text-slate-700 mb-1">Reducción capital (%)</label>
+          <input id="rp-red" type="number" value="0" min="0" max="40" step="5" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <div id="rp-manual-wrap" class="hidden grid grid-cols-2 gap-3">
+        <div>
+          <label for="rp-tipo-cap" class="block text-xs font-medium text-slate-700 mb-1">Tipo IRPF en capital (%)</label>
+          <input id="rp-tipo-cap" type="number" value="37" min="0" max="60" step="0.5" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="rp-tipo-renta" class="block text-xs font-medium text-slate-700 mb-1">Tipo IRPF en renta (%)</label>
+          <input id="rp-tipo-renta" type="number" value="26" min="0" max="60" step="0.5" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+      <p class="text-xs text-slate-500">Deja la reducción en <strong>0 %</strong> salvo que te corresponda por normativa transitoria aplicable a aportaciones antiguas.</p>
+    </div>
+
+    <!-- Resultados comparativos -->
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Capital -->
+        <div id="rp-card-cap" class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm transition-all">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs uppercase text-slate-500 font-bold">100 % Capital</span>
+            <span id="rp-badge-cap" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Más neto</span>
+          </div>
+          <div id="rp-cap-neto" class="text-2xl font-extrabold text-slate-900">—</div>
+          <div class="mt-3 space-y-1 text-xs text-slate-600 border-t border-slate-100 pt-2">
+            <div class="flex justify-between"><span>Bruto total:</span><strong id="rp-cap-bruto">—</strong></div>
+            <div class="flex justify-between"><span>Impuestos:</span><strong id="rp-cap-imp" class="text-rose-600">—</strong></div>
+            <div class="flex justify-between"><span>Tipo efectivo:</span><strong id="rp-cap-ef">—</strong></div>
+          </div>
+        </div>
+
+        <!-- Renta -->
+        <div id="rp-card-ren" class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm transition-all">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs uppercase text-slate-500 font-bold">100 % Renta</span>
+            <span id="rp-badge-ren" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Más neto</span>
+          </div>
+          <div id="rp-ren-neto" class="text-2xl font-extrabold text-slate-900">—</div>
+          <div class="mt-3 space-y-1 text-xs text-slate-600 border-t border-slate-100 pt-2">
+            <div class="flex justify-between"><span>Bruto total:</span><strong id="rp-ren-bruto">—</strong></div>
+            <div class="flex justify-between"><span>Impuestos:</span><strong id="rp-ren-imp" class="text-rose-600">—</strong></div>
+            <div class="flex justify-between"><span>Tipo efectivo:</span><strong id="rp-ren-ef">—</strong></div>
+            <div class="flex justify-between"><span>Cuota neta/mes:</span><strong id="rp-ren-mes" class="text-emerald-700">—</strong></div>
+          </div>
+        </div>
+
+        <!-- Mixto -->
+        <div id="rp-card-mix" class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm transition-all">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs uppercase text-slate-500 font-bold">Rescate Mixto</span>
+            <span id="rp-badge-mix" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Más neto</span>
+          </div>
+          <div id="rp-mix-neto" class="text-2xl font-extrabold text-slate-900">—</div>
+          <div class="mt-3 space-y-1 text-xs text-slate-600 border-t border-slate-100 pt-2">
+            <div class="flex justify-between"><span>Bruto total:</span><strong id="rp-mix-bruto">—</strong></div>
+            <div class="flex justify-between"><span>Impuestos:</span><strong id="rp-mix-imp" class="text-rose-600">—</strong></div>
+            <div class="flex justify-between"><span>Tipo efectivo:</span><strong id="rp-mix-ef">—</strong></div>
+            <div class="flex justify-between"><span>Capital inicial neto:</span><strong id="rp-mix-ini" class="text-slate-900">—</strong></div>
+            <div class="flex justify-between"><span>Renta neta/mes:</span><strong id="rp-mix-mes" class="text-emerald-700">—</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla comparativa -->
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-4">Resumen comparativo de impuestos y liquidez</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Modalidad</th>
+                <th class="py-2.5 px-3 text-right">Cobro bruto</th>
+                <th class="py-2.5 px-3 text-right">IRPF estimado</th>
+                <th class="py-2.5 px-3 text-right">Neto total</th>
+                <th class="py-2.5 px-3 text-right">Diferencia vs Capital</th>
+              </tr>
+            </thead>
+            <tbody id="rp-tabla" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs sm:text-sm text-amber-900">
+        <strong>Aviso orientativo:</strong> en modo escala se utiliza una tabla progresiva de referencia (19 %, 24 %, 30 %, 37 %, 45 % y 47 %) para ilustrar el salto de tramo sin aplicar mínimos personales ni deducciones autonómicas o forales. Verifica tu liquidación real con tu comunidad o asesor fiscal.
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido SEO -->
+  <section class="mt-10 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-4">
+    <h2 class="text-xl font-bold text-slate-900">Capital, renta o mixto: cómo elegir el mejor rescate</h2>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      Al llegar la jubilación, elegir cómo rescatar un <strong>plan de pensiones</strong> puede suponer una diferencia de miles de euros en impuestos. Como todo el dinero rescatado tributa junto al resto de rentas del trabajo, conviene simular el salto de tramo antes de firmar el reembolso.
+    </p>
+    <ul class="space-y-1.5 text-sm sm:text-base text-slate-600 list-disc pl-5">
+      <li><strong>Rescate en capital:</strong> liquidez inmediata total, pero suele elevar al máximo el tipo marginal en ese único año.</li>
+      <li><strong>Rescate en renta:</strong> reparte el cobro en mensualidades durante varios años, evita saltar a los tramos más altos y permite que el saldo no retirado siga generando rentabilidad.</li>
+      <li><strong>Rescate mixto:</strong> combina una entrada inicial en capital con una renta periódica para los años siguientes, equilibrando liquidez y fiscalidad.</li>
+    </ul>
+    <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs sm:text-sm">
+      <a href="/calculadoras-financieras/plan-pensiones/" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 font-semibold hover:bg-emerald-100">Simulador de aportaciones y ahorro fiscal →</a>
+      <a href="/calculadoras-financieras/jubilacion-retiro/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Jubilación y retiro →</a>
+      <a href="/calculadoras-financieras/comparativa-irpf/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Comparativa IRPF →</a>
+    </div>
+  </section>
+</CalculadoraLayout>
+
+<script>
+  // Escala progresiva orientativa editable (referencia estatal+autonómica estándar)
+  // Actualízala aquí si quieres adaptarla a tu comunidad o normativa foral vigente
+  const TRAMOS_IRPF_REFERENCIA: Array<{ hasta: number; tipo: number }> = [
+    { hasta: 12450, tipo: 19 },
+    { hasta: 20200, tipo: 24 },
+    { hasta: 35200, tipo: 30 },
+    { hasta: 60000, tipo: 37 },
+    { hasta: 300000, tipo: 45 },
+    { hasta: Infinity, tipo: 47 }
+  ];
+
+  const fmtEur = (n: number) =>
+    n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const fmtPct = (n: number) =>
+    `${n.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+
+  function calcImpuestoEscala(base: number): number {
+    let imp = 0;
+    let prev = 0;
+    const b = Math.max(0, base);
+    for (const t of TRAMOS_IRPF_REFERENCIA) {
+      if (b <= prev) break;
+      imp += (Math.min(b, t.hasta) - prev) * (t.tipo / 100);
+      prev = t.hasta;
+    }
+    return imp;
+  }
+
+  function cuotaRentaMensual(principal: number, rAnualPct: number, anos: number): number {
+    const n = anos * 12;
+    if (principal <= 0 || n <= 0) return 0;
+    const i = Math.pow(1 + rAnualPct / 100, 1 / 12) - 1;
+    if (i <= 0) return principal / n;
+    return (principal * (i * Math.pow(1 + i, n))) / (Math.pow(1 + i, n) - 1);
+  }
+
+  function actualizar() {
+    const capital = Math.max(0, Number((document.getElementById('rp-capital') as HTMLInputElement).value) || 0);
+    const otros = Math.max(0, Number((document.getElementById('rp-otros') as HTMLInputElement).value) || 0);
+    const anos = Math.min(40, Math.max(1, Math.round(Number((document.getElementById('rp-anos') as HTMLInputElement).value) || 1)));
+    const rent = Math.max(0, Number((document.getElementById('rp-rent') as HTMLInputElement).value) || 0);
+    const pctMixto = Math.min(90, Math.max(10, Number((document.getElementById('rp-mixto') as HTMLInputElement).value) || 30));
+    const modo = (document.getElementById('rp-modo') as HTMLSelectElement).value;
+    const redPct = Math.min(40, Math.max(0, Number((document.getElementById('rp-red') as HTMLInputElement).value) || 0));
+    const tipoCapManual = Math.min(60, Math.max(0, Number((document.getElementById('rp-tipo-cap') as HTMLInputElement).value) || 0));
+    const tipoRentaManual = Math.min(60, Math.max(0, Number((document.getElementById('rp-tipo-renta') as HTMLInputElement).value) || 0));
+
+    document.getElementById('rp-mixto-lbl')!.textContent = `${pctMixto} %`;
+    document.getElementById('rp-manual-wrap')!.classList.toggle('hidden', modo !== 'manual');
+
+    const taxIncrement = (ingresoExtra: number, isCapital: boolean): number => {
+      if (ingresoExtra <= 0) return 0;
+      if (modo === 'manual') {
+        return ingresoExtra * ((isCapital ? tipoCapManual : tipoRentaManual) / 100);
+      }
+      return calcImpuestoEscala(otros + ingresoExtra) - calcImpuestoEscala(otros);
+    };
+
+    // 1. Capital 100%
+    const capBaseImp = capital * (1 - redPct / 100);
+    const capImp = taxIncrement(capBaseImp, true);
+    const capBruto = capital;
+    const capNeto = Math.max(0, capBruto - capImp);
+    const capEf = capBruto > 0 ? (capImp / capBruto) * 100 : 0;
+
+    // 2. Renta 100%
+    const renCuotaBrutaMes = cuotaRentaMensual(capital, rent, anos);
+    const renAnualBruto = renCuotaBrutaMes * 12;
+    const renAnualImp = taxIncrement(renAnualBruto, false);
+    const renBruto = renAnualBruto * anos;
+    const renImp = renAnualImp * anos;
+    const renNeto = Math.max(0, renBruto - renImp);
+    const renEf = renBruto > 0 ? (renImp / renBruto) * 100 : 0;
+    const renNetoMes = renNeto / (anos * 12);
+
+    // 3. Mixto (% capital año 1 + resto en renta los siguientes 'anos' años)
+    const mixCapParte = capital * (pctMixto / 100);
+    const mixCapBaseImp = mixCapParte * (1 - redPct / 100);
+    const mixCapImp = taxIncrement(mixCapBaseImp, true);
+    const mixCapNeto = Math.max(0, mixCapParte - mixCapImp);
+
+    const mixRentaParte = capital - mixCapParte;
+    const mixCuotaBrutaMes = cuotaRentaMensual(mixRentaParte, rent, anos);
+    const mixAnualBruto = mixCuotaBrutaMes * 12;
+    const mixAnualImp = taxIncrement(mixAnualBruto, false);
+    const mixRentaBruto = mixAnualBruto * anos;
+    const mixRentaImp = mixAnualImp * anos;
+    const mixRentaNetoMes = Math.max(0, mixRentaBruto - mixRentaImp) / (anos * 12);
+
+    const mixBruto = mixCapParte + mixRentaBruto;
+    const mixImp = mixCapImp + mixRentaImp;
+    const mixNeto = Math.max(0, mixBruto - mixImp);
+    const mixEf = mixBruto > 0 ? (mixImp / mixBruto) * 100 : 0;
+
+    // Pintar tarjetas
+    document.getElementById('rp-cap-neto')!.textContent = fmtEur(capNeto);
+    document.getElementById('rp-cap-bruto')!.textContent = fmtEur(capBruto);
+    document.getElementById('rp-cap-imp')!.textContent = `-${fmtEur(capImp)}`;
+    document.getElementById('rp-cap-ef')!.textContent = fmtPct(capEf);
+
+    document.getElementById('rp-ren-neto')!.textContent = fmtEur(renNeto);
+    document.getElementById('rp-ren-bruto')!.textContent = fmtEur(renBruto);
+    document.getElementById('rp-ren-imp')!.textContent = `-${fmtEur(renImp)}`;
+    document.getElementById('rp-ren-ef')!.textContent = fmtPct(renEf);
+    document.getElementById('rp-ren-mes')!.textContent = fmtEur(renNetoMes);
+
+    document.getElementById('rp-mix-neto')!.textContent = fmtEur(mixNeto);
+    document.getElementById('rp-mix-bruto')!.textContent = fmtEur(mixBruto);
+    document.getElementById('rp-mix-imp')!.textContent = `-${fmtEur(mixImp)}`;
+    document.getElementById('rp-mix-ef')!.textContent = fmtPct(mixEf);
+    document.getElementById('rp-mix-ini')!.textContent = fmtEur(mixCapNeto);
+    document.getElementById('rp-mix-mes')!.textContent = fmtEur(mixRentaNetoMes);
+
+    const maxNeto = Math.max(capNeto, renNeto, mixNeto);
+    const marcar = (cardId: string, badgeId: string, activo: boolean) => {
+      const card = document.getElementById(cardId)!;
+      const badge = document.getElementById(badgeId)!;
+      card.className = activo
+        ? 'bg-emerald-50/40 border-2 border-emerald-500 rounded-xl p-5 shadow-sm transition-all'
+        : 'bg-white border border-slate-200 rounded-xl p-5 shadow-sm transition-all';
+      badge.classList.toggle('hidden', !activo);
+    };
+    marcar('rp-card-cap', 'rp-badge-cap', capNeto === maxNeto && maxNeto > 0);
+    marcar('rp-card-ren', 'rp-badge-ren', renNeto === maxNeto && maxNeto > 0 && renNeto > capNeto);
+    marcar('rp-card-mix', 'rp-badge-mix', mixNeto === maxNeto && maxNeto > 0 && mixNeto > renNeto && mixNeto > capNeto);
+
+    const rows = [
+      { nombre: '100 % Capital (1 año)', bruto: capBruto, imp: capImp, neto: capNeto },
+      { nombre: `100 % Renta (${anos} años)`, bruto: renBruto, imp: renImp, neto: renNeto },
+      { nombre: `Mixto (${pctMixto} % capital + ${100 - pctMixto} % renta)`, bruto: mixBruto, imp: mixImp, neto: mixNeto }
+    ];
+
+    document.getElementById('rp-tabla')!.innerHTML = rows
+      .map((r) => {
+        const diff = r.neto - capNeto;
+        return `
+          <tr>
+            <td class="py-2.5 px-3 font-medium text-slate-800">${r.nombre}</td>
+            <td class="py-2.5 px-3 text-right text-slate-600">${fmtEur(r.bruto)}</td>
+            <td class="py-2.5 px-3 text-right text-rose-600">-${fmtEur(r.imp)}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-slate-900">${fmtEur(r.neto)}</td>
+            <td class="py-2.5 px-3 text-right font-semibold ${diff >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${diff > 0 ? '+' : ''}${fmtEur(diff)}</td>
+          </tr>
+        `;
+      })
+      .join('');
+  }
+
+  ['rp-capital', 'rp-otros', 'rp-anos', 'rp-rent', 'rp-mixto', 'rp-modo', 'rp-red', 'rp-tipo-cap', 'rp-tipo-renta'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+  actualizar();
+</script>
