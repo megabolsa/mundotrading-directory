@@ -1,8 +1,20 @@
 ---
 import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
-import { CALCULADORAS } from '../../data/calculadoras';
+import { CALCULADORAS, CATEGORIAS_CALCULADORAS } from '../../data/calculadoras';
 
-const categorias = ['Inversión y Ahorro', 'Inmobiliario y Deuda', 'Sueldos e IRPF'] as const;
+const anchorMap: Record<string, string> = {
+  'Inversión y Ahorro': 'cat-inversion',
+  'Jubilación y Pensiones': 'cat-pensiones',
+  'Banca y Pagos': 'cat-banca',
+  'Inmobiliario y Deuda': 'cat-inmobiliario',
+  'Sueldos, Laboral e IRPF': 'cat-irpf'
+};
+
+const secciones = CATEGORIAS_CALCULADORAS.map((cat) => ({
+  cat,
+  anchorId: anchorMap[cat] || 'cat-otras',
+  items: CALCULADORAS.filter((c) => c.categoria === cat)
+}));
 
 const faqsHub = [
   {
@@ -22,26 +34,25 @@ const faqsHub = [
 
 <CalculadoraLayout
   title="Calculadoras Financieras Online Gratis | MundoTrading"
-  description="Suite completa de calculadoras financieras en español: interés compuesto, jubilación, hipotecas, VAN y TIR, alquiler, sueldo neto e IRPF en España, País Vasco y Navarra."
+  description="Suite completa de calculadoras financieras en español: inversión, dividendos, depósitos, cuentas remuneradas, planes de pensiones, hipotecas, IBAN, PayPal, finiquito, autónomos e IRPF."
   slug=""
   h1="Calculadoras Financieras"
-  subtitle="Herramientas gratuitas y precisas para planificar tus inversiones, analizar hipotecas, optimizar deudas y calcular tu sueldo neto e IRPF en España, País Vasco y Navarra."
+  subtitle="Herramientas gratuitas y precisas para planificar tus inversiones, comparar depósitos y planes de pensiones, calcular tu IBAN o comisiones y conocer tu sueldo neto, finiquito, cuota de autónomos e IRPF."
   faqs={faqsHub}
 >
   <!-- Accesos rápidos y buscador -->
   <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-sm mb-8 space-y-4">
     <div class="flex flex-wrap items-center gap-2">
-      <a href="#cat-inversion" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-colors">
-        Inversión y Ahorro (5)
-      </a>
-      <a href="#cat-inmobiliario" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-colors">
-        Inmobiliario y Deuda (3)
-      </a>
-      <a href="#cat-irpf" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-colors">
-        Sueldos e IRPF (5)
-      </a>
+      {secciones.map((sec) => (
+        <a
+          href={`#${sec.anchorId}`}
+          class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-colors"
+        >
+          {sec.cat} ({sec.items.length})
+        </a>
+      ))}
       <a href="/calculadoras-financieras/comparativa-irpf/" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition-colors">
-        Comparativa IRPF España vs País Vasco vs Navarra →
+        Comparativa IRPF →
       </a>
     </div>
 
@@ -50,7 +61,7 @@ const faqsHub = [
       <input
         id="buscador-calc"
         type="search"
-        placeholder="Filtrar calculadora (ej. IRPF, hipoteca, interés compuesto, Navarra, alquiler...)"
+        placeholder="Filtrar calculadora (ej. dividendo, IBAN, PayPal, finiquito, autónomos, pensiones, hipoteca, IRPF...)"
         autocomplete="off"
         class="w-full px-4 py-2.5 text-sm sm:text-base border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
       />
@@ -58,46 +69,42 @@ const faqsHub = [
   </div>
 
   <!-- Bloques por categoría -->
-  {categorias.map((cat, idx) => {
-    const items = CALCULADORAS.filter((c) => c.categoria === cat);
-    const anchorId = idx === 0 ? 'cat-inversion' : idx === 1 ? 'cat-inmobiliario' : 'cat-irpf';
-    return (
-      <section id={anchorId} class="hub-category mb-12 scroll-mt-24" data-category={cat}>
-        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 pb-2.5 mb-5 border-b border-slate-200">
-          {cat}
-        </h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {items.map((calc) => (
-            <a
-              href={`/calculadoras-financieras/${calc.slug}/`}
-              class="hub-card bg-white border border-slate-200 rounded-xl p-6 shadow-sm hover:border-emerald-500 hover:shadow-md transition-all flex flex-col"
-              data-search={`${calc.titulo} ${calc.descripcion} ${calc.categoria}`.toLowerCase()}
-            >
-              <div class="flex items-center justify-between gap-2 mb-3">
-                <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
-                  {calc.categoria}
-                </span>
-                {calc.badge && (
-                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                    {calc.badge}
-                  </span>
-                )}
-              </div>
-              <h3 class="text-lg font-bold text-slate-900 mb-2 leading-snug">
-                {calc.titulo}
-              </h3>
-              <p class="text-sm text-slate-600 leading-relaxed mb-5 flex-1">
-                {calc.descripcion}
-              </p>
-              <span class="text-sm font-semibold text-emerald-600">
-                Abrir calculadora →
+  {secciones.map((sec) => (
+    <section id={sec.anchorId} class="hub-category mb-12 scroll-mt-24" data-category={sec.cat}>
+      <h2 class="text-xl sm:text-2xl font-bold text-slate-900 pb-2.5 mb-5 border-b border-slate-200">
+        {sec.cat}
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {sec.items.map((calc) => (
+          <a
+            href={`/calculadoras-financieras/${calc.slug}/`}
+            class="hub-card bg-white border border-slate-200 rounded-xl p-6 shadow-sm hover:border-emerald-500 hover:shadow-md transition-all flex flex-col"
+            data-search={`${calc.titulo} ${calc.tituloCorto} ${calc.descripcion} ${calc.categoria}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')}
+          >
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
+                {calc.categoria}
               </span>
-            </a>
-          ))}
-        </div>
-      </section>
-    );
-  })}
+              {calc.badge && (
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                  {calc.badge}
+                </span>
+              )}
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-2 leading-snug">
+              {calc.titulo}
+            </h3>
+            <p class="text-sm text-slate-600 leading-relaxed mb-5 flex-1">
+              {calc.descripcion}
+            </p>
+            <span class="text-sm font-semibold text-emerald-600">
+              Abrir calculadora →
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
 
   <!-- Bloque de contenido SEO -->
   <section class="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm mt-8">
@@ -105,23 +112,26 @@ const faqsHub = [
       Planificación financiera y fiscal con datos reales
     </h2>
     <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-4">
-      Tomar buenas decisiones con tu dinero exige pasar de las estimaciones aproximadas a los números exactos. En esta sección de <strong>MundoTrading</strong> reunimos 13 calculadoras diseñadas para cubrir las tres áreas clave de las finanzas personales y la inversión:
+      Tomar buenas decisiones con tu dinero exige pasar de las estimaciones aproximadas a los números exactos. En esta sección de <strong>MundoTrading</strong> reunimos {CALCULADORAS.length} calculadoras diseñadas para cubrir las principales áreas de las finanzas personales, la banca y la inversión:
     </p>
     <ul class="space-y-2 text-sm sm:text-base text-slate-600 list-disc pl-5">
-      <li><strong>Inversión y largo plazo:</strong> proyecta el crecimiento exponencial con el interés compuesto, prepara tu retiro, mide el impacto real de la inflación y evalúa proyectos mediante VAN y TIR.</li>
-      <li><strong>Inmobiliario y financiación:</strong> calcula cuotas hipotecarias, diseña un plan de amortización de deudas y mide la rentabilidad neta real de una vivienda en alquiler.</li>
-      <li><strong>Fiscalidad laboral en España:</strong> obtén tu salario neto mensual y compara al céntimo la tributación por IRPF entre Régimen Común, País Vasco y Navarra.</li>
+      <li><strong>Inversión y ahorro:</strong> simula interés compuesto y simple, dividendos, rentabilidad de acciones, VAN/TIR, inflación, fondo de emergencia y presupuesto familiar.</li>
+      <li><strong>Jubilación y pensiones:</strong> calcula tu objetivo de retiro, proyecta aportaciones a planes de pensiones y compara el rescate en capital, renta o mixto.</li>
+      <li><strong>Banca y pagos:</strong> calcula depósitos a plazo fijo, cuentas remuneradas, comisiones de PayPal, IBAN desde CCC español y código BIC/SWIFT.</li>
+      <li><strong>Inmobiliario y financiación:</strong> calcula cuotas hipotecarias, diseña un plan de amortización de deudas y mide la rentabilidad neta de una vivienda en alquiler.</li>
+      <li><strong>Sueldos, laboral y fiscalidad:</strong> obtén tu salario neto, finiquito, cuota de autónomos y compara el IRPF entre Régimen Común, País Vasco y Navarra.</li>
     </ul>
   </section>
 </CalculadoraLayout>
 
 <script>
+  const norm = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const input = document.getElementById('buscador-calc') as HTMLInputElement | null;
   const cards = document.querySelectorAll<HTMLElement>('.hub-card');
   const sections = document.querySelectorAll<HTMLElement>('.hub-category');
 
   input?.addEventListener('input', () => {
-    const q = input.value.trim().toLowerCase();
+    const q = norm(input.value);
     cards.forEach((card) => {
       const text = card.dataset.search || '';
       card.style.display = text.includes(q) ? 'flex' : 'none';
