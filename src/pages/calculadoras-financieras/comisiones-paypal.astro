@@ -1,0 +1,247 @@
+---
+import CalculadoraLayout from '../../layouts/CalculadoraLayout.astro';
+
+const faqs = [
+  {
+    pregunta: '¿Cómo se calcula cuánto enviar en PayPal para que llegue una cantidad neta exacta?',
+    respuesta: 'Se aplica la fórmula inversa: Bruto = (Neto deseado + Comisión fija) ÷ (1 − Comisión porcentual / 100). Así la comisión se descuenta sobre el total enviado y el destinatario recibe exactamente el importe neto fijado.'
+  },
+  {
+    pregunta: '¿Son fijas las tarifas de PayPal para todas las cuentas y países?',
+    respuesta: 'No. Las comisiones de PayPal varían según el país de la cuenta emisora y receptora, si es un pago comercial o entre particulares, la divisa y si existe conversión de moneda. Por eso esta calculadora incluye campos de porcentaje y cuota fija totalmente editables.'
+  },
+  {
+    pregunta: '¿Se añade alguna comisión extra al cambiar de divisa?',
+    respuesta: 'Sí, cuando el pago implica conversión de moneda suele aplicarse un diferencial adicional sobre el tipo de cambio. Puedes añadir ese porcentaje aproximado al campo de comisión porcentual o en la casilla de recargo por divisa para obtener una estimación más realista.'
+  }
+];
+---
+
+<CalculadoraLayout
+  title="Calculadora de Comisiones de PayPal (Directa e Inversa) | MundoTrading"
+  description="Calcula cuánto recibirás neto tras la comisión de PayPal o cuánto debes enviar exactamente para que llegue una cantidad concreta. Tarifas porcentual y fija editables."
+  slug="comisiones-paypal"
+  h1="Calculadora de Comisiones de PayPal"
+  subtitle="Calcula al céntimo cuánto llega después de la comisión o cuánto tienes que facturar/enviar para recibir un importe neto exacto."
+  faqs={faqs}
+>
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Formulario -->
+    <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+      <h2 class="text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">Configuración del pago</h2>
+
+      <div>
+        <label for="ppal-modo" class="block text-sm font-medium text-slate-700 mb-1">¿Qué quieres calcular?</label>
+        <select id="ppal-modo" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+          <option value="recibir" selected>Quiero recibir X netos (¿cuánto enviar/cobrar?)</option>
+          <option value="enviar">Voy a enviar/cobrar X brutos (¿cuánto llegará?)</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3">
+        <div class="col-span-2">
+          <label id="ppal-lbl-importe" for="ppal-importe" class="block text-sm font-medium text-slate-700 mb-1">Importe neto deseado</label>
+          <input id="ppal-importe" type="number" value="100" min="0" step="1" class="w-full px-3.5 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="ppal-divisa" class="block text-sm font-medium text-slate-700 mb-1">Divisa</label>
+          <select id="ppal-divisa" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+            <option value="EUR" selected>EUR (€)</option>
+            <option value="USD">USD ($)</option>
+            <option value="GBP">GBP (£)</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="ppal-preset" class="block text-sm font-medium text-slate-700 mb-1">Plantilla de tarifa (editable)</label>
+        <select id="ppal-preset" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-emerald-500">
+          <option value="comercial_ref" selected>Referencia comercial nacional (2,90 % + 0,35)</option>
+          <option value="intl_ref">Referencia comercial / internacional (4,90 % + 0,35)</option>
+          <option value="estandar_usd">Referencia internacional USD (5,40 % + 0,30)</option>
+          <option value="sin_com">Sin comisión (0 % + 0,00)</option>
+          <option value="custom">Personalizada</option>
+        </select>
+        <p class="text-xs text-slate-500 mt-1">Valores de referencia: consulta tu tarifa exacta en la página oficial de tarifas de PayPal de tu país y ajústala abajo.</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label for="ppal-pct" class="block text-xs font-medium text-slate-700 mb-1">Comisión (%)</label>
+          <input id="ppal-pct" type="number" value="2.9" min="0" max="50" step="0.05" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="ppal-fijo" class="block text-xs font-medium text-slate-700 mb-1">Cuota fija</label>
+          <input id="ppal-fijo" type="number" value="0.35" min="0" step="0.05" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="ppal-fx" class="block text-xs font-medium text-slate-700 mb-1">Recargo divisa (%)</label>
+          <input id="ppal-fx" type="number" value="0" min="0" max="15" step="0.25" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Resultados -->
+    <div class="lg:col-span-7 space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-slate-900 text-white rounded-xl p-5">
+          <span id="ppal-lbl-principal" class="text-xs uppercase text-slate-400 font-semibold">Importe a Enviar / Cobrar</span>
+          <div id="ppal-res-principal" class="text-2xl font-extrabold text-emerald-400 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span class="text-xs uppercase text-slate-500 font-semibold">Comisión Total</span>
+          <div id="ppal-res-com" class="text-2xl font-extrabold text-rose-600 mt-1">—</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-5">
+          <span id="ppal-lbl-sec" class="text-xs uppercase text-slate-500 font-semibold">Neto que Llega</span>
+          <div id="ppal-res-sec" class="text-2xl font-extrabold text-slate-900 mt-1">—</div>
+        </div>
+      </div>
+
+      <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 text-sm text-emerald-950" id="ppal-resumen">
+        —
+      </div>
+
+      <!-- Tabla rápida de importes -->
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-4">Tabla rápida con la tarifa seleccionada</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Importe base</th>
+                <th class="py-2.5 px-3 text-right">Comisión si envías</th>
+                <th class="py-2.5 px-3 text-right">Recibes neto</th>
+                <th class="py-2.5 px-3 text-right">Enviar para recibir neto</th>
+              </tr>
+            </thead>
+            <tbody id="ppal-tabla" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenido SEO -->
+  <section class="mt-10 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-4">
+    <h2 class="text-xl font-bold text-slate-900">Fórmulas para calcular la comisión de PayPal</h2>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      Un error frecuente al facturar o cobrar por PayPal es sumar simplemente el porcentaje al precio neto (por ejemplo, añadir 2,90 % a 100 €). Al hacerlo, la plataforma aplica su comisión sobre el nuevo importe total y termina llegando menos dinero del previsto. Estas son las dos fórmulas exactas:
+    </p>
+    <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm font-mono text-slate-800 space-y-1">
+      <div><strong>Cálculo directo:</strong> Neto = Bruto − (Bruto × % ÷ 100) − Cuota fija</div>
+      <div><strong>Cálculo inverso:</strong> Bruto a cobrar = (Neto deseado + Cuota fija) ÷ (1 − % ÷ 100)</div>
+    </div>
+    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+      Si trabajas con clientes internacionales, recuerda comprobar si tu cuenta soporta un recargo adicional por pago transfronterizo o conversión de divisa y añádelo a la configuración editable superior.
+    </p>
+    <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs sm:text-sm">
+      <a href="/calculadoras-financieras/calcular-iban/" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 font-semibold hover:bg-emerald-100">Calculadora y validador de IBAN →</a>
+      <a href="/calculadoras-financieras/buscar-bic-swift/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Buscador BIC / SWIFT →</a>
+      <a href="/calculadoras-financieras/cuota-autonomos/" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200">Cuota de autónomos →</a>
+    </div>
+  </section>
+</CalculadoraLayout>
+
+<script>
+  // Plantillas editables de referencia (ajusta a las tarifas oficiales aplicables a tu cuenta)
+  const CONFIG_PAYPAL: Record<string, { pct: number; fijo: number; fx: number }> = {
+    comercial_ref: { pct: 2.9, fijo: 0.35, fx: 0 },
+    intl_ref: { pct: 4.9, fijo: 0.35, fx: 0 },
+    estandar_usd: { pct: 5.4, fijo: 0.3, fx: 0 },
+    sin_com: { pct: 0, fijo: 0, fx: 0 }
+  };
+
+  function formatMoney(n: number, currency: string): string {
+    return n.toLocaleString('es-ES', {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function actualizar() {
+    const modo = (document.getElementById('ppal-modo') as HTMLSelectElement).value;
+    const importe = Math.max(0, Number((document.getElementById('ppal-importe') as HTMLInputElement).value) || 0);
+    const currency = (document.getElementById('ppal-divisa') as HTMLSelectElement).value;
+    const pct = Math.min(99, Math.max(0, Number((document.getElementById('ppal-pct') as HTMLInputElement).value) || 0));
+    const fijo = Math.max(0, Number((document.getElementById('ppal-fijo') as HTMLInputElement).value) || 0);
+    const fx = Math.min(50, Math.max(0, Number((document.getElementById('ppal-fx') as HTMLInputElement).value) || 0));
+
+    const pctTotal = Math.min(99, pct + fx);
+    const r = pctTotal / 100;
+
+    let bruto = 0;
+    let neto = 0;
+    let comision = 0;
+
+    if (modo === 'recibir') {
+      document.getElementById('ppal-lbl-importe')!.textContent = 'Importe neto deseado';
+      document.getElementById('ppal-lbl-principal')!.textContent = 'Importe a Enviar / Cobrar';
+      document.getElementById('ppal-lbl-sec')!.textContent = 'Neto que Llega';
+      bruto = importe > 0 ? (importe + fijo) / (1 - r) : 0;
+      comision = Math.max(0, bruto - importe);
+      neto = importe;
+
+      document.getElementById('ppal-res-principal')!.textContent = formatMoney(bruto, currency);
+      document.getElementById('ppal-res-com')!.textContent = `-${formatMoney(comision, currency)}`;
+      document.getElementById('ppal-res-sec')!.textContent = formatMoney(neto, currency);
+      document.getElementById('ppal-resumen')!.innerHTML =
+        `Con una tarifa del <strong>${pctTotal.toFixed(2)} % + ${formatMoney(fijo, currency)}</strong>, debes cobrar o enviar <strong>${formatMoney(bruto, currency)}</strong> para recibir exactamente <strong>${formatMoney(neto, currency)}</strong> netos.`;
+    } else {
+      document.getElementById('ppal-lbl-importe')!.textContent = 'Importe bruto enviado / cobrado';
+      document.getElementById('ppal-lbl-principal')!.textContent = 'Neto que Llega';
+      document.getElementById('ppal-lbl-sec')!.textContent = 'Bruto Enviado';
+      bruto = importe;
+      comision = bruto > 0 ? Math.min(bruto, bruto * r + fijo) : 0;
+      neto = Math.max(0, bruto - comision);
+
+      document.getElementById('ppal-res-principal')!.textContent = formatMoney(neto, currency);
+      document.getElementById('ppal-res-com')!.textContent = `-${formatMoney(comision, currency)}`;
+      document.getElementById('ppal-res-sec')!.textContent = formatMoney(bruto, currency);
+      document.getElementById('ppal-resumen')!.innerHTML =
+        `Si envías o cobras <strong>${formatMoney(bruto, currency)}</strong> con una tarifa del <strong>${pctTotal.toFixed(2)} % + ${formatMoney(fijo, currency)}</strong>, la comisión descontada será de <strong>${formatMoney(comision, currency)}</strong> y llegarán <strong>${formatMoney(neto, currency)}</strong>.`;
+    }
+
+    const muestras = [10, 25, 50, 100, 250, 500, 1000];
+    document.getElementById('ppal-tabla')!.innerHTML = muestras
+      .map((val) => {
+        const comDir = Math.min(val, val * r + fijo);
+        const netoDir = Math.max(0, val - comDir);
+        const brutoInv = (val + fijo) / (1 - r);
+        return `
+          <tr>
+            <td class="py-2 px-3 font-medium text-slate-800">${formatMoney(val, currency)}</td>
+            <td class="py-2 px-3 text-right text-rose-600">-${formatMoney(comDir, currency)}</td>
+            <td class="py-2 px-3 text-right text-slate-700">${formatMoney(netoDir, currency)}</td>
+            <td class="py-2 px-3 text-right font-bold text-emerald-700">${formatMoney(brutoInv, currency)}</td>
+          </tr>
+        `;
+      })
+      .join('');
+  }
+
+  document.getElementById('ppal-preset')?.addEventListener('change', (e) => {
+    const key = (e.target as HTMLSelectElement).value;
+    const cfg = CONFIG_PAYPAL[key];
+    if (cfg) {
+      (document.getElementById('ppal-pct') as HTMLInputElement).value = String(cfg.pct);
+      (document.getElementById('ppal-fijo') as HTMLInputElement).value = String(cfg.fijo);
+      (document.getElementById('ppal-fx') as HTMLInputElement).value = String(cfg.fx);
+    }
+    actualizar();
+  });
+
+  ['ppal-pct', 'ppal-fijo', 'ppal-fx'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', () => {
+      (document.getElementById('ppal-preset') as HTMLSelectElement).value = 'custom';
+      actualizar();
+    })
+  );
+
+  ['ppal-modo', 'ppal-importe', 'ppal-divisa'].forEach((id) =>
+    document.getElementById(id)?.addEventListener('input', actualizar)
+  );
+  actualizar();
+</script>
