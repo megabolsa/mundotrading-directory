@@ -25,7 +25,6 @@ export async function getStaticPaths() {
       otherCountries: dataset.countrySummaries.filter((c) => c.slug !== country.slug),
       generatedAt: dataset.generatedAt,
       todayIso: dataset.todayIso,
-      currentYear: dataset.currentYear,
       updatedLabel: dataset.updatedLabel
     }
   }));
@@ -37,7 +36,6 @@ interface Props {
   otherCountries: CountrySummary[];
   generatedAt?: string;
   todayIso: string;
-  currentYear: string;
   updatedLabel: string | null;
 }
 
@@ -47,7 +45,6 @@ const {
   otherCountries,
   generatedAt,
   todayIso,
-  currentYear,
   updatedLabel
 } = Astro.props;
 
@@ -91,7 +88,7 @@ const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https:/
 const canonicalPath = `/dividendos/${country.slug}/`;
 const canonicalUrl = siteUrl + canonicalPath;
 
-const pageTitle = `Dividendos en ${country.name} ${currentYear}: Próximos Pagos y Ranking | MundoTrading`;
+const pageTitle = `Dividendos en ${country.name}: Próximos Pagos y Ranking | MundoTrading`;
 const metaDescription = `Calendario de próximos dividendos y ranking completo de ${rows.length} acciones de ${country.name} (${country.currencies}). Consulta rentabilidad %, payout y fechas ex-dividendo.`;
 
 const faqs = [
@@ -182,7 +179,7 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
         <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
           <div class="max-w-3xl">
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-3">
-              {country.regionLabel} · {country.currencies} · {currentYear}
+              {country.regionLabel} · {country.currencies}
             </span>
             <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
               Dividendos en {country.name}
