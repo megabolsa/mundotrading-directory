@@ -1,0 +1,768 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { CALCULADORAS } from "../../data/calculadoras";
+import {
+  buildDividendDataset,
+  fmtNum,
+  fmtPrice,
+  fmtPct,
+  formatDateEs,
+  getCountryEditorialNote,
+  getPayoutBadgeClass,
+  normalizeText,
+  type CountrySummary,
+  type StockDividendRow
+} from "../../data/dividendos";
+
+export async function getStaticPaths() {
+  const dataset = buildDividendDataset();
+
+  return dataset.countrySummaries.map((country) => ({
+    params: { pais: country.slug },
+    props: {
+      country,
+      rows: dataset.rowsByCountrySlug.get(country.slug) || [],
+      otherCountries: dataset.countrySummaries.filter((c) => c.slug !== country.slug),
+      generatedAt: dataset.generatedAt,
+      todayIso: dataset.todayIso,
+      currentYear: dataset.currentYear,
+      updatedLabel: dataset.updatedLabel
+    }
+  }));
+}
+
+interface Props {
+  country: CountrySummary;
+  rows: StockDividendRow[];
+  otherCountries: CountrySummary[];
+  generatedAt?: string;
+  todayIso: string;
+  currentYear: string;
+  updatedLabel: string | null;
+}
+
+const {
+  country,
+  rows,
+  otherCountries,
+  generatedAt,
+  todayIso,
+  currentYear,
+  updatedLabel
+} = Astro.props;
+
+const upcomingEvents = rows
+  .filter((r) => r.isUpcoming && r.exDividendDate !== null)
+  .sort((a, b) => {
+    const dComp = (a.exDividendDate || "").localeCompare(b.exDividendDate || "");
+    return dComp !== 0 ? dComp : b.dividendYield - a.dividendYield;
+  });
+
+const recentEvents = rows
+  .filter((r) => !r.isUpcoming && r.exDividendDate !== null)
+  .sort((a, b) => {
+    const dComp = (b.exDividendDate || "").localeCompare(a.exDividendDate || "");
+    return dComp !== 0 ? dComp : b.dividendYield - a.dividendYield;
+  });
+
+const defaultCalTab: "upcoming" | "recent" = upcomingEvents.length > 0 ? "upcoming" : "recent";
+const hasAnyCalendarDate = upcomingEvents.length > 0 || recentEvents.length > 0;
+const editorialNote = getCountryEditorialNote(country);
+
+// Calculadoras relacionadas
+const calcKeywords = ["dividendo", "interes", "irpf", "inflacion"];
+const featuredCalcs: typeof CALCULADORAS = [];
+for (const kw of calcKeywords) {
+  const match = CALCULADORAS.find((c) => {
+    if (featuredCalcs.includes(c)) return false;
+    return normalizeText(`${c.slug} ${c.titulo}`).includes(kw);
+  });
+  if (match) featuredCalcs.push(match);
+}
+if (featuredCalcs.length < 3) {
+  for (const c of CALCULADORAS) {
+    if (!featuredCalcs.includes(c)) featuredCalcs.push(c);
+    if (featuredCalcs.length >= 3) break;
+  }
+}
+
+// SEO y datos estructurados
+const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https://mundotrading.net";
+const canonicalPath = `/dividendos/${country.slug}/`;
+const canonicalUrl = siteUrl + canonicalPath;
+
+const pageTitle = `Dividendos en ${country.name} ${currentYear}: Próximos Pagos y Ranking | MundoTrading`;
+const metaDescription = `Calendario de próximos dividendos y ranking completo de ${rows.length} acciones de ${country.name} (${country.currencies}). Consulta rentabilidad %, payout y fechas ex-dividendo.`;
+
+const faqs = [
+  {
+    pregunta: `¿Cuántas acciones de ${country.name} pagan dividendo en MundoTrading?`,
+    respuesta: `Actualmente hay ${rows.length} ${rows.length === 1 ? "acción con" : "acciones con"} domicilio fiscal en ${country.name} y rentabilidad por dividendo positiva${country.medianYield !== null ? `, con una mediana de ${fmtPct(country.medianYield)}` : ""}.`
+  },
+  {
+    pregunta: `¿Qué empresa de ${country.name} ofrece mayor rentabilidad por dividendo?`,
+    respuesta: `Según la última actualización, ${country.leader.name} (${country.leader.ticker}) encabeza el ranking de ${country.name} con una rentabilidad por dividendo del ${fmtPct(country.leader.dividendYield)}. Recuerda contrastar este dato con su payout ratio y su historial anual para valorar si es sostenible.`
+  },
+  {
+    pregunta: `¿Qué tener en cuenta al cobrar dividendos de ${country.name}?`,
+    respuesta: editorialNote
+  },
+  {
+    pregunta: "¿Qué diferencia hay entre la fecha ex-dividendo y la fecha de pago?",
+    respuesta:
+      "La fecha ex-dividendo es el primer día en que las acciones cotizan sin derecho a cobrar ese pago: para recibirlo debes poseer las acciones antes de esa sesión. La fecha de pago es el día posterior en el que el importe se ingresa en la cuenta del accionista."
+  }
+];
+
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Portada", item: `${siteUrl}/` },
+    { "@type": "ListItem", position: 2, name: "Dividendos", item: `${siteUrl}/dividendos/` },
+    { "@type": "ListItem", position: 3, name: country.name, item: canonicalUrl }
+  ]
+};
+
+const collectionSchema = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  name: pageTitle,
+  description: metaDescription,
+  url: canonicalUrl,
+  inLanguage: "es",
+  ...(generatedAt ? { dateModified: generatedAt } : {}),
+  mainEntity: {
+    "@type": "ItemList",
+    numberOfItems: rows.length,
+    itemListElement: rows.slice(0, 30).map((r, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: `${r.name} (${r.ticker}) — ${fmtPct(r.dividendYield)}`,
+      url: `${siteUrl}/activo/${r.slug}/`
+    }))
+  }
+};
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((f) => ({
+    "@type": "Question",
+    name: f.pregunta,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: f.respuesta
+    }
+  }))
+};
+
+const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
+---
+
+<BaseLayout title={pageTitle} description={metaDescription} canonicalPath={canonicalPath}>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={safeJson(breadcrumbSchema)} />
+    <script type="application/ld+json" set:html={safeJson(collectionSchema)} />
+    <script type="application/ld+json" set:html={safeJson(faqSchema)} />
+  </Fragment>
+
+  <div id="country-div-root" data-default-cal={defaultCalTab}>
+    <!-- HERO -->
+    <section class="bg-slate-900 text-white py-10 sm:py-12 border-b border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-4">
+          <a href="/" class="hover:text-emerald-400 transition-colors">Portada</a>
+          <span aria-hidden="true">/</span>
+          <a href="/dividendos/" class="hover:text-emerald-400 transition-colors">Dividendos</a>
+          <span aria-hidden="true">/</span>
+          <span class="text-slate-200 font-medium" aria-current="page">{country.name}</span>
+        </nav>
+
+        <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+          <div class="max-w-3xl">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-3">
+              {country.regionLabel} · {country.currencies} · {currentYear}
+            </span>
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+              Dividendos en {country.name}
+            </h1>
+            <p class="text-slate-300 mt-3 text-sm sm:text-base leading-relaxed">
+              Próximas fechas ex-dividendo y ranking completo de las <strong>{rows.length} {rows.length === 1 ? "acción" : "acciones"}</strong> con domicilio fiscal en {country.name} que reparten dividendo, ordenadas por rentabilidad %, payout y fecha de corte.
+            </p>
+          </div>
+
+          {updatedLabel && (
+            <div class="text-xs text-slate-400 shrink-0">
+              Actualizado: <time datetime={generatedAt}>{updatedLabel}</time>
+            </div>
+          )}
+        </div>
+
+        <!-- KPIs -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-8">
+          <div class="bg-slate-800/75 border border-slate-700/80 rounded-2xl p-4">
+            <div class="text-xs text-slate-400 font-medium">Acciones con dividendo</div>
+            <div class="text-2xl font-extrabold font-mono tabular-nums text-white mt-1">
+              {rows.length}
+            </div>
+          </div>
+
+          <div class="bg-slate-800/75 border border-slate-700/80 rounded-2xl p-4">
+            <div class="text-xs text-slate-400 font-medium">Mediana de rentabilidad</div>
+            <div class="text-2xl font-extrabold font-mono tabular-nums text-emerald-400 mt-1">
+              {country.medianYield !== null ? fmtPct(country.medianYield) : "—"}
+            </div>
+          </div>
+
+          <div class="bg-slate-800/75 border border-slate-700/80 rounded-2xl p-4">
+            <div class="text-xs text-slate-400 font-medium">Próximos ex-dividendo</div>
+            <div class="text-2xl font-extrabold font-mono tabular-nums text-amber-300 mt-1">
+              {upcomingEvents.length}
+            </div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Desde {formatDateEs(todayIso)}</div>
+          </div>
+
+          <div class="bg-slate-800/75 border border-slate-700/80 rounded-2xl p-4">
+            <div class="text-xs text-slate-400 font-medium">Mayor rentabilidad</div>
+            <div class="text-2xl font-extrabold font-mono tabular-nums text-emerald-400 mt-1">
+              {fmtPct(country.leader.dividendYield)}
+            </div>
+            <div class="text-[11px] text-slate-400 truncate mt-0.5">{country.leader.name}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+      <!-- 1. PRÓXIMOS DIVIDENDOS DEL PAÍS -->
+      <section aria-labelledby="proximos-pais-heading" class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 id="proximos-pais-heading" class="text-lg sm:text-xl font-bold text-slate-900">
+              Próximos dividendos en {country.name}
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              {hasAnyCalendarDate ? (
+                <>
+                  Ordenado por proximidad · <span id="country-cal-count" class="font-bold text-slate-700">{defaultCalTab === "upcoming" ? upcomingEvents.length : recentEvents.length}</span> fechas visibles
+                </>
+              ) : (
+                "Sin fechas ex-dividendo registradas en este momento"
+              )}
+            </p>
+          </div>
+
+          {hasAnyCalendarDate && (
+            <div class="inline-flex rounded-xl bg-slate-200/70 p-1 gap-1 self-start" id="country-cal-tabs" role="group" aria-label={`Fechas ex-dividendo en ${country.name}`}>
+              <button
+                type="button"
+                data-cal-tab="upcoming"
+                aria-pressed={defaultCalTab === "upcoming" ? "true" : "false"}
+                class={
+                  defaultCalTab === "upcoming"
+                    ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white shadow-sm transition-colors"
+                    : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 transition-colors"
+                }
+              >
+                Próximos ({upcomingEvents.length})
+              </button>
+              <button
+                type="button"
+                data-cal-tab="recent"
+                aria-pressed={defaultCalTab === "recent" ? "true" : "false"}
+                class={
+                  defaultCalTab === "recent"
+                    ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white shadow-sm transition-colors"
+                    : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 transition-colors"
+                }
+              >
+                Últimos registrados ({recentEvents.length})
+              </button>
+            </div>
+          )}
+        </div>
+
+        {hasAnyCalendarDate ? (
+          <>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left border-collapse">
+                <caption class="sr-only">
+                  Calendario de próximos y últimos dividendos de empresas de {country.name}, incluyendo fecha ex-dividendo, rentabilidad, importe anual y fecha de pago.
+                </caption>
+                <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th scope="col" class="py-3 px-4">Ex-Dividendo</th>
+                    <th scope="col" class="py-3 px-3">Estado</th>
+                    <th scope="col" class="py-3 px-3">Activo</th>
+                    <th scope="col" class="py-3 px-3 text-right">Rent. Div.</th>
+                    <th scope="col" class="py-3 px-3 text-right">Div. Anual</th>
+                    <th scope="col" class="py-3 px-4 text-right">Fecha Pago</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  {upcomingEvents.map((r) => (
+                    <tr
+                      data-country-cal-row="1"
+                      data-cal-group="upcoming"
+                      class:list={["hover:bg-slate-50/80 transition-colors", defaultCalTab !== "upcoming" && "hidden"]}
+                    >
+                      <td class="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
+                        <time datetime={r.exDividendDate || ""}>{formatDateEs(r.exDividendDate)}</time>
+                      </td>
+                      <td class="py-3 px-3 whitespace-nowrap">
+                        <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          Próximo
+                        </span>
+                      </td>
+                      <td class="py-3 px-3 font-semibold text-slate-900">
+                        <a href={`/activo/${r.slug}/`} class="hover:text-emerald-700 hover:underline">
+                          {r.name}
+                        </a>
+                        <span class="ml-1.5 font-mono text-[11px] font-normal text-slate-500">
+                          {r.ticker}{r.marketLabel ? ` · ${r.marketLabel}` : ""}
+                        </span>
+                      </td>
+                      <td class="py-3 px-3 text-right font-mono tabular-nums font-bold text-emerald-700 whitespace-nowrap">
+                        {fmtPct(r.dividendYield)}
+                      </td>
+                      <td class="py-3 px-3 text-right font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">
+                        {r.dividendRate !== null ? fmtPrice(r.dividendRate, r.currency, 3) : "—"}
+                      </td>
+                      <td class="py-3 px-4 text-right font-mono text-xs text-slate-600 whitespace-nowrap">
+                        {r.dividendDate ? (
+                          <time datetime={r.dividendDate}>{formatDateEs(r.dividendDate)}</time>
+                        ) : (
+                          <span>—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+
+                  {recentEvents.map((r) => (
+                    <tr
+                      data-country-cal-row="1"
+                      data-cal-group="recent"
+                      class:list={["hover:bg-slate-50/80 transition-colors", defaultCalTab !== "recent" && "hidden"]}
+                    >
+                      <td class="py-3 px-4 font-mono font-semibold text-slate-800 whitespace-nowrap">
+                        <time datetime={r.exDividendDate || ""}>{formatDateEs(r.exDividendDate)}</time>
+                      </td>
+                      <td class="py-3 px-3 whitespace-nowrap">
+                        <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                          Último
+                        </span>
+                      </td>
+                      <td class="py-3 px-3 font-semibold text-slate-900">
+                        <a href={`/activo/${r.slug}/`} class="hover:text-emerald-700 hover:underline">
+                          {r.name}
+                        </a>
+                        <span class="ml-1.5 font-mono text-[11px] font-normal text-slate-500">
+                          {r.ticker}{r.marketLabel ? ` · ${r.marketLabel}` : ""}
+                        </span>
+                      </td>
+                      <td class="py-3 px-3 text-right font-mono tabular-nums font-bold text-emerald-700 whitespace-nowrap">
+                        {fmtPct(r.dividendYield)}
+                      </td>
+                      <td class="py-3 px-3 text-right font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">
+                        {r.dividendRate !== null ? fmtPrice(r.dividendRate, r.currency, 3) : "—"}
+                      </td>
+                      <td class="py-3 px-4 text-right font-mono text-xs text-slate-600 whitespace-nowrap">
+                        {r.dividendDate ? (
+                          <time datetime={r.dividendDate}>{formatDateEs(r.dividendDate)}</time>
+                        ) : (
+                          <span>—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div id="country-cal-empty" class="hidden py-8 px-4 text-center text-sm text-slate-500">
+              No hay fechas ex-dividendo próximas confirmadas en {country.name} desde {formatDateEs(todayIso)}.
+            </div>
+          </>
+        ) : (
+          <div class="py-8 px-5 text-sm text-slate-600">
+            Actualmente no figuran fechas ex-dividendo confirmadas ni recientes para las acciones de {country.name}. Puedes consultar el historial anual dentro de la ficha de cada empresa.
+          </div>
+        )}
+      </section>
+
+      <!-- 2. RANKING PROPIO DEL PAÍS -->
+      <section aria-labelledby="ranking-pais-heading" class="space-y-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">
+            Ranking completo · {rows.length} {rows.length === 1 ? "empresa" : "empresas"}
+          </span>
+          <h2 id="ranking-pais-heading" class="text-2xl font-extrabold text-slate-900 mt-1">
+            Ranking de dividendos en {country.name}
+          </h2>
+          <p class="text-sm text-slate-600 mt-1">
+            Todas las compañías de {country.name} con dividendo positivo, comparables por rentabilidad %, payout ratio y próxima fecha ex-dividendo.
+          </p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+          <div class="md:col-span-6">
+            <label for="country-div-search" class="sr-only">Buscar empresa, ticker o sector</label>
+            <input
+              id="country-div-search"
+              type="search"
+              placeholder={`Buscar en ${country.name} por nombre, ticker o sector...`}
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+
+          <div class="md:col-span-4">
+            <label for="country-div-sort" class="sr-only">Ordenar ranking</label>
+            <select
+              id="country-div-sort"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+              <option value="yield-desc">Ordenar: Mayor rentabilidad (%)</option>
+              <option value="exdiv-asc">Ordenar: Próxima fecha ex-dividendo</option>
+              <option value="payout-asc">Ordenar: Payout más bajo</option>
+              <option value="cap-desc">Ordenar: Mayor capitalización</option>
+              <option value="name-asc">Ordenar: Alfabético (A–Z)</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-2 md:text-right text-xs font-medium text-slate-500 px-1">
+            Mostrando <span id="country-div-visible-count" class="font-bold text-slate-900">{rows.length}</span> de {rows.length}
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-4 sm:px-6 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+            <span>Referencia visual del Payout Ratio:</span>
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="inline-flex items-center gap-1">
+                <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500" aria-hidden="true"></span>
+                <span>≤ 60% holgado</span>
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="w-2.5 h-2.5 rounded-sm bg-amber-400" aria-hidden="true"></span>
+                <span>60–85% moderado</span>
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="w-2.5 h-2.5 rounded-sm bg-rose-500" aria-hidden="true"></span>
+                <span>&gt; 85% exigente</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <caption class="sr-only">
+                Ranking completo de acciones con dividendo en {country.name}, incluyendo sector, precio, rentabilidad por dividendo, importe anual por acción, payout ratio y fecha ex-dividendo.
+              </caption>
+              <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th scope="col" class="py-3 px-4">Activo</th>
+                  <th scope="col" class="py-3 px-3">Sector</th>
+                  <th scope="col" class="py-3 px-3 text-right">Precio</th>
+                  <th scope="col" class="py-3 px-3 text-right">Rent. Div.</th>
+                  <th scope="col" class="py-3 px-3 text-right">Div. Anual</th>
+                  <th scope="col" class="py-3 px-3 text-right">Payout</th>
+                  <th scope="col" class="py-3 px-4 text-right">Ex-Dividendo</th>
+                </tr>
+              </thead>
+              <tbody id="country-div-table-body" class="divide-y divide-slate-100">
+                {rows.map((r) => (
+                  <tr
+                    data-country-div-row="1"
+                    data-search={r.searchBlob}
+                    data-yield={r.dividendYield}
+                    data-payout={r.payoutRatio !== null ? r.payoutRatio : ""}
+                    data-cap={r.marketCap}
+                    data-name={normalizeText(r.name)}
+                    data-exdiv={r.exDividendDate || ""}
+                    data-exdiv-upcoming={r.isUpcoming ? "1" : "0"}
+                    class="hover:bg-slate-50/80 transition-colors"
+                  >
+                    <td class="py-3 px-4">
+                      <a
+                        href={`/activo/${r.slug}/`}
+                        class="font-bold text-slate-900 hover:text-emerald-700 hover:underline block"
+                      >
+                        {r.name}
+                      </a>
+                      <div class="text-[11px] text-slate-500 font-mono">
+                        {r.ticker}{r.marketLabel ? ` · ${r.marketLabel}` : ""}
+                      </div>
+                    </td>
+                    <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">
+                      {r.sectorLabel || "—"}
+                    </td>
+                    <td class="py-3 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                      {fmtPrice(r.price, r.currency)}
+                    </td>
+                    <td class="py-3 px-3 text-right font-mono tabular-nums font-extrabold text-emerald-700 whitespace-nowrap">
+                      {fmtPct(r.dividendYield)}
+                    </td>
+                    <td class="py-3 px-3 text-right font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">
+                      {r.dividendRate !== null ? fmtPrice(r.dividendRate, r.currency, 3) : "—"}
+                    </td>
+                    <td class="py-3 px-3 text-right font-mono tabular-nums whitespace-nowrap">
+                      {r.payoutRatio !== null ? (
+                        <span class={getPayoutBadgeClass(r.payoutRatio)}>
+                          {fmtNum(r.payoutRatio, 1)}%
+                        </span>
+                      ) : (
+                        <span class="text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td class="py-3 px-4 text-right font-mono text-xs whitespace-nowrap">
+                      {r.exDividendDate ? (
+                        <time
+                          datetime={r.exDividendDate}
+                          class={r.isUpcoming ? "font-bold text-emerald-700" : "text-slate-600"}
+                        >
+                          {formatDateEs(r.exDividendDate)}
+                        </time>
+                      ) : (
+                        <span class="text-slate-400">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div id="country-div-empty" class="hidden py-10 px-4 text-center text-sm text-slate-500">
+            No se encontraron acciones de {country.name} que coincidan con tu búsqueda.
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. GUÍA FISCAL Y PREGUNTAS FRECUENTES -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-6 border-t border-slate-200" aria-labelledby="guia-pais-heading">
+        <div class="lg:col-span-5 space-y-4">
+          <h2 id="guia-pais-heading" class="text-2xl font-extrabold text-slate-900">
+            Claves y fiscalidad en {country.name}
+          </h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            {editorialNote}
+          </p>
+          <p class="text-xs text-slate-500">
+            Datos meramente informativos recopilados automáticamente. No constituye asesoramiento financiero ni fiscal.
+          </p>
+        </div>
+
+        <div class="lg:col-span-7 space-y-3">
+          <h2 class="text-xl font-extrabold text-slate-900 mb-2">
+            Preguntas frecuentes sobre dividendos en {country.name}
+          </h2>
+          {faqs.map((faq) => (
+            <details class="group bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+              <summary class="font-semibold text-slate-900 cursor-pointer list-none flex items-center justify-between gap-4 text-sm sm:text-base">
+                <span>{faq.pregunta}</span>
+                <span class="text-emerald-600 font-bold text-lg group-open:rotate-45 transition-transform shrink-0" aria-hidden="true">+</span>
+              </summary>
+              <p class="mt-3 text-sm text-slate-600 leading-relaxed">
+                {faq.respuesta}
+              </p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <!-- 4. OTROS PAÍSES -->
+      {otherCountries.length > 0 && (
+        <section aria-labelledby="otros-paises-heading" class="pt-6 border-t border-slate-200 space-y-4">
+          <div class="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 id="otros-paises-heading" class="text-xl font-bold text-slate-900">
+              Explorar dividendos de otros países
+            </h2>
+            <a href="/dividendos/" class="text-sm font-semibold text-emerald-700 hover:underline">
+              ← Volver a la portada de Dividendos
+            </a>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {otherCountries.map((c) => (
+              <a
+                href={`/dividendos/${c.slug}/`}
+                class="bg-white border border-slate-200 hover:border-emerald-500 rounded-xl p-3.5 shadow-sm transition-colors flex flex-col justify-between"
+              >
+                <span class="font-bold text-sm text-slate-900">{c.name}</span>
+                <span class="text-xs text-slate-500 mt-1">{c.count} {c.count === 1 ? "valor" : "valores"} →</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <!-- 5. CALCULADORAS RELACIONADAS -->
+      <aside class="pt-6 border-t border-slate-200 space-y-6" aria-labelledby="calc-pais-heading">
+        <div class="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="calc-pais-heading" class="text-lg font-bold text-slate-900">
+            Herramientas y directorios relacionados
+          </h2>
+          <div class="flex flex-wrap gap-4 text-xs sm:text-sm font-semibold">
+            <a href="/dividendos/" class="text-emerald-700 hover:underline">Portada de Dividendos →</a>
+            <a href="/activo/" class="text-emerald-700 hover:underline">Directorio de activos →</a>
+            <a href="/calculadoras-financieras/" class="text-emerald-700 hover:underline">Ver las {CALCULADORAS.length} calculadoras →</a>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {featuredCalcs.slice(0, 3).map((calc) => (
+            <a
+              href={`/calculadoras-financieras/${calc.slug}/`}
+              class="bg-emerald-50/70 border border-emerald-200/80 hover:border-emerald-500 rounded-xl p-4 transition-colors flex flex-col justify-between"
+            >
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                  {calc.categoria}
+                </span>
+                <h3 class="font-bold text-slate-900 text-sm sm:text-base mt-1">{calc.titulo}</h3>
+                <p class="text-xs text-slate-600 mt-1">{calc.descripcion}</p>
+              </div>
+              <span class="text-xs font-semibold text-emerald-700 mt-3">Abrir calculadora →</span>
+            </a>
+          ))}
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    function initCountryDividendPage() {
+      const root = document.getElementById("country-div-root");
+      if (!root || root.getAttribute("data-init") === "1") return;
+      root.setAttribute("data-init", "1");
+
+      const searchInput = document.getElementById("country-div-search");
+      const sortSelect = document.getElementById("country-div-sort");
+      const tbody = document.getElementById("country-div-table-body");
+      const countEl = document.getElementById("country-div-visible-count");
+      const emptyEl = document.getElementById("country-div-empty");
+
+      const calTabButtons = document.querySelectorAll<HTMLButtonElement>("#country-cal-tabs button[data-cal-tab]");
+      const calRows = document.querySelectorAll<HTMLTableRowElement>("tr[data-country-cal-row='1']");
+      const calCountEl = document.getElementById("country-cal-count");
+      const calEmptyEl = document.getElementById("country-cal-empty");
+
+      let activeCalTab = root.getAttribute("data-default-cal") || "upcoming";
+
+      function normalizeClient(str: string): string {
+        return str
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .trim();
+      }
+
+      function applyCalendarTabs() {
+        if (!calRows.length) return;
+        let visible = 0;
+
+        calRows.forEach((row) => {
+          const group = row.getAttribute("data-cal-group") || "";
+          const show = group === activeCalTab;
+          row.classList.toggle("hidden", !show);
+          if (show) visible++;
+        });
+
+        if (calCountEl) calCountEl.textContent = String(visible);
+        if (calEmptyEl) calEmptyEl.classList.toggle("hidden", visible > 0);
+      }
+
+      function applyRankingFilters() {
+        if (!tbody) return;
+        const rows = Array.from(tbody.querySelectorAll<HTMLTableRowElement>("tr[data-country-div-row='1']"));
+        const query = searchInput instanceof HTMLInputElement ? normalizeClient(searchInput.value) : "";
+        let visible = 0;
+
+        rows.forEach((row) => {
+          const searchBlob = row.getAttribute("data-search") || "";
+          const show = !query || searchBlob.includes(query);
+          row.classList.toggle("hidden", !show);
+          if (show) visible++;
+        });
+
+        if (countEl) countEl.textContent = String(visible);
+        if (emptyEl) emptyEl.classList.toggle("hidden", visible > 0);
+      }
+
+      function sortRankingRows() {
+        if (!tbody || !(sortSelect instanceof HTMLSelectElement)) return;
+        const mode = sortSelect.value;
+        const rows = Array.from(tbody.querySelectorAll<HTMLTableRowElement>("tr[data-country-div-row='1']"));
+
+        rows.sort((a, b) => {
+          if (mode === "yield-desc") {
+            return Number(b.getAttribute("data-yield") || 0) - Number(a.getAttribute("data-yield") || 0);
+          }
+          if (mode === "cap-desc") {
+            return Number(b.getAttribute("data-cap") || 0) - Number(a.getAttribute("data-cap") || 0);
+          }
+          if (mode === "name-asc") {
+            return (a.getAttribute("data-name") || "").localeCompare(b.getAttribute("data-name") || "", "es");
+          }
+          if (mode === "payout-asc") {
+            const pA = a.getAttribute("data-payout");
+            const pB = b.getAttribute("data-payout");
+            const nA = pA ? Number(pA) : Number.POSITIVE_INFINITY;
+            const nB = pB ? Number(pB) : Number.POSITIVE_INFINITY;
+            if (nA !== nB) return nA - nB;
+            return Number(b.getAttribute("data-yield") || 0) - Number(a.getAttribute("data-yield") || 0);
+          }
+          if (mode === "exdiv-asc") {
+            const upA = a.getAttribute("data-exdiv-upcoming") === "1" ? 0 : 1;
+            const upB = b.getAttribute("data-exdiv-upcoming") === "1" ? 0 : 1;
+            const dA = a.getAttribute("data-exdiv") || "";
+            const dB = b.getAttribute("data-exdiv") || "";
+            const hasA = dA ? 0 : 1;
+            const hasB = dB ? 0 : 1;
+            if (hasA !== hasB) return hasA - hasB;
+            if (upA !== upB) return upA - upB;
+            if (upA === 0) return dA.localeCompare(dB);
+            return dB.localeCompare(dA);
+          }
+          return 0;
+        });
+
+        const frag = document.createDocumentFragment();
+        rows.forEach((row) => frag.appendChild(row));
+        tbody.appendChild(frag);
+      }
+
+      calTabButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeCalTab = btn.getAttribute("data-cal-tab") || "upcoming";
+          calTabButtons.forEach((b) => {
+            const isActive = b === btn;
+            b.setAttribute("aria-pressed", isActive ? "true" : "false");
+            b.className = isActive
+              ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white shadow-sm transition-colors"
+              : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 transition-colors";
+          });
+          applyCalendarTabs();
+        });
+      });
+
+      if (searchInput) searchInput.addEventListener("input", applyRankingFilters);
+      if (sortSelect) {
+        sortSelect.addEventListener("change", () => {
+          sortRankingRows();
+          applyRankingFilters();
+        });
+      }
+
+      applyCalendarTabs();
+      applyRankingFilters();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initCountryDividendPage);
+    } else {
+      initCountryDividendPage();
+    }
+    document.addEventListener("astro:page-load", initCountryDividendPage);
+  </script>
+</BaseLayout>
