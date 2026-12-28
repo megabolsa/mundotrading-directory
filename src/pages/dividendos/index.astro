@@ -21,7 +21,6 @@ const {
   recentEvents: allRecentEvents,
   generatedAt,
   todayIso,
-  currentYear,
   updatedLabel
 } = buildDividendDataset();
 
@@ -66,7 +65,7 @@ const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https:/
 const canonicalPath = "/dividendos/";
 const canonicalUrl = siteUrl + canonicalPath;
 
-const pageTitle = `Dividendos ${currentYear}: Calendario, Países y Ranking Top ${rankingRows.length} | MundoTrading`;
+const pageTitle = `Dividendos: Calendario, Países y Ranking Top ${rankingRows.length} | MundoTrading`;
 const metaDescription = `Calendario de próximos dividendos, páginas por país (España, EE. UU. y ${euroCountryCount} países europeos) y ranking Top ${rankingRows.length} de acciones por rentabilidad %, payout y ex-dividendo.`;
 
 const faqs = [
@@ -169,7 +168,7 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
         <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
           <div class="max-w-3xl">
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-3">
-              Calendario y ranking {currentYear}
+              Calendario y ranking global
             </span>
             <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
               Dividendos por país y próximas fechas ex-dividendo
