@@ -1,478 +1,48 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import rawData from "../../data/assets.json";
-import { MERCADOS_SEO, MERCADOS_ORDER, type MarketFilterKey } from "../../data/mercados";
 import { CALCULADORAS } from "../../data/calculadoras";
+import {
+  buildDividendDataset,
+  fmtNum,
+  fmtPrice,
+  fmtPct,
+  formatDateEs,
+  getPayoutBadgeClass,
+  normalizeText
+} from "../../data/dividendos";
 
-interface Asset {
-  ticker: string;
-  slug: string;
-  name: string;
-  isEtf?: boolean;
-  index?: string;
-  sector?: string;
-  country?: string;
-  currency?: string;
-  price: number;
-  changePercent: number;
-  return12m?: number | null;
-  marketCap?: number | null;
-  dividendYield?: number | null;
-  dividendRate?: number | null;
-  payoutRatio?: number | null;
-  exDividendDate?: string | null;
-  dividendDate?: string | null;
-  benchmark?: string | null;
-  distribution?: string | null;
-  expenseRatio?: number | null;
-  isIbex35?: boolean;
-  inContinuo?: boolean;
-  isDax40?: boolean;
-  isEuroStoxx50?: boolean;
-  isCac40?: boolean;
-  isFtseMib?: boolean;
-  isNasdaq100?: boolean;
-  isDowJones30?: boolean;
-  isFtse100?: boolean;
-}
+const {
+  totalStocksCount,
+  stockDivRows,
+  countrySummaries,
+  euroCountryCount,
+  globalMedianYield,
+  upcomingEvents,
+  recentEvents: allRecentEvents,
+  generatedAt,
+  todayIso,
+  currentYear,
+  updatedLabel
+} = buildDividendDataset();
 
-type RegionGroup = "ES" | "EU" | "NA" | "OTHER";
-
-interface CountryInfo {
-  code: string;
-  name: string;
-  region: RegionGroup;
-  regionLabel: string;
-}
-
-const allAssets = (rawData.assets || []) as Asset[];
-const generatedAt = rawData.generatedAt || undefined;
-const refDateObj = generatedAt ? new Date(generatedAt) : new Date();
-const validRefDate = Number.isNaN(refDateObj.getTime()) ? new Date() : refDateObj;
-
-function getIsoDateMadrid(date: Date): string {
-  const parts = new Intl.DateTimeFormat("es-ES", {
-    timeZone: "Europe/Madrid",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).formatToParts(date);
-  const y = parts.find((p) => p.type === "year")?.value || String(date.getUTCFullYear());
-  const m = parts.find((p) => p.type === "month")?.value || String(date.getUTCMonth() + 1).padStart(2, "0");
-  const d = parts.find((p) => p.type === "day")?.value || String(date.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-const todayIso = getIsoDateMadrid(validRefDate);
-const currentYear = todayIso.slice(0, 4);
-
-const updatedLabel = generatedAt
-  ? validRefDate.toLocaleString("es-ES", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      timeZone: "Europe/Madrid"
-    })
-  : null;
-
-const CURRENCY_SYMBOLS: Record<string, string> = {
-  EUR: "€",
-  USD: "$",
-  GBP: "£",
-  CHF: "CHF",
-  GBX: "p"
-};
-
-const COUNTRY_META: Record<string, { name: string; region: RegionGroup }> = {
-  ES: { name: "España", region: "ES" },
-  DE: { name: "Alemania", region: "EU" },
-  FR: { name: "Francia", region: "EU" },
-  IT: { name: "Italia", region: "EU" },
-  GB: { name: "Reino Unido", region: "EU" },
-  NL: { name: "Países Bajos", region: "EU" },
-  CH: { name: "Suiza", region: "EU" },
-  BE: { name: "Bélgica", region: "EU" },
-  IE: { name: "Irlanda", region: "EU" },
-  LU: { name: "Luxemburgo", region: "EU" },
-  AT: { name: "Austria", region: "EU" },
-  PT: { name: "Portugal", region: "EU" },
-  FI: { name: "Finlandia", region: "EU" },
-  SE: { name: "Suecia", region: "EU" },
-  DK: { name: "Dinamarca", region: "EU" },
-  NO: { name: "Noruega", region: "EU" },
-  PL: { name: "Polonia", region: "EU" },
-  GR: { name: "Grecia", region: "EU" },
-  CZ: { name: "Chequia", region: "EU" },
-  HU: { name: "Hungría", region: "EU" },
-  US: { name: "Estados Unidos", region: "NA" },
-  CA: { name: "Canadá", region: "NA" },
-  MX: { name: "México", region: "OTHER" },
-  BR: { name: "Brasil", region: "OTHER" },
-  JP: { name: "Japón", region: "OTHER" },
-  CN: { name: "China", region: "OTHER" },
-  AU: { name: "Australia", region: "OTHER" }
-};
-
-const REGION_LABELS: Record<RegionGroup, string> = {
-  ES: "España",
-  EU: "Europa",
-  NA: "Norteamérica",
-  OTHER: "Internacional"
-};
-
-const COUNTRY_ALIASES: Record<string, string> = {
-  uk: "GB",
-  espana: "ES",
-  spain: "ES",
-  alemania: "DE",
-  germany: "DE",
-  francia: "FR",
-  france: "FR",
-  italia: "IT",
-  italy: "IT",
-  "reino unido": "GB",
-  "united kingdom": "GB",
-  "paises bajos": "NL",
-  holanda: "NL",
-  netherlands: "NL",
-  suiza: "CH",
-  switzerland: "CH",
-  belgica: "BE",
-  belgium: "BE",
-  irlanda: "IE",
-  ireland: "IE",
-  luxemburgo: "LU",
-  luxembourg: "LU",
-  austria: "AT",
-  portugal: "PT",
-  finlandia: "FI",
-  finland: "FI",
-  suecia: "SE",
-  sweden: "SE",
-  dinamarca: "DK",
-  denmark: "DK",
-  noruega: "NO",
-  norway: "NO",
-  "estados unidos": "US",
-  "united states": "US",
-  usa: "US",
-  eeuu: "US",
-  canada: "CA",
-  japon: "JP",
-  japan: "JP",
-  china: "CN",
-  australia: "AU",
-  mexico: "MX",
-  brasil: "BR",
-  brazil: "BR"
-};
-
-const SECTOR_ES: Record<string, string> = {
-  "Financial Services": "Servicios Financieros",
-  Technology: "Tecnología",
-  Healthcare: "Salud y Farmacia",
-  Industrials: "Industria",
-  "Consumer Cyclical": "Consumo Cíclico",
-  "Consumer Defensive": "Consumo Defensivo",
-  Energy: "Energía",
-  Utilities: "Servicios Públicos",
-  "Real Estate": "Inmobiliario",
-  "Basic Materials": "Materiales Básicos",
-  "Communication Services": "Comunicaciones y Medios"
-};
-
-function normalizeText(str: string): string {
-  return str
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim();
-}
-
-function resolveCountry(a: Asset): CountryInfo {
-  const raw = (a.country || "").trim();
-  if (raw) {
-    const upper = raw.toUpperCase();
-    const mappedIso = upper === "UK" ? "GB" : upper;
-    if (COUNTRY_META[mappedIso]) {
-      const meta = COUNTRY_META[mappedIso];
-      return {
-        code: mappedIso,
-        name: meta.name,
-        region: meta.region,
-        regionLabel: REGION_LABELS[meta.region]
-      };
-    }
-    const aliasIso = COUNTRY_ALIASES[normalizeText(raw)];
-    if (aliasIso && COUNTRY_META[aliasIso]) {
-      const meta = COUNTRY_META[aliasIso];
-      return {
-        code: aliasIso,
-        name: meta.name,
-        region: meta.region,
-        regionLabel: REGION_LABELS[meta.region]
-      };
-    }
-    return {
-      code: mappedIso.replace(/[^A-Z0-9_-]/g, "") || "OTHER",
-      name: raw,
-      region: "OTHER",
-      regionLabel: REGION_LABELS.OTHER
-    };
-  }
-
-  let fallbackIso = "";
-  if (a.isIbex35 || a.inContinuo) fallbackIso = "ES";
-  else if (a.isDax40) fallbackIso = "DE";
-  else if (a.isCac40) fallbackIso = "FR";
-  else if (a.isFtseMib) fallbackIso = "IT";
-  else if (a.isFtse100) fallbackIso = "GB";
-  else if (a.isNasdaq100 || a.isDowJones30) fallbackIso = "US";
-
-  if (fallbackIso && COUNTRY_META[fallbackIso]) {
-    const meta = COUNTRY_META[fallbackIso];
-    return {
-      code: fallbackIso,
-      name: meta.name,
-      region: meta.region,
-      regionLabel: REGION_LABELS[meta.region]
-    };
-  }
-
-  return {
-    code: "ND",
-    name: "Sin especificar",
-    region: "OTHER",
-    regionLabel: REGION_LABELS.OTHER
-  };
-}
-
-function getPrimaryMarketLabel(a: Asset): string {
-  for (const slug of MERCADOS_ORDER) {
-    const cfg = MERCADOS_SEO[slug];
-    if (cfg && a[cfg.filterKey as MarketFilterKey]) {
-      return cfg.shortName;
-    }
-  }
-  return a.index || "";
-}
-
-function fmtNum(val: number, decimals = 2): string {
-  return val.toLocaleString("es-ES", {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals
-  });
-}
-
-function fmtPrice(val: number, cur?: string, decimals = 2): string {
-  const code = (cur || "EUR").toUpperCase();
-  const sym = CURRENCY_SYMBOLS[code] || code;
-  return `${fmtNum(val, decimals)} ${sym}`;
-}
-
-function fmtPct(val: number, withSign = false): string {
-  const prefix = withSign && val > 0 ? "+" : "";
-  return `${prefix}${fmtNum(val, 2)}%`;
-}
-
-function isValidIsoDate(dateStr: string | null | undefined): dateStr is string {
-  return typeof dateStr === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateStr.trim());
-}
-
-function formatDateEs(dateStr: string | null | undefined): string {
-  if (!isValidIsoDate(dateStr)) return "—";
-  const [y, m, d] = dateStr.trim().split("-");
-  return `${d}/${m}/${y}`;
-}
-
-function getMedian(values: number[]): number | null {
-  if (!values.length) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
-}
-
-function getPayoutBadgeClass(payout: number | null): string {
-  if (payout === null || payout <= 0) return "text-slate-400";
-  if (payout <= 60) {
-    return "inline-block px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80";
-  }
-  if (payout <= 85) {
-    return "inline-block px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200/80";
-  }
-  return "inline-block px-2 py-0.5 rounded-md text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/80";
-}
-
-interface StockDividendRow {
-  slug: string;
-  name: string;
-  ticker: string;
-  country: CountryInfo;
-  marketLabel: string;
-  sectorLabel: string;
-  currency: string;
-  price: number;
-  dividendYield: number;
-  dividendRate: number | null;
-  payoutRatio: number | null;
-  marketCap: number;
-  exDividendDate: string | null;
-  dividendDate: string | null;
-  isUpcoming: boolean;
-  searchBlob: string;
-}
-
-const totalStocksCount = allAssets.filter((a) => !a.isEtf).length;
-
-const stockDivRows: StockDividendRow[] = allAssets
-  .filter(
-    (a) =>
-      !a.isEtf &&
-      typeof a.dividendYield === "number" &&
-      Number.isFinite(a.dividendYield) &&
-      a.dividendYield > 0
-  )
-  .map((a) => {
-    const country = resolveCountry(a);
-    const marketLabel = getPrimaryMarketLabel(a);
-    const sectorLabel = a.sector ? SECTOR_ES[a.sector] || a.sector : "";
-    const currency = (a.currency || "EUR").toUpperCase();
-    const price = Number.isFinite(a.price) ? a.price : 0;
-    const dividendYield = Number(a.dividendYield);
-    const dividendRate =
-      typeof a.dividendRate === "number" && Number.isFinite(a.dividendRate) && a.dividendRate > 0
-        ? a.dividendRate
-        : null;
-    const payoutRatio =
-      typeof a.payoutRatio === "number" && Number.isFinite(a.payoutRatio) && a.payoutRatio > 0
-        ? a.payoutRatio
-        : null;
-    const marketCap =
-      typeof a.marketCap === "number" && Number.isFinite(a.marketCap) && a.marketCap > 0
-        ? a.marketCap
-        : 0;
-    const exDividendDate = isValidIsoDate(a.exDividendDate) ? a.exDividendDate.trim() : null;
-    const dividendDate = isValidIsoDate(a.dividendDate) ? a.dividendDate.trim() : null;
-    const isUpcoming = exDividendDate !== null && exDividendDate >= todayIso;
-    const searchBlob = normalizeText(
-      `${a.name} ${a.ticker} ${country.name} ${marketLabel} ${sectorLabel}`
-    );
-
-    return {
-      slug: a.slug,
-      name: a.name,
-      ticker: a.ticker,
-      country,
-      marketLabel,
-      sectorLabel,
-      currency,
-      price,
-      dividendYield,
-      dividendRate,
-      payoutRatio,
-      marketCap,
-      exDividendDate,
-      dividendDate,
-      isUpcoming,
-      searchBlob
-    };
-  })
-  .sort((a, b) => b.dividendYield - a.dividendYield || a.name.localeCompare(b.name, "es"));
-
-// ETFs con rentabilidad por dividendo positiva (separados para no mezclar payoutRatio)
-const etfDivRows = allAssets
-  .filter(
-    (a) =>
-      Boolean(a.isEtf) &&
-      typeof a.dividendYield === "number" &&
-      Number.isFinite(a.dividendYield) &&
-      a.dividendYield > 0
-  )
-  .map((a) => ({
-    slug: a.slug,
-    name: a.name,
-    ticker: a.ticker,
-    benchmark: a.benchmark || "ETF",
-    distribution: a.distribution || "",
-    currency: (a.currency || "EUR").toUpperCase(),
-    price: Number.isFinite(a.price) ? a.price : 0,
-    dividendYield: Number(a.dividendYield),
-    expenseRatio:
-      typeof a.expenseRatio === "number" && Number.isFinite(a.expenseRatio) ? a.expenseRatio : null,
-    return12m:
-      typeof a.return12m === "number" && Number.isFinite(a.return12m) ? a.return12m : null
-  }))
-  .sort((a, b) => b.dividendYield - a.dividendYield || a.name.localeCompare(b.name, "es"));
-
-// Agrupación por país (Europa separada país por país)
-interface CountrySummary {
-  code: string;
-  name: string;
-  region: RegionGroup;
-  regionLabel: string;
-  count: number;
-  medianYield: number | null;
-  currencies: string;
-  leader: StockDividendRow;
-}
-
-const countryMap = new Map<string, StockDividendRow[]>();
-for (const row of stockDivRows) {
-  const list = countryMap.get(row.country.code) || [];
-  list.push(row);
-  countryMap.set(row.country.code, list);
-}
-
-const REGION_ORDER: Record<RegionGroup, number> = {
-  ES: 0,
-  EU: 1,
-  NA: 2,
-  OTHER: 3
-};
-
-const countrySummaries: CountrySummary[] = Array.from(countryMap.entries())
-  .map(([code, list]) => {
-    const info = list[0].country;
-    const medianYield = getMedian(list.map((r) => r.dividendYield));
-    const currencies = Array.from(new Set(list.map((r) => r.currency))).join(" / ");
-    return {
-      code,
-      name: info.name,
-      region: info.region,
-      regionLabel: info.regionLabel,
-      count: list.length,
-      medianYield,
-      currencies,
-      leader: list[0]
-    };
-  })
-  .sort((a, b) => {
-    const regDiff = REGION_ORDER[a.region] - REGION_ORDER[b.region];
-    if (regDiff !== 0) return regDiff;
-    if (b.count !== a.count) return b.count - a.count;
-    return a.name.localeCompare(b.name, "es");
-  });
-
-const euroCountryCount = countrySummaries.filter((c) => c.region === "EU").length;
-const globalMedianYield = getMedian(stockDivRows.map((r) => r.dividendYield));
-
-// Calendario ex-dividendo (separando próximos vs últimos registrados)
-const upcomingEvents = stockDivRows
-  .filter((r) => r.isUpcoming && r.exDividendDate !== null)
-  .sort((a, b) => {
-    const dComp = (a.exDividendDate || "").localeCompare(b.exDividendDate || "");
-    return dComp !== 0 ? dComp : b.dividendYield - a.dividendYield;
-  });
-
-const recentEvents = stockDivRows
-  .filter((r) => !r.isUpcoming && r.exDividendDate !== null)
-  .sort((a, b) => {
-    const dComp = (b.exDividendDate || "").localeCompare(a.exDividendDate || "");
-    return dComp !== 0 ? dComp : b.dividendYield - a.dividendYield;
-  })
-  .slice(0, 30);
-
+// Calendario intacto (próximos + últimos 30 registrados)
+const recentEvents = allRecentEvents.slice(0, 30);
 const defaultCalTab: "upcoming" | "recent" = upcomingEvents.length > 0 ? "upcoming" : "recent";
+
+// Ranking limitado a los 100 primeros registros por rentabilidad
+const RANKING_LIMIT = 100;
+const rankingRows = stockDivRows.slice(0, RANKING_LIMIT);
+
+// Opciones de filtro del ranking basadas únicamente en los países presentes en el Top 100
+const top100CountryMap = new Map<string, { slug: string; name: string; count: number }>();
+for (const r of rankingRows) {
+  const prev = top100CountryMap.get(r.country.slug);
+  if (prev) prev.count++;
+  else top100CountryMap.set(r.country.slug, { slug: r.country.slug, name: r.country.name, count: 1 });
+}
+const top100CountryOptions = Array.from(top100CountryMap.values()).sort(
+  (a, b) => b.count - a.count || a.name.localeCompare(b.name, "es")
+);
 
 // Calculadoras relacionadas
 const calcKeywords = ["dividendo", "interes", "irpf", "inflacion", "jubilacion"];
@@ -496,14 +66,18 @@ const siteUrl = Astro.site ? Astro.site.toString().replace(/\/$/, "") : "https:/
 const canonicalPath = "/dividendos/";
 const canonicalUrl = siteUrl + canonicalPath;
 
-const pageTitle = `Dividendos ${currentYear}: Ranking por País y Calendario | MundoTrading`;
-const metaDescription = `Calendario y ranking de dividendos de ${stockDivRows.length} acciones de España, EE. UU. y ${euroCountryCount} países europeos. Compara rentabilidad %, payout y fechas ex-dividendo.`;
+const pageTitle = `Dividendos ${currentYear}: Calendario, Países y Ranking Top ${rankingRows.length} | MundoTrading`;
+const metaDescription = `Calendario de próximos dividendos, páginas por país (España, EE. UU. y ${euroCountryCount} países europeos) y ranking Top ${rankingRows.length} de acciones por rentabilidad %, payout y ex-dividendo.`;
 
 const faqs = [
   {
     pregunta: "¿Por qué se separan las empresas europeas por países en lugar de agruparlas juntas?",
     respuesta:
-      "Porque las reglas de reparto, la divisa de cotización y la retención en origen sobre los dividendos dependen del país donde cada compañía tiene su domicilio fiscal. Separar Alemania, Francia, Italia, Países Bajos, Reino Unido o Suiza permite comparar cada mercado en igualdad de condiciones."
+      "Porque las reglas de reparto, la divisa de cotización y la retención en origen sobre los dividendos dependen del país donde cada compañía tiene su domicilio fiscal. Separar Alemania, Francia, Italia, Países Bajos, Reino Unido o Suiza permite comparar cada mercado en igualdad de condiciones y consultar su página dedicada."
+  },
+  {
+    pregunta: "¿Dónde puedo ver el listado completo de dividendos de un país concreto?",
+    respuesta: `En la tabla principal de esta portada se muestra únicamente el Top ${rankingRows.length} global por rentabilidad para facilitar la consulta rápida. Si quieres ver todas las acciones con dividendo y los próximos pagos de un mercado concreto, entra en su página desde el bloque «Dividendos por país».`
   },
   {
     pregunta: "¿Qué diferencia hay entre la fecha ex-dividendo y la fecha de pago?",
@@ -513,12 +87,7 @@ const faqs = [
   {
     pregunta: "¿Conviene fijarse solo en la mayor rentabilidad por dividendo?",
     respuesta:
-      "No. Una rentabilidad excepcionalmente alta puede deberse a un dividendo extraordinario puntual o a una fuerte caída reciente en la cotización. Conviene revisarla junto al payout ratio (porcentaje del beneficio destinado a dividendos), teniendo en cuenta que sectores regulados,utilities o inmobiliarias suelen operar con ratios más altos que empresas de crecimiento."
-  },
-  {
-    pregunta: "¿Cómo se tratan las divisas y la retención fiscal en los dividendos mostrados?",
-    respuesta:
-      "Todos los importes y precios se muestran en la divisa real de negociación de cada acción (EUR, USD, GBP, CHF, etc.) y en bruto por acción. La tributación final depende de la residencia fiscal del inversor y, en compañías extranjeras, de la retención en origen del país emisor y del convenio de doble imposición vigente."
+      "No. Una rentabilidad excepcionalmente alta puede deberse a un dividendo extraordinario puntual o a una fuerte caída reciente en la cotización. Conviene revisarla junto al payout ratio (porcentaje del beneficio destinado a dividendos), teniendo en cuenta que sectores regulados, utilities o inmobiliarias suelen operar con ratios más altos que empresas de crecimiento."
   }
 ];
 
@@ -541,14 +110,26 @@ const collectionSchema = {
   ...(generatedAt ? { dateModified: generatedAt } : {}),
   mainEntity: {
     "@type": "ItemList",
-    numberOfItems: stockDivRows.length,
-    itemListElement: stockDivRows.slice(0, 25).map((r, idx) => ({
+    numberOfItems: rankingRows.length,
+    itemListElement: rankingRows.slice(0, 25).map((r, idx) => ({
       "@type": "ListItem",
       position: idx + 1,
       name: `${r.name} (${r.ticker}) — ${fmtPct(r.dividendYield)}`,
       url: `${siteUrl}/activo/${r.slug}/`
     }))
   }
+};
+
+const countryListSchema = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: "Dividendos por país",
+  itemListElement: countrySummaries.map((c, idx) => ({
+    "@type": "ListItem",
+    position: idx + 1,
+    name: `Dividendos en ${c.name}`,
+    url: `${siteUrl}/dividendos/${c.slug}/`
+  }))
 };
 
 const faqSchema = {
@@ -571,6 +152,7 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
   <Fragment slot="head">
     <script type="application/ld+json" set:html={safeJson(breadcrumbSchema)} />
     <script type="application/ld+json" set:html={safeJson(collectionSchema)} />
+    <script type="application/ld+json" set:html={safeJson(countryListSchema)} />
     <script type="application/ld+json" set:html={safeJson(faqSchema)} />
   </Fragment>
 
@@ -593,7 +175,7 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
               Dividendos por país y próximas fechas ex-dividendo
             </h1>
             <p class="text-slate-300 mt-3 text-sm sm:text-base leading-relaxed">
-              Compara las <strong>{stockDivRows.length} acciones que reparten dividendo</strong> (de las {totalStocksCount} monitorizadas) separando España, Estados Unidos y <strong>{euroCountryCount} países europeos</strong> por domicilio fiscal, con rentabilidad %, dividendo anual por acción, payout ratio y fechas clave.
+              Consulta las <strong>{stockDivRows.length} acciones que reparten dividendo</strong> (de las {totalStocksCount} monitorizadas), accede a la página dedicada de España, Estados Unidos o cada uno de los <strong>{euroCountryCount} países europeos</strong> y compara el Top {rankingRows.length} global por rentabilidad %.
             </p>
           </div>
 
@@ -640,36 +222,26 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
     </section>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
-      <!-- 1. RESUMEN POR PAÍS (EUROPA SEPARADA) -->
+      <!-- 1. DIVIDENDOS POR PAÍS (ENLACES A PÁGINA PROPIA) -->
       {countrySummaries.length > 0 && (
         <section aria-labelledby="paises-heading">
-          <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
-            <div>
-              <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                Desglose geográfico y fiscal
-              </span>
-              <h2 id="paises-heading" class="text-2xl font-extrabold text-slate-900 mt-1">
-                Dividendos por país
-              </h2>
-              <p class="text-sm text-slate-600 mt-1">
-                Pulsa cualquier país para filtrar el calendario y la tabla inferior. Cada compañía se asigna a su país fiscal (no solo al índice en el que cotiza).
-              </p>
-            </div>
-            <button
-              type="button"
-              data-reset-country="1"
-              class="text-xs sm:text-sm font-semibold text-emerald-700 hover:underline whitespace-nowrap"
-            >
-              Ver todos los países →
-            </button>
+          <div class="mb-5">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">
+              Desglose geográfico y fiscal
+            </span>
+            <h2 id="paises-heading" class="text-2xl font-extrabold text-slate-900 mt-1">
+              Dividendos por país
+            </h2>
+            <p class="text-sm text-slate-600 mt-1">
+              Accede a la página de cada país para consultar sus próximos dividendos y su ranking completo por domicilio fiscal.
+            </p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {countrySummaries.map((c) => (
-              <button
-                type="button"
-                data-country-card={c.code}
-                class="text-left bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-4 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-3 group"
+              <a
+                href={`/dividendos/${c.slug}/`}
+                class="bg-white border border-slate-200 hover:border-emerald-500 rounded-2xl p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-3 group"
               >
                 <div class="w-full">
                   <div class="flex items-center justify-between gap-2 mb-2">
@@ -704,7 +276,18 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
                     </div>
                   </div>
                 </div>
-              </button>
+
+                <div class="w-full pt-2 border-t border-slate-100/80 flex items-center justify-between text-[11px]">
+                  <span class="text-slate-500">
+                    {c.upcomingCount > 0
+                      ? `${c.upcomingCount} ${c.upcomingCount === 1 ? "próximo pago" : "próximos pagos"}`
+                      : "Ver historial"}
+                  </span>
+                  <span class="font-bold text-emerald-700 group-hover:translate-x-0.5 transition-transform">
+                    Ver país →
+                  </span>
+                </div>
+              </a>
             ))}
           </div>
         </section>
@@ -772,7 +355,6 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
                   <tr
                     data-cal-row="1"
                     data-cal-group="upcoming"
-                    data-country={r.country.code}
                     class:list={["hover:bg-slate-50/80 transition-colors", defaultCalTab !== "upcoming" && "hidden"]}
                   >
                     <td class="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">
@@ -812,7 +394,6 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
                   <tr
                     data-cal-row="1"
                     data-cal-group="recent"
-                    data-country={r.country.code}
                     class:list={["hover:bg-slate-50/80 transition-colors", defaultCalTab !== "recent" && "hidden"]}
                   >
                     <td class="py-3 px-4 font-mono font-semibold text-slate-800 whitespace-nowrap">
@@ -852,23 +433,23 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
           </div>
 
           <div id="cal-empty" class="hidden py-8 px-4 text-center text-sm text-slate-500">
-            No hay fechas ex-dividendo registradas en esta pestaña para el país seleccionado.
+            No hay fechas ex-dividendo registradas en esta pestaña.
           </div>
         </section>
       )}
 
-      <!-- 3. RANKING COMPLETO DE ACCIONES CON DIVIDENDO -->
+      <!-- 3. RANKING TOP 100 DE ACCIONES CON DIVIDENDO -->
       <section id="ranking-dividendos" aria-labelledby="ranking-heading" class="space-y-4">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">
-              Comparativa interactiva
+              Top {rankingRows.length} global
             </span>
             <h2 id="ranking-heading" class="text-2xl font-extrabold text-slate-900 mt-1">
-              Ranking de acciones por dividendo
+              Ranking Top {rankingRows.length} acciones por dividendo
             </h2>
             <p class="text-sm text-slate-600 mt-1">
-              Filtra por país o busca por empresa, ticker o sector. La tabla incluye todas las acciones con rentabilidad por dividendo positiva.
+              Las {rankingRows.length} compañías con mayor rentabilidad por dividendo de las {stockDivRows.length} monitorizadas. Para consultar el listado completo de un mercado, entra en su página superior.
             </p>
           </div>
         </div>
@@ -881,7 +462,7 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
               <input
                 id="div-search"
                 type="search"
-                placeholder="Buscar por empresa, ticker, país o sector (ej. Iberdrola, Allianz, DE)..."
+                placeholder="Buscar en el Top 100 (ej. Iberdrola, Allianz, DE)..."
                 class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
               />
             </div>
@@ -901,23 +482,23 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
             </div>
 
             <div class="md:col-span-2 md:text-right text-xs font-medium text-slate-500 px-1">
-              Mostrando <span id="div-visible-count" class="font-bold text-slate-900">{stockDivRows.length}</span> de {stockDivRows.length}
+              Mostrando <span id="div-visible-count" class="font-bold text-slate-900">{rankingRows.length}</span> de {rankingRows.length}
             </div>
           </div>
 
-          <div class="flex flex-wrap gap-2" id="div-country-filters" role="group" aria-label="Filtrar por país fiscal">
+          <div class="flex flex-wrap gap-2" id="div-country-filters" role="group" aria-label="Filtrar el Top 100 por país fiscal">
             <button
               type="button"
               data-country="ALL"
               aria-pressed="true"
               class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition-colors"
             >
-              Todos ({stockDivRows.length})
+              Todos ({rankingRows.length})
             </button>
-            {countrySummaries.map((c) => (
+            {top100CountryOptions.map((c) => (
               <button
                 type="button"
-                data-country={c.code}
+                data-country={c.slug}
                 aria-pressed="false"
                 class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
               >
@@ -927,7 +508,7 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
           </div>
         </div>
 
-        <!-- Tabla completa (sin max-h ni sticky) -->
+        <!-- Tabla Top 100 -->
         <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
           <div class="px-4 sm:px-6 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
             <span>Referencia visual del Payout Ratio:</span>
@@ -950,7 +531,7 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left border-collapse">
               <caption class="sr-only">
-                Ranking completo de acciones con dividendo en MundoTrading, incluyendo país fiscal, cotización, rentabilidad por dividendo, dividendo anual por acción, payout ratio y fecha ex-dividendo.
+                Ranking de las {rankingRows.length} acciones con mayor rentabilidad por dividendo en MundoTrading, incluyendo país fiscal, cotización, rentabilidad, dividendo anual por acción, payout ratio y fecha ex-dividendo.
               </caption>
               <thead class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200">
                 <tr>
@@ -964,10 +545,10 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
                 </tr>
               </thead>
               <tbody id="div-table-body" class="divide-y divide-slate-100">
-                {stockDivRows.map((r) => (
+                {rankingRows.map((r) => (
                   <tr
                     data-div-row="1"
-                    data-country={r.country.code}
+                    data-country={r.country.slug}
                     data-search={r.searchBlob}
                     data-yield={r.dividendYield}
                     data-payout={r.payoutRatio !== null ? r.payoutRatio : ""}
@@ -989,9 +570,12 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
                       </div>
                     </td>
                     <td class="py-3 px-3 whitespace-nowrap">
-                      <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                      <a
+                        href={`/dividendos/${r.country.slug}/`}
+                        class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 hover:border-emerald-300 transition-colors"
+                      >
                         {r.country.name}
-                      </span>
+                      </a>
                     </td>
                     <td class="py-3 px-3 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
                       {fmtPrice(r.price, r.currency)}
@@ -1030,93 +614,19 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
           </div>
 
           <div id="div-empty" class="hidden py-10 px-4 text-center text-sm text-slate-500">
-            No se encontraron acciones que coincidan con los filtros seleccionados.
+            No se encontraron acciones dentro del Top {rankingRows.length} que coincidan con tu filtro.
           </div>
         </div>
       </section>
 
-      <!-- 4. ETFs CON DIVIDENDO (BLOQUE APARTE) -->
-      {etfDivRows.length > 0 && (
-        <section aria-labelledby="etfs-div-heading" class="bg-slate-900 text-white rounded-2xl border border-slate-800 shadow-lg overflow-hidden">
-          <div class="px-6 py-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                Fondos cotizados · {etfDivRows.length} ETFs
-              </span>
-              <h2 id="etfs-div-heading" class="text-xl font-extrabold text-white mt-0.5">
-                ETFs con rentabilidad por dividendo
-              </h2>
-            </div>
-            <a href="/etfs/" class="text-sm font-semibold text-amber-300 hover:underline whitespace-nowrap">
-              Ver catálogo completo de ETFs →
-            </a>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left border-collapse">
-              <caption class="sr-only">
-                ETFs con dividendo monitorizados en MundoTrading, separados de las acciones individuales.
-              </caption>
-              <thead class="text-xs uppercase bg-slate-800/70 text-slate-400 border-b border-slate-800">
-                <tr>
-                  <th scope="col" class="py-3 px-6">ETF</th>
-                  <th scope="col" class="py-3 px-3">Política</th>
-                  <th scope="col" class="py-3 px-3 text-right">Precio</th>
-                  <th scope="col" class="py-3 px-3 text-right">Rent. Div.</th>
-                  <th scope="col" class="py-3 px-3 text-right">TER</th>
-                  <th scope="col" class="py-3 px-6 text-right">12M</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-800">
-                {etfDivRows.map((etf) => (
-                  <tr class="hover:bg-slate-800/60 transition-colors">
-                    <td class="py-3 px-6">
-                      <a href={`/activo/${etf.slug}/`} class="font-bold text-white hover:text-amber-300 transition-colors block">
-                        {etf.name}
-                      </a>
-                      <div class="text-[11px] font-mono text-slate-400">
-                        {etf.ticker} · {etf.benchmark}
-                      </div>
-                    </td>
-                    <td class="py-3 px-3 text-xs text-slate-300 whitespace-nowrap">
-                      {etf.distribution || "—"}
-                    </td>
-                    <td class="py-3 px-3 text-right font-mono tabular-nums text-slate-200 whitespace-nowrap">
-                      {fmtPrice(etf.price, etf.currency)}
-                    </td>
-                    <td class="py-3 px-3 text-right font-mono tabular-nums font-extrabold text-amber-300 whitespace-nowrap">
-                      {fmtPct(etf.dividendYield)}
-                    </td>
-                    <td class="py-3 px-3 text-right font-mono tabular-nums text-xs text-slate-300 whitespace-nowrap">
-                      {etf.expenseRatio !== null ? fmtPct(etf.expenseRatio) : "—"}
-                    </td>
-                    <td
-                      class={
-                        etf.return12m === null
-                          ? "py-3 px-6 text-right font-mono tabular-nums text-xs text-slate-500 whitespace-nowrap"
-                          : etf.return12m >= 0
-                            ? "py-3 px-6 text-right font-mono tabular-nums text-xs font-bold text-emerald-400 whitespace-nowrap"
-                            : "py-3 px-6 text-right font-mono tabular-nums text-xs font-bold text-rose-400 whitespace-nowrap"
-                      }
-                    >
-                      {etf.return12m !== null ? fmtPct(etf.return12m, true) : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      <!-- 5. GUÍA BREVE DE ANÁLISIS + PREGUNTAS FRECUENTES -->
+      <!-- 4. GUÍA BREVE DE ANÁLISIS + PREGUNTAS FRECUENTES -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-6 border-t border-slate-200" aria-labelledby="guia-div-heading">
         <div class="lg:col-span-5 space-y-4">
           <h2 id="guia-div-heading" class="text-2xl font-extrabold text-slate-900">
             Cómo interpretar los dividendos antes de invertir
           </h2>
           <p class="text-sm text-slate-600 leading-relaxed">
-            Esta página reúne datos brutos recopilados en cada actualización automática para facilitar el filtrado rápido. Antes de tomar decisiones basadas en dividendos conviene comprobar varios factores:
+            Esta portada resume los principales dividendos globales recopilados en cada actualización automática. Antes de tomar decisiones basadas en rentabilidad conviene comprobar varios factores:
           </p>
           <ul class="space-y-3 text-sm text-slate-700">
             <li class="flex items-start gap-2.5">
@@ -1155,7 +665,7 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
         </div>
       </section>
 
-      <!-- 6. ENLAZADO INTERNO A CALCULADORAS Y MERCADOS -->
+      <!-- 5. ENLAZADO INTERNO A CALCULADORAS Y MERCADOS -->
       <aside class="pt-6 border-t border-slate-200 space-y-6" aria-labelledby="herramientas-div-heading">
         <div class="flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="herramientas-div-heading" class="text-lg font-bold text-slate-900">
@@ -1201,8 +711,6 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
       const countEl = document.getElementById("div-visible-count");
       const emptyEl = document.getElementById("div-empty");
       const countryButtons = document.querySelectorAll<HTMLButtonElement>("#div-country-filters button[data-country]");
-      const countryCards = document.querySelectorAll<HTMLButtonElement>("button[data-country-card]");
-      const resetButtons = document.querySelectorAll<HTMLButtonElement>("button[data-reset-country]");
 
       const calTabButtons = document.querySelectorAll<HTMLButtonElement>("#cal-tab-buttons button[data-cal-tab]");
       const calRows = document.querySelectorAll<HTMLTableRowElement>("tr[data-cal-row='1']");
@@ -1220,31 +728,13 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
           .trim();
       }
 
-      function syncCountryButtons() {
-        countryButtons.forEach((btn) => {
-          const isActive = btn.getAttribute("data-country") === activeCountry;
-          btn.setAttribute("aria-pressed", isActive ? "true" : "false");
-          btn.className = isActive
-            ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition-colors"
-            : "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors";
-        });
-
-        countryCards.forEach((card) => {
-          const isActive = card.getAttribute("data-country-card") === activeCountry;
-          card.classList.toggle("ring-2", isActive);
-          card.classList.toggle("ring-emerald-500", isActive);
-          card.classList.toggle("border-emerald-500", isActive);
-        });
-      }
-
-      function applyCalendarFilters() {
+      function applyCalendarTabs() {
         if (!calRows.length) return;
         let visible = 0;
 
         calRows.forEach((row) => {
           const group = row.getAttribute("data-cal-group") || "";
-          const country = row.getAttribute("data-country") || "";
-          const show = group === activeCalTab && (activeCountry === "ALL" || country === activeCountry);
+          const show = group === activeCalTab;
           row.classList.toggle("hidden", !show);
           if (show) visible++;
         });
@@ -1316,32 +806,18 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
         tbody.appendChild(frag);
       }
 
-      function setCountry(code: string, scrollToTable: boolean) {
-        activeCountry = code;
-        syncCountryButtons();
-        applyRankingFilters();
-        applyCalendarFilters();
-        if (scrollToTable) {
-          const target = document.getElementById("ranking-dividendos");
-          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      }
-
       countryButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
-          setCountry(btn.getAttribute("data-country") || "ALL", false);
+          activeCountry = btn.getAttribute("data-country") || "ALL";
+          countryButtons.forEach((b) => {
+            const isActive = b === btn;
+            b.setAttribute("aria-pressed", isActive ? "true" : "false");
+            b.className = isActive
+              ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition-colors"
+              : "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors";
+          });
+          applyRankingFilters();
         });
-      });
-
-      countryCards.forEach((card) => {
-        card.addEventListener("click", () => {
-          const code = card.getAttribute("data-country-card") || "ALL";
-          setCountry(activeCountry === code ? "ALL" : code, activeCountry !== code);
-        });
-      });
-
-      resetButtons.forEach((btn) => {
-        btn.addEventListener("click", () => setCountry("ALL", false));
       });
 
       calTabButtons.forEach((btn) => {
@@ -1354,7 +830,7 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
               ? "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white shadow-sm transition-colors"
               : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:text-slate-900 transition-colors";
           });
-          applyCalendarFilters();
+          applyCalendarTabs();
         });
       });
 
@@ -1366,7 +842,7 @@ const safeJson = (obj: unknown) => JSON.stringify(obj).replace(/</g, "\\u003c");
         });
       }
 
-      applyCalendarFilters();
+      applyCalendarTabs();
       applyRankingFilters();
     }
 
