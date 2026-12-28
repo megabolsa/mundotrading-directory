@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import rawData from '../data/assets.json';
+import { buildDividendDataset } from '../data/dividendos';
 
 export const prerender = true;
 
@@ -21,11 +22,12 @@ const LEGAL_PREFIXES = [
 // Fecha de actualización de la sección de calculadoras (ajusta cuando añadas más)
 const CALCULADORAS_LASTMOD = '2026-12-19';
 
-// Rutas confirmadas del sitemap original + índice de calculadoras
+// Rutas confirmadas del sitemap original + índice de calculadoras y dividendos
 // (se aseguran aunque alguna carpeta usara plantilla dinámica)
 const KNOWN_CORE_ROUTES = [
   '/',
   '/etfs/',
+  '/dividendos/',
   '/calculadoras-financieras/',
   '/mercados/ibex-35/',
   '/mercados/mercado-continuo/',
@@ -116,6 +118,12 @@ function getMetadata(route, marketLastmod) {
   if (route.startsWith('/etfs/')) {
     return { lastmod: marketLastmod, changefreq: 'daily', priority: '0.8' };
   }
+  if (route === '/dividendos/') {
+    return { lastmod: marketLastmod, changefreq: 'daily', priority: '0.9' };
+  }
+  if (route.startsWith('/dividendos/')) {
+    return { lastmod: marketLastmod, changefreq: 'daily', priority: '0.8' };
+  }
   if (route.startsWith('/mercados/')) {
     return { lastmod: marketLastmod, changefreq: 'daily', priority: '0.9' };
   }
@@ -158,7 +166,7 @@ export async function GET({ site }) {
   const entryMap = new Map();
 
   // 1. Todas las rutas estáticas detectadas automáticamente en src/pages/
-  //    (calculadoras, ETFs, mercados y cualquier otra sección nueva)
+  //    (calculadoras, ETFs, mercados, dividendos y cualquier otra sección nueva)
   for (const route of staticRoutes) {
     const loc = `${baseUrl}${route}`;
     entryMap.set(loc, {
@@ -167,7 +175,7 @@ export async function GET({ site }) {
     });
   }
 
-  // 2. Asegurar rutas principales confirmadas (portada, ETFs, mercados e índice de calculadoras)
+  // 2. Asegurar rutas principales confirmadas (portada, ETFs, dividendos, mercados e índice de calculadoras)
   for (const route of KNOWN_CORE_ROUTES) {
     const loc = `${baseUrl}${route}`;
     if (!entryMap.has(loc)) {
@@ -189,6 +197,19 @@ export async function GET({ site }) {
       lastmod: asset.updatedAt || marketLastmod,
       changefreq: 'daily',
       priority: '0.8',
+    });
+  }
+
+  // 4. Rutas dinámicas de dividendos por país (/dividendos/[pais]/) desde src/data/dividendos.ts
+  const { countrySummaries } = buildDividendDataset();
+  for (const country of Array.isArray(countrySummaries) ? countrySummaries : []) {
+    const slug = typeof country?.slug === 'string' ? country.slug.replace(/^\/+|\/+$/g, '') : '';
+    if (!slug) continue;
+
+    const loc = `${baseUrl}/dividendos/${slug}/`;
+    entryMap.set(loc, {
+      loc,
+      ...getMetadata(`/dividendos/${slug}/`, marketLastmod),
     });
   }
 
